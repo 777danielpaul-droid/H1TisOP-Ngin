@@ -20,7 +20,7 @@ const run=(g,n,a)=>{for(let i=0;i<n;i++){g.step();if(a)a.update()}};
 // 2) Start: Regeln gesetzt, offene Arena, danach Arcade wieder normal
 {const{a,g,p1,p2}=setup();a.setMode('melee');a.stocks=3;a.startMelee('tiger','st3g0',0);assert.equal(a.mode,'melee');assert.ok(g.melee);toFight(g);
  assert.equal(p1.stocks,3);assert.equal(p2.stocks,3);assert.equal(p1.pct,0);assert.ok(g.arena.l<-1000&&g.arena.r>1000,'keine Wände');assert.equal(g.arena.sideAt(110),null);
- a.toSelect();a.setMode('arcade');a.start('tiger');assert.equal(g.melee,null,'Arcade ohne Melee-Regeln');assert.ok(g.arena.l>0&&g.arena.r<960,'Arcade: Wände wieder da');ok('Start: Stocks/% gesetzt, Arena offen; Arcade danach unverändert')}
+ a.toSelect();a.setMode('arcade');a.start('tiger');assert.equal(g.melee,null,'Arcade ohne Melee-Regeln');assert.ok(g.arena.r-g.arena.l===1260,'Arcade: Wände wieder da');ok('Start: Stocks/% gesetzt, Arena offen; Arcade danach unverändert')}
 // 3) Treffer = Prozent, kein HP-Verlust; Rückstoß wächst mit dem %
 {const{a,g,p1,p2}=setup();a.setMode('melee');a.startMelee('tiger','st3g0',0);toFight(g);p1.x=400;p2.x=470;p1.facing=1;p2.facing=-1;p1.startMove('5H',g);
  let guard=0;while(p2.pct===0&&guard++<60)g.step();assert.ok(p2.pct>0,'Prozent gestiegen');assert.equal(p2.hp,p2.maxHp,'HP bleibt voll');assert.ok(['hit','airhit'].includes(p2.state));

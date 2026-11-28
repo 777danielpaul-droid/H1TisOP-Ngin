@@ -50,10 +50,12 @@ export class Camera{
  bgLock(){return{gy:GROUND,pan:this.bgPan(),zmin:this.melee?CAMERA.minZoom:this.story?.88:1}}
  kick(a){this.punch=Math.max(this.punch,a)}   // kurzer Zoom-Punch bei Treffern (klingt von selbst ab)
  get z(){return this.zoom*(this.fixedZoom&&!this.cine?1:1+this.punch)}
+ // Titel-Demo (follow+limitX): Kamera bleibt im Bildbereich, auch beim Hyper-Zoom. Die sichtbare Halbbreite schrumpft mit dem Zoom, der erlaubte Schwenk wächst um genau diesen Betrag.
+ demoClamp(){if(!(this.follow&&this.limitX>0)||this.melee||this.story)return;const m=this.limitX+W/2*(1-1/Math.max(1,this.z));this.x=clamp(this.x,W/2-m,W/2+m)}
  // Kamerafahrt (Hyper): Fokus auf einen Weltpunkt. w (0..1) blendet zwischen Kampfkamera und Fokus; focus(null) beendet sie.
  focus(x,y,zoom,w=1){this.cine=x==null?null:{x,y,zoom,w}}
  update(fighters){this.punch=this.punch>.0004?this.punch*.84:0;const C=CAMERA,K=this.cine;
-  if(this.fixedZoom&&!this.melee&&!this.story&&!K){this.locked=null;const t=this.compute(fighters);this.target=t;this.x+=(t.x-this.x)*C.lerpPos;this.y=t.y;this.zoom=1;return}
+  if(this.fixedZoom&&!this.melee&&!this.story&&!K){this.locked=null;const t=this.compute(fighters);this.target=t;this.x+=(t.x-this.x)*C.lerpPos;if(this.follow&&this.limitX>0){this.y+=(t.y-this.y)*C.lerpPos;this.zoom=Math.abs(this.zoom-1)<.002?1:this.zoom+(1-this.zoom)*C.lerpZoom;this.demoClamp()}else{this.y=t.y;this.zoom=1}return}   // Titel-Demo: nach der Hyper-Fahrt weich zurück statt Zoom/Höhe in einem Frame zu springen
   const cinematic=fighters.some(f=>f.state==='attack'&&f.move&&f.move.super),knocked=!this.melee&&!this.story&&!cinematic?fighters.filter(f=>f.dead<=0&&['airhit','tumble','ko'].includes(f.state)):[];
   if(knocked.length&&!K&&!this.locked){const hitter=fighters.find(f=>f.dead<=0&&!['airhit','tumble','ko'].includes(f.state));this.locked={x:hitter?hitter.x:this.x,y:this.y,zoom:this.zoom,anchorX:knocked[0].x};this.x=this.locked.x}
   if(!knocked.length&&!K)this.locked=null;
@@ -62,7 +64,8 @@ export class Camera{
   if(K&&K.w>0){const z=t.zoom+(Math.max(K.zoom,t.zoom)-t.zoom)*K.w,hw=W/2/z,hh=H/2/z;
    t={x:clamp(t.x+(K.x-t.x)*K.w,this.wd.x0+hw,this.wd.x1-hw),y:clamp(t.y+(K.y-t.y)*K.w,this.story?-1e9:this.wd.y0+hh,this.wd.y1-hh),zoom:z};
    lp=C.lerpPos+(C.cine.lerpPos-C.lerpPos)*K.w;lz=C.lerpZoom+(C.cine.lerpZoom-C.lerpZoom)*K.w}
-  this.target=t;this.x+=(t.x-this.x)*lp;this.y+=(t.y-this.y)*lp;this.zoom+=(t.zoom-this.zoom)*lz}
+  this.target=t;this.x+=(t.x-this.x)*lp;this.y+=(t.y-this.y)*lp;this.zoom+=(t.zoom-this.zoom)*lz
+  this.demoClamp()}
  snap(fighters){this.locked=null;const t=this.target=this.compute(fighters);this.x=t.x;this.y=t.y;this.zoom=t.zoom}
  // Welt-Transformation: erst auf Bildschirmmitte, dann skalieren, dann um den Kamerapunkt verschieben.
  apply(g){g.translate(W/2,H/2);g.scale(this.z,this.z);g.translate(-this.x,-this.y)}

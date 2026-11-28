@@ -18,8 +18,8 @@ const ok=n=>console.log('  ✓',n);
 // ---- Kapitel-Daten: die Straße ist frei von festen Hindernissen (Kanten wurden entfernt; die Parkour-Gebäude bleiben) ----
 {for(const c of CHAPTERS){assert.ok(!c.hurdles,'Kapitel '+c.id+': Hindernisse (Kisten) sind entfernt');assert.deepEqual(c.ledges,[],'Kapitel '+c.id+': keine Kanten/Hindernisse auf der Straße');
   const T=new Terrain(c.ledges);assert.equal(T.heightAt(LV.start),0);assert.equal(T.heightAt(c.enc.at(-1).x),0,'Kapitel '+c.id+': Boss-Arena (Mitte) ist eben');
-  assert.ok(c.parkour&&c.parkour.segs&&c.parkour.deco,'Kapitel '+c.id+': Parkour-Gebäude bleibt')}
- ok('Alle '+CHAPTERS.length+' Kapitel: Straße frei von Hindernissen, Parkour-Gebäude bleiben')}
+  assert.ok(!c.parkour,'Kapitel '+c.id+': Parkour-Gebäude sind aus (PARKOUR_ON=false)')}
+ ok('Alle '+CHAPTERS.length+' Kapitel: Straße frei von Hindernissen, Parkour-Gebäude sind aus')}
 // ---- Physik im echten Story-Level ----
 const mk=(ch=1)=>{const dummy=new AIController(0),ctl={dx:0,dy:0};
  const p1=new Fighter({char:CHARACTERS.tiger,x:340,facing:1,input:dummy}),p2=new Fighter({char:CHARACTERS.tiger,x:620,facing:-1,input:new AIController(0)});

@@ -22,7 +22,7 @@ function setup(){const ai=new AIController(0),ai1=new AIController(0),p1=new Fig
 // 4) Start: beide Figuren + Stage gesetzt, volle HP, Runden 0:0; Stage 0..3 oder Zufall
 {const{a,g,p1,p2}=setup();a.setMode('versus');a.vsSet(1,0);a.vsSet(2,1);a.vsConfirm(1);a.vsConfirm(2);a.vsStageMove(1);a.vsStageMove(1);assert.equal(a.vs.stage,2);assert.ok(a.vsStart());
  assert.equal(a.state,'fight');assert.equal(a.mode,'versus');assert.equal(p1.char.id,ROSTER[0]);assert.equal(p2.char.id,ROSTER[1]);assert.equal(g.stageIndex,2);assert.equal(p1.wins+p2.wins,0);assert.equal(a.total,0,'kein Arcade-Fortschritt');
- for(let i=0;i<5;i++){a.vs={...a.vs,step:1,stage:4};a.vsStart();assert.ok(g.stageIndex>=0&&g.stageIndex<4,'Zufall bleibt im Bereich')}ok('Start: Figuren, Stage, Zufalls-Stage, kein Arcade-Fortschritt')}
+ for(let i=0;i<5;i++){a.vs={...a.vs,step:1,stage:5};a.vsStart();assert.ok(g.stageIndex>=0&&g.stageIndex<5,'Zufall bleibt im Bereich')}ok('Start: Figuren, Stage, Zufalls-Stage, kein Arcade-Fortschritt')}
 // 5) Matchende: Sieger P1 oder P2 -> vsover, ENTER = Revanche (gleiche Figuren), ESC/toSelect = Auswahl
 {const{a,g,p1,p2}=setup();a.startVersus('st3g0','tiger',1);const idP2=p2.char.id;
  p2.wins=ROUND.wins;g.phase='match';g.pf=70;a.update();assert.equal(a.state,'vsover','auch wenn P2 gewinnt: kein Game Over');

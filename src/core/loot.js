@@ -45,14 +45,15 @@ export const CARD_ORDER=[
  'larve','spaeher','krieger','alpha','koenigin'];                                                                     // Mantis-Schwarm
 {const rank=c=>{const i=CARD_ORDER.indexOf(c.id);return i>=0?i:isItem(c.id)?2e6:1e6};CARDS.sort((a,b)=>rank(a)-rank(b))}   // stabil: Karten mit gleichem Rang behalten ihre Reihenfolge; Sammlung speichert nach id, die Sortierung ändert keinen Spielstand
 export const SKIN_POOL=[];for(const id of['tiger','st3g0','kitsune','leon'])for(const k of[1,2,3])SKIN_POOL.push([id,k]);   // Zu Beginn hat jede Figur nur Farbe 0; alle weiteren Farben kommen nur aus Boostern
-export const STAGE_NAMES=['NEON CITY','CRIMSON TEMPLE','TOXIC DOCKS','LABYRINTH'];   // Reihenfolge wie THEMES in render/stage.js; Stage 0 ist frei, alle weiteren kommen nur aus Boostern
+export const STAGE_NAMES=['NEON CITY','CRIMSON TEMPLE','TOXIC DOCKS','LABYRINTH','START'];   // Reihenfolge wie THEMES in render/stage.js; Stage 0 ist frei, alle weiteren kommen nur aus Boostern
 export const STAGE_POOL=[1,2,3];
 export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,chatDay:''};   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js)
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,chatDay:typeof d.chatDay==='string'?d.chatDay:''});
  if(d.items&&typeof d.items==='object')LOOT.items=d.items;else for(const id of Object.keys(LOOT.cards))if(isItem(id))LOOT.items[id]=LOOT.cards[id]|0}}catch(e){}   // alter Spielstand ohne Beutel: schon gesammelte Item-Karten werden zu benutzbaren Items
 export const saveLoot=()=>{try{localStorage.setItem(KEY,JSON.stringify(LOOT))}catch(e){}};
 export const ownsSkin=(id,k)=>k<1||(LOOT.skins[id]||[]).includes(k);   // nur Skin 0 ist frei
-export const ownsStage=i=>i<1||LOOT.stages.includes(i);   // nur Stage 0 ist frei
+export const FREE_STAGES=[0,4];   // NEON CITY und START (Bild vom Startbildschirm) sind von Anfang an frei, die übrigen (STAGE_POOL) kommen aus Boostern
+export const ownsStage=i=>FREE_STAGES.includes(i)||LOOT.stages.includes(i);
 export const ownedStages=n=>{const a=[];for(let i=0;i<n;i++)if(ownsStage(i))a.push(i);return a.length?a:[0]};
 export const unlockAll=()=>{for(const[id,k]of SKIN_POOL)if(!ownsSkin(id,k))(LOOT.skins[id]=LOOT.skins[id]||[]).push(k);for(const i of STAGE_POOL)if(!ownsStage(i))LOOT.stages.push(i);saveLoot()};   // Test/Debug
 export const itemCount=id=>LOOT.items[id]|0;

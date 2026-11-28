@@ -18,7 +18,11 @@ export const THEMES=[
   signs:[[75,252,'DOCKS 7','#52ffa8'],[735,232,'TOXIC','#e6ff5a'],[555,302,'SUSHI','#3fe0ff'],[-175,262,'CONTAINER','#52ffa8'],[1035,256,'HAFEN','#3fe0ff'],[-90,160,'NACHT','#e6ff5a'],[900,150,'BAR','#52ffa8']],
   floor:['#0c2a22','#030a07'],grid:'#3fffb0',line:'#52ffa8',lights:['#52ffa8','#3fe0ff','#e6ff5a'],crowd:150},
  {name:'LABYRINTH',desc:'Fackeln & Stein',style:'labyrinth',seed:5,sky:['#050201','#120603','#2a0f06','#4a1a08','#0e0402'],moon:['#ff7a1a','#5a2006'],
-  layers:[],signs:[],floor:['#2a1608','#0a0502'],grid:'#ff8a3a',line:'#ff9a3f',lights:['#ff7a1a','#ffb347','#ff3a20'],crowd:20}];
+  layers:[],signs:[],floor:['#2a1608','#0a0502'],grid:'#ff8a3a',line:'#ff9a3f',lights:['#ff7a1a','#ffb347','#ff3a20'],crowd:20},
+ // START = das Bild vom Startbildschirm (assets/bg/start.webp, Standard-Hintergrund 'start' in render/backdrop.js STD_BG). Zweite freie Arena im Arcade (FREE_STAGES in core/loot.js). Die Werte hier gelten nur als Rückfall/Vorschau-Farben.
+ {name:'START',desc:'Mondnacht & Neon-Straße',style:'city',seed:11,sky:['#020418','#06104a','#0f1f7a','#2a2ea8','#080a30'],moon:['#cfe0ff','#2a3a9a'],
+  layers:[{y:360,h:[60,170],c:'#080c3a',w:[40,80],win:.14,lit:'#3fe0ff'},{y:390,h:[50,130],c:'#060a2c',w:[36,70],win:.2,lit:'#b46cff'},{y:430,h:[40,90],c:'#040720',w:[30,60],win:.3,lit:'#7a8cff'}],
+  signs:[],floor:['#0c1450','#03051a'],grid:'#6a7cff',line:'#7fe8ff',lights:['#3fa0ff','#b46cff','#7fe8ff'],crowd:60}];
 export class Stage{
  constructor(W,H,floor,world,theme=THEMES[0]){this.W=W;this.H=H;this.floor=floor;this.world=world;this.theme=theme;this.cache=null;this.cacheT=null}
  build(noSky,noCrowd){const{W,H,world:w,theme:T}=this,S=1.5,c=document.createElement('canvas');c.width=Math.round((w.x1-w.x0)*S);c.height=Math.round((w.y1-w.y0)*S);

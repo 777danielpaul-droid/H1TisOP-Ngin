@@ -12,7 +12,7 @@ function setup(){const i1=new InputBuffer(),i2=new InputBuffer();
  while(g.phase!=='fight')tick();return{g,p1,p2,i1,i2,tick}}
 const ENDL=WALL_L-BARRIER.width,ENDR=WALL_R+BARRIER.width;
 // 1) Startzustand: enge Gasse, links und rechts je eine brechbare Wand, dahinter unzerstörbare Rückwand
-{const{g}=setup(),A=g.arena;assert.equal(A.l,WALL_L);assert.equal(A.r,WALL_R);assert.ok(WALL_R-WALL_L<800,'enge Gasse');
+{const{g}=setup(),A=g.arena;assert.equal(A.l,WALL_L);assert.equal(A.r,WALL_R);assert.equal(WALL_R-WALL_L,1260,'Arena 21:9 breit');
  for(const s of['L','R']){assert.equal(A[s].visible,true);assert.equal(A[s].final,false);assert.equal(A[s].hp,BARRIER.hp[0])}assert.equal(A.endL,ENDL);assert.equal(A.endR,ENDR);ok('Startzustand: Gasse '+(WALL_R-WALL_L)+' px, beide Wände brechbar')}
 // 2) Treffer auf Gegner an der Wand beschädigen sie (echter Kampf) – beide Seiten
 for(const side of['R','L']){const{g,p1,p2,tick}=setup(),A=g.arena,d=side==='R'?1:-1;p2.x=A[side].x;p1.x=p2.x-d*70;p1.facing=d;

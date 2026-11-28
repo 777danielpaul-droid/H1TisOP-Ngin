@@ -5,10 +5,10 @@ import{InputBuffer}from'../src/core/input.js';import{CHARACTERS}from'../src/core
 assert.equal(openPack(),null);
 // Start-Zustand: pro Figur nur Farbe 0, nur Stage 0 frei
 assert(SKIN_POOL.every(([id,k])=>!ownsSkin(id,k))&&['tiger','st3g0','kitsune'].every(id=>ownsSkin(id,0)),'am Anfang nur Farbe 0');
-assert(STAGE_POOL.every(i=>!ownsStage(i))&&ownsStage(0)&&ownedStages(4).join()==='0','am Anfang nur Stage 0');
+assert(STAGE_POOL.every(i=>!ownsStage(i))&&ownsStage(0)&&ownsStage(4)&&ownedStages(5).join()==='0,4','am Anfang nur Stage 0 (NEON CITY) und 4 (START)');
 {const p1=new Fighter({char:CHARACTERS.tiger,x:0,facing:1,input:new InputBuffer()}),p2=new Fighter({char:CHARACTERS.st3g0,x:9,facing:-1,input:new InputBuffer()});
  const A=new Arcade(new Game(p1,p2),p1,p2,{setLevel(){}});A.setMode('versus');A.vs.step=1;A.vs.stage=0;A.vsStageMove(1);assert.equal(A.vs.stage,4,'gesperrte Stages werden übersprungen (nur Zufall folgt)');
- A.setMode('arcade');A.start('tiger');for(let s=0;s<A.total;s++){A.stage=s;A.beginStage();assert.equal(A.game.stageIndex,0,'Arcade nutzt nur freigeschaltete Stages')}
+ A.setMode('arcade');A.start('tiger');for(let s=0;s<A.total;s++){A.stage=s;A.beginStage();assert.equal(A.game.stageIndex,[0,4][s%2],'Arcade nutzt nur freigeschaltete Stages (NEON CITY, START im Wechsel)')}
  A.setMode('versus');A.startVersus('tiger','st3g0',2);assert.equal(A.game.stageIndex,0,'gesperrte Stage wird nicht gespielt')}
 console.log('  ✓ Start: nur eine Farbe pro Figur, nur eine Stage; gesperrte Stages nicht wählbar');
 addPack(2000);let coins=0,cards=0,skins=0,stages=0,goodPacks=0,maxGood=0,plain=0;

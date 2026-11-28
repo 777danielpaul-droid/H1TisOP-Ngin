@@ -46,4 +46,16 @@ console.log('Kamera-Hintergrund-Tests bestanden');
  run(1);assert.ok(Math.max(p1.x,p2.x)>850,'Kämpfer gehen über die alte rechte Wand hinaus: '+Math.max(p1.x,p2.x).toFixed(0));assert.ok(Math.max(p1.x,p2.x)<=r+1,'…aber nicht über den rechten Bildrand');
  assert.ok(g.camera.x<=W/2+ext+1e-6,'Kamera rechts nicht über den Bildrand hinaus');
  ok('Titel-Demo: Arena über die volle Bildbreite ('+l+'…'+r+'), Kamera bleibt im Bild')}
+// Titel-Demo + Hyper-Kamerafahrt: Bild steht auch bei Zoom fest in der Welt; die Kamera verlässt das Bild weder beim Zoom noch beim Zurückgleiten.
+{const bd=mk();bd.pick=()=>({w:()=>1916,h:()=>821,src:()=>'IMG'});const ext=bd.panExtent('title','start',W,H);
+ const draw=cam=>{let a;const g={drawImage:(...x)=>{a=x},fillRect(){},set fillStyle(v){}};bd.draw(g,W,H,'title',{cam,key:'start',anchor:{wy:GROUND,dy:40,px:1}});return a};
+ const frac=(cam,a,wx)=>(((wx-cam.x)*cam.z+W/2)-a[1])/a[3];
+ const u=Object.assign(new Camera(),{x:W/2+100,y:H/2,zoom:1,fixedZoom:true}),v=Object.assign(new Camera(),{x:W/2+40,y:H/2,zoom:1.25,fixedZoom:true});
+ assert.ok(Math.abs(frac(u,draw(u),640)-frac(v,draw(v),640))<1e-9,'Weltpunkt liegt bei Zoom 1 und 1,25 auf demselben Bildpunkt');
+ const c=Object.assign(new Camera(),{x:W/2,y:H/2,zoom:1,fixedZoom:true,follow:true,limitX:ext}),fs=[{x:-90,y:GROUND,dead:0,state:'idle',char:{size:1}},{x:300,y:GROUND,dead:0,state:'idle',char:{size:1}}];
+ let worst=0,zmax=1;const edge=()=>{const hw=W/2/c.z;worst=Math.max(worst,-150-(c.x-hw),(c.x+hw)-(W+150));zmax=Math.max(zmax,c.z)};
+ c.snap(fs);c.focus(-90,GROUND-90,1.34,1);for(let i=0;i<120;i++){c.update(fs);edge()}
+ c.focus(null);for(let i=0;i<200;i++){c.update(fs);edge()}
+ assert.ok(zmax>1.2,'Hyper-Zoom wurde erreicht: '+zmax.toFixed(2));assert.ok(worst<=1e-6,'Sichtbereich ragt nie über das Bild hinaus (Überstand '+worst.toFixed(3)+' px)');assert.ok(Math.abs(c.zoom-1)<.01&&Math.abs(c.x-W/2)<=ext+.5,'danach wieder Zoom 1 und im Schwenkbereich');
+ ok('Titel-Demo: Hyper-Zoom bleibt im Bild, Bild steht auch bei Zoom fest in der Welt')}
 console.log('Titel-Demo-Schwenk-Tests bestanden');

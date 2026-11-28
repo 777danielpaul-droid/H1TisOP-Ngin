@@ -17,7 +17,7 @@ export class Arcade{
  constructor(game,p1,p2,ai,ai1=null){this.game=game;this.p1=p1;this.p2=p2;this.ai=ai;this.ai1=ai1;this.state='select';this.cursor=0;this.difficulty=0;
   this.opponents=[];this.stage=0;this.t=0;this.player=null;game.arcade=this;this.run=newRun();this.lastScore=null;this.onRun=null;   // Punkte: run = laufender Durchlauf, lastScore = Aufschlüsselung der letzten Stage, onRun(entry) = Durchlauf beendet (Cloud-Highscore)
   this.skins={};this.newUnlock=null;this.chapter=1;this.chOpen=new Set([1]);this.refreshChapters();this.mode='arcade';this.cpu=true;this.stocks=MELEE.stocks;   // mode: arcade | versus | aivsai | melee; cpu = Spieler 2 ist die KI (nur Melee); stocks = Leben im Melee
-  this.vs={c1:0,c2:1,s1:0,s2:0,locked:[false,false],step:0,stage:0};this.vsStage=0;this.stageCount=4;this.online=false}
+  this.vs={c1:0,c2:1,s1:0,s2:0,locked:[false,false],step:0,stage:0};this.vsStage=0;this.stageCount=5;this.online=false}
  get total(){return this.opponents.length}
  get pvp(){return this.mode==='versus'||this.mode==='aivsai'||this.mode==='melee'}   // Versus, KI-Kampf und Melee teilen sich die Kämpfer-/Stage-Wahl
  opponentName(i=this.stage){const id=this.opponents[i];return id?CHARACTERS[id].name:''}

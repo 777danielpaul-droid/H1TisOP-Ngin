@@ -1,7 +1,7 @@
 import{H,W}from'../core/config.js';
 import{CHARACTERS}from'../core/characters.js';
 import{isItem}from'../core/items.js';
-import{CARDS,CHAR_REQ,CHAR_SHOP,LOOT,RARITY,SHOP,SKIN_POOL,STAGE_NAMES,STAGE_POOL,canBuy,canBuyChar,cardsOwned,charReqMet,ownsChar,ownsSkin,ownsStage,sellPreview,sellable,shopCount}from'../core/loot.js';
+import{CARDS,CHAR_REQ,CHAR_SHOP,LOOT,RARITY,SHOP,SKIN_POOL,STAGE_NAMES,STAGE_POOL,FREE_STAGES,canBuy,canBuyChar,cardsOwned,charReqMet,ownsChar,ownsSkin,ownsStage,sellPreview,sellable,shopCount}from'../core/loot.js';
 import{drawFrameScaled,drawFullFrame,groupScale}from'./sprites.js';
 
 
@@ -187,7 +187,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
     if(n&&i===u.sel){g.save();g.strokeStyle='#7fe8ff';g.lineWidth=1.6;g.strokeRect(x-3,y-3,cw+6,ch+6);g.restore()}}});
   const own=SKIN_POOL.filter(([id,k])=>ownsSkin(id,k)).map(([id,k])=>id.toUpperCase()+' '+skinName(id,k));
   hud.txt(g,'FARBEN: '+(own.length?own.join(' · '):'noch keine – Booster bringen neue Farben'),W/2,y0+rows*(ch+gx)+18,12,'#c9d0ff','center');
-  const ow2=STAGE_POOL.filter(i=>ownsStage(i)).map(i=>STAGE_NAMES[i]);hud.txt(g,'STAGES: NEON CITY'+(ow2.length?' · '+ow2.join(' · '):'')+'   ('+(1+ow2.length)+'/'+(1+STAGE_POOL.length)+')',W/2,y0+rows*(ch+gx)+38,12,'#c9d0ff','center');
+  const ow2=STAGE_POOL.filter(i=>ownsStage(i)).map(i=>STAGE_NAMES[i]);hud.txt(g,'STAGES: '+FREE_STAGES.map(i=>STAGE_NAMES[i]).concat(ow2).join(' · ')+'   ('+(FREE_STAGES.length+ow2.length)+'/'+(FREE_STAGES.length+STAGE_POOL.length)+')',W/2,y0+rows*(ch+gx)+38,12,'#c9d0ff','center');
   if(sm){const sp=sellPreview(u.sell||{}),b=shopBtnRect(),o=lootOpenRect(),c=lootCloseRect(),ok=sp.n>0;
    hud.kBtn(g,b.x,b.y,b.w,b.h,'A – ALLE DOPPELTEN',{col:'#7fe8ff',t:u.t,size:11});
    hud.kBtn(g,o.x,o.y,o.w,o.h,'V – VERKAUFEN',{col:'#7fe8ff',on:ok,dim:!ok,t:u.t});

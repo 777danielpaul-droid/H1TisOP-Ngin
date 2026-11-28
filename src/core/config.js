@@ -1,5 +1,5 @@
 // Zentrale Konstanten. Alle Zeiten in Frames (60 FPS), Distanzen in logischen Pixeln (960x540).
-export const W=960,H=540,GROUND=470,WALL_L=110,WALL_R=850;
+export const W=960,H=540,GROUND=470,WALL_L=-150,WALL_R=1110;   // Arena 1260 px = Bildhöhe 540 × 21:9 (Hintergrundbild), mittig zum Bildschirm (Mitte 480); dahinter erst die Häuser mit den brechbaren Wänden
 // Spam-Sperre: jede Angriffstaste (L/M/H/S) höchstens `max` Mal hintereinander; gesperrt, bis eine andere Taste benutzt wurde oder `reset` Frames seit dem letzten Einsatz vergangen sind (Hyper ist ausgenommen)
 export const SPAM={max:3,reset:90};
 export const PHYS={gravity:.7,jumpV:-20.5,superJumpV:-21.5,airJumpV:-17,hopV:-15.5,walk:4.2,back:3.4,airDrift:3.6,
@@ -39,7 +39,7 @@ export const COMBO_SCALE=[1,.95,.9,.85,.8,.7,.6,.5,.4,.3]; // Schadensskalierung
 export const METER={max:300,bar:100};
 export const ROUND={time:99,wins:2,intro:120,ko:150,result:260};   // result = Siegesfeier nach dem Rundenende (Frames)
 // Weltgrenzen: Der Hintergrund reicht über den Bildschirm (0..960 x 0..540) hinaus, damit die Kamera herauszoomen/hochschwenken kann.
-export const WORLD={x0:-1020,y0:-360,x1:3420,y1:540}; // 4440 px breit: reicht über beide voll geöffnete Gebäude (Gasse 740 + 2×BARRIER.width) und über das Story-Finale-Gebäude (Außenwand bis x≈2360 + BARRIER.width) hinaus
+export const WORLD={x0:-1200,y0:-360,x1:3420,y1:540}; // 4620 px breit: reicht über beide voll geöffnete Gebäude (Arena 1260 + 2×BARRIER.width) und über das Story-Finale-Gebäude (Außenwand bis x≈2360 + BARRIER.width) hinaus
 // Gasse zwischen zwei Hochhäusern: Start in der engen Gasse (WALL_L..WALL_R), jede Seite hat eine brechbare Wand (steps.L / steps.R = Durchbrüche je Seite).
 // Hinter jeder Wand liegt ein Innenraum (Breite `width`; links Spielhalle, rechts Lobby), seine Rückwand ist unzerstörbar. hp = Haltbarkeit der Wand.
 // Schaden: Treffer auf einen in die Ecke gedrängten Gegner (hitMul x Moveschaden, Launcher/harte Treffer x heavyMul, geblockt x blockMul)

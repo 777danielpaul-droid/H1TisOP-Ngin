@@ -78,7 +78,9 @@ export const CHAPTERS=[
     {x:1000,mix:[['mantis',4],['miniDemon',5]],title:'VIERTE WELLE',say:'Sie kommen von allen Seiten – spring, wenn es eng wird.'},
     {x:1380,mix:[['mantis',4],['miniDemon',4]],boss:1,at:2,title:'DER ALPHA',say:'Der Alpha des Kerns führt die letzte Vorhut an.'},
     {x:1800,mix:[['miniDemon',2]],boss:'cyberdemonBoss',at:0,title:'A1LIEN',say:'Rotes Glühen unter der Haut – der Dämon des Kerns.'}]}];
-for(const c of CHAPTERS)if(c.parkour)Object.assign(c.parkour,buildParkour(c.parkour));   // Strecke aus den Kürzeln erzeugen (platforms, relic, height)
+// Parkour-Gebäude (Kletterstrecke + Schatz + Händler oben) AUS: die Straße bleibt frei, der Händler steht auf der Straße. Wieder einschalten = in der nächsten Zeile `false` statt der Umgebungs-Abfrage setzen (Daten je Kapitel bleiben unverändert in CHAPTERS).
+export const PARKOUR_ON=typeof process!=='undefined'&&!!process.env&&process.env.HITISOP_PARKOUR==='1';   // im Spiel (Browser) immer aus; nur der Parkour-Test schaltet ihn per Umgebungsvariable HITISOP_PARKOUR=1 ein
+for(const c of CHAPTERS){if(!PARKOUR_ON)delete c.parkour;else if(c.parkour)Object.assign(c.parkour,buildParkour(c.parkour))}   // Strecke aus den Kürzeln erzeugen (platforms, relic, height)
 export const ENC=CHAPTERS[0].enc;   // Kapitel 1 (Rückwärtskompatibilität: Tests/HUD)
 // KI für Schwarm-Gegner: nur die nächsten 2-3 greifen an, der Rest kreist in Abstand (sonst Dauer-Überzahl)
 export class MobAI extends AIController{
@@ -97,7 +99,7 @@ export class Story{
  // Start / Neustart (Game.startRound): am letzten Checkpoint
  begin(){const g=this.g,p=g.p1;this.cine=null;this.bossDown=null;this.postDone=false;this.mobs=[];this.items=[];g.fighters=[p];this.queue=[];this.state='walk';this.enc=this.cp;this.ft=0;this.sd=0;this.goT=0;this.doneT=0;this.msg=null;this.att=[];this.rage=false;
   p.x=this.cp?this.encs[this.cp-1].x+140:LV.start;p.facing=1;this.setBounds(LV.x0,LV.x1);if(this.finale)this.finale.broken=false;
-  const dl=this.cfg.parkour&&this.cfg.parkour.dealer;this.dealer=dl?new Dealer(this,{x:dl.x,y:GROUND-dl.h,fixed:true}):null}   // Händler: bei jedem (Neu-)Start frisch (Gespräch geschlossen)
+  const dl=this.cfg.parkour&&this.cfg.parkour.dealer;this.dealer=dl?new Dealer(this,{x:dl.x,y:GROUND-dl.h,fixed:true}):new Dealer(this,{x:this.cp?p.x+160:-480})}   // ohne Parkour: Händler auf der Straße (am Start vor der ersten Welle, am Checkpoint vor dem Spieler), duckt sich bei Wellen weg   // Händler: bei jedem (Neu-)Start frisch (Gespräch geschlossen)
  // Händler steht ein Stück vor dem Spieler, aber noch vor dem nächsten Wellen-Auslöser (Checkpoint/Wellenende)
  setBounds(l,r){this.l=l;this.r=r;this.g.arena.setOpen(l,r)}
  engage(e){this.state='fight';this.setBounds(Math.max(LV.x0,e.x-LV.half),Math.min(LV.x1,e.x+LV.half));
@@ -119,7 +121,7 @@ export class Story{
   if(boss){g.shake=Math.max(g.shake,10);g.flash=Math.max(g.flash,8);g.flashColor=c.glow}}
  clear(){const g=this.g,p=g.p1;this.cp=this.enc+1;this.enc++;this.drop(p.x+(p.facing>0?140:-140),.35);p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.3);p.meter=Math.min(300,p.meter+60);g.sfx('ui_round_start',{vol:.6,rate:1.3});
   if(this.enc>=this.encs.length){this.state='done';this.doneT=0;this.msg={t:240,title:this.cfg.win.title,say:this.cfg.win.say};g.celeb={f:p,t:0};g.flash=10;g.flashColor='#ffffff'}
-  else{this.state='walk';this.goT=0;this.setBounds(LV.x0,LV.x1);this.msg={t:130,title:'GESCHAFFT',say:'Weiter nach rechts ➜'}}}
+  else{this.state='walk';this.goT=0;this.setBounds(LV.x0,LV.x1);if(this.dealer&&!this.dealer.fixed)this.dealer.place(p.x+160);this.msg={t:130,title:'GESCHAFFT',say:'Weiter nach rechts ➜'}}}
  mobDown(v,a,quiet){const g=this.g;this.kills++;v.state='ko';v.sf=0;v.vy=-9;v.vx=a.facing*6;v.noGrav=false;v.move=null;v.koT=0;v.pop=false;
   g.fx.ps.ring(v.x,v.y-80,v.char.glow,130);g.sfx('fw_finale',{vol:.35,rate:1.3});if(quiet)return;g.shake=Math.max(g.shake,7);g.hitstop=Math.max(g.hitstop,9);g.camera.kick(.02);
   if(v.char.storyBoss){if(BOSS_CINE[v.char.id])this.bossDown=v.char.id;   // Boss besiegt: Zeitlupe, Belohnung (2 Booster + Heilung), der restliche Schwarm bricht zusammen
