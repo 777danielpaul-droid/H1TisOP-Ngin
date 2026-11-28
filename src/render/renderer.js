@@ -42,7 +42,7 @@ export class Renderer{
   return{bloom:(.5+(game.aberr||0)*.25)*GFX.bloom,ab:ab>=.05?ab*.0065:0,vc:low>0?[(90+120*low)/255,0,20/255]:[0,0,8/255],va:low>0?Math.min(.85,k+.2):k+.2,grain:GFX.grain?.05:0,t}}
  // Startmenü (Charakterwahl): Stage 1 als Hintergrund, Kamera neutral
  drawSelect(game){const g=this.gs,s=this.scale,A=game.arcade;if(this.useGL)this.uiClear();{const n=performance.now(),d=this._selLast?Math.min(3,(n-this._selLast)/16.667):1;this._selLast=n;this.selT+=d}g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);
-  const st=this.stages[0],T=this.selT/60;if(!this.bd.draw(g,W,H,'select',{dimAdd:0,key:'bunny',cam:game.camera})){st.draw(g,T)}   // eigener Hintergrund (Bild/Video) oder Stage 1; bewusst KEIN abdunkelnder Schleier mehr: Sterne und Himmel scheinen dort durch, wo keine HUD-Fläche liegt
+  const st=this.stages[0],T=this.selT/60;this.bd.draw(g,W,H,'select',{dimAdd:0,key:'bunny',cam:game.camera});   // nur das eigene Hintergrundbild, keine gezeichnete Kulisse
   this.post.beams(g,W,H,T,'#7a5cff');this.post.dust(g,W,H,T,'#c9b8ff',60,.8);st.overlay(g,.3);this.hud.captureBackdrop(g);this.sel.draw(g,A,this.selT,W,H);
   if(this.useGL)this.glFinish({bloom:.5*GFX.bloom,ab:0,vc:[0,0,.03],va:0,grain:GFX.grain?.06:0,t:this.selT});else{this.post.bloom(g,this.cv,.5);this.post.grain(g,this.cv,.06)}
   const u=this.g;u.setTransform(s,0,0,s,0,0);if(!this.sel.launching){const h=this.hud,t=this.selT,pk=LOOT.packs>0,bb=boosterRect(),cb=coinsRect();   // Booster + Coins oben rechts (Anzahl der gesammelten)
@@ -59,15 +59,17 @@ export class Renderer{
     this.sel.tagPlate(u,ai?'B – 2 SPIELER':'B – KI-KAMPF',cb.x+cb.w,cb.y+cb.h+16,10,'right','#6fdeeb',6,0);h.txt(u,ai?'B – 2 SPIELER':'B – KI-KAMPF',cb.x+cb.w,cb.y+cb.h+16,10,'#a9b4f0','right')}}
   drawLoot(u,this.hud,this.lootUi);this.hov.draw(u)}
  draw(game){if(this.useGL&&!this.glp.ok)this.applyGfx();if(game.arcade&&game.arcade.state==='select')return this.drawSelect(game);
-  const g=this.gs,ui=this.g,s=this.scale,t=game.frame/60,cam=game.camera;this.stage=this.stages[(game.stageIndex||0)%this.stages.length];this.stage.camX=cam.x;for(const st of this.stages)if(st!==this.stage&&st!==this.stages[0]){st.cache=null;st.cacheT=null;st.cacheS=null} // Speicher sparen: nur aktuelles Level + Menü-Hintergrund halten
+  const g=this.gs,ui=this.g,s=this.scale,t=game.frame/60,cam=game.camera;this.stage=this.stages[(game.stageIndex||0)%this.stages.length];this.stage.camX=cam.x;for(const st of this.stages)if(st!==this.stage&&st!==this.stages[0]){st.cache=null;st.cacheT=null;st.cacheS=null;st.cacheNF=null;st.cacheNT=null;st.cacheNS=null} // Speicher sparen: nur aktuelles Level + Menü-Hintergrund halten
   if(this.useGL)this.uiClear();g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);
   g.save();                                              // --- Screen-Space: Shake ---
   g.translate((game.kickX||0)+(game.shake>0?(Math.random()-.5)*game.shake*1.6:0),(game.kickY||0)+(game.shake>0?(Math.random()-.5)*game.shake*1.6:0));
-  const bk=(game.story&&game.story.cfg&&game.story.cfg.bg)||STD_BG[(game.stageIndex||0)%STD_BG.length],cbg=this.bd.has('fight',bk);if(cbg)this.bd.draw(g,W,H,'fight',{cam,key:bk,lock:cam.bgLock?cam.bgLock():null});   // eigener Hintergrund: im Bildschirmraum, mit leichter Parallaxe zur Kamera
+  const bk=(game.story&&game.story.cfg&&game.story.cfg.bg)||STD_BG[(game.stageIndex||0)%STD_BG.length],cbg=this.bd.has('fight',bk);
+  if(cbg){if(game.melee){cam.follow=false;cam.limitX=0;this.bd.draw(g,W,H,'fight',{cam,key:bk,lock:cam.bgLock?cam.bgLock():null})}
+   else{const ext=this.bd.panExtent('fight',bk,W,H);cam.follow=ext>8;cam.limitX=ext;this.bd.draw(g,W,H,'fight',{cam,key:bk,anchor:{wy:GROUND,dy:40,px:1}})}}   // Kampf = exakt die Demo-Kamera: maßstabsfester Boden-Anker, Schwenk im Bildbereich
+  else{cam.follow=false;cam.limitX=0}
   g.save();cam.apply(g);                                 // --- Welt: alles unter derselben Kamera-Matrix ---
-  if(game.story&&game.story.cfg.parkour&&!cbg)this.stage.skyAbove(g,t,cam.y-H/2/cam.z-80);   // Parkour: Himmel nach oben verlängern
-  if(cbg){if(!game.melee&&!game.story)this.stage.draw(g,t,true)}else this.stage.draw(g,t,false,!!game.story);game.particles.drawFw(g);   // Feuerwerk: vor dem Himmel, hinter den Häusern
-  const ML=!!game.melee,ST=!!game.story;if(ST){storyWorld(g,game,t);this.storyHouse(g,game)}else if(ML){meleeStage(g,this.stage.theme,t,cbg);for(const f of game.fighters)meleeHalo(g,f,t)}else if(!cbg||this.bd.opts.houses)this.house(g,game,t);   // Melee: offene Plattform über dem Abgrund statt Gasse mit Häusern
+  if(game.melee&&!cbg)this.stage.draw(g,t,false,false);game.particles.drawFw(g);   // Melee unverändert; alle anderen Modi zeigen nur das Hintergrundbild
+  const ML=!!game.melee,ST=!!game.story;if(ST){storyWorld(g,game,t)}else if(ML){meleeStage(g,this.stage.theme,t,cbg);for(const f of game.fighters)meleeHalo(g,f,t)}   // keine Häuser/Kulissen außerhalb vom Melee
   if(game.finA>.01){g.save();g.setTransform(s,0,0,s,0,0);g.globalAlpha=Math.min(1,game.finA);g.fillStyle='#000';g.fillRect(0,0,W,H);g.restore()}   // Combo-Finisher: Hintergrund komplett schwarz (Figuren, Projektile, Effekte und HUD bleiben)
   for(const f of game.fighters)if(!ML||(f.onStage&&!f.under&&!(f.dead>0))){this.post.floorGlow(g,f,f.floor,t);this.post.hyperAura(g,f,f.floor,t)}
   this.celeb(g,game);

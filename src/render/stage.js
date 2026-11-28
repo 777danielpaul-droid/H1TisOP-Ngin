@@ -4,6 +4,8 @@
 // Stage-Themes (ein Level pro Gegner). Der statische Hintergrund deckt die ganze WELT ab (größer als der Bildschirm)
 // und wird je Theme einmal in ein Offscreen-Canvas gerendert. Die Kamera skaliert/verschiebt ihn zusammen mit den Fightern.
 export const rnd=seed=>{let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647};
+// Cache-Feld je Variante: noFloor = Boden/Gitter/Deko-Linie weglassen (Story/Arcade mit eigenem Hintergrundbild)
+const cacheField=(noSky,noCrowd,noFloor)=>noFloor?(noSky?'cacheNT':noCrowd?'cacheNS':'cacheNF'):(noSky?'cacheT':noCrowd?'cacheS':'cache');
 export const THEMES=[
  {name:'NEON CITY',desc:'Neonlichter & Regen',style:'city',seed:7,sky:['#020106','#07031a','#120733','#2c0f55','#0a0618'],moon:['#b46cff','#2a1060'],
   layers:[{y:360,h:[60,170],c:'#0d0824',w:[40,80],win:.12,lit:'#7a4cff'},{y:390,h:[50,130],c:'#0a0619',w:[36,70],win:.2,lit:'#3fe0ff'},{y:430,h:[40,90],c:'#070413',w:[30,60],win:.3,lit:'#ff4fd8'}],
@@ -24,8 +26,8 @@ export const THEMES=[
   layers:[{y:360,h:[60,170],c:'#080c3a',w:[40,80],win:.14,lit:'#3fe0ff'},{y:390,h:[50,130],c:'#060a2c',w:[36,70],win:.2,lit:'#b46cff'},{y:430,h:[40,90],c:'#040720',w:[30,60],win:.3,lit:'#7a8cff'}],
   signs:[],floor:['#0c1450','#03051a'],grid:'#6a7cff',line:'#7fe8ff',lights:['#3fa0ff','#b46cff','#7fe8ff'],crowd:60}];
 export class Stage{
- constructor(W,H,floor,world,theme=THEMES[0]){this.W=W;this.H=H;this.floor=floor;this.world=world;this.theme=theme;this.cache=null;this.cacheT=null}
- build(noSky,noCrowd){const{W,H,world:w,theme:T}=this,S=1.5,c=document.createElement('canvas');c.width=Math.round((w.x1-w.x0)*S);c.height=Math.round((w.y1-w.y0)*S);
+ constructor(W,H,floor,world,theme=THEMES[0]){this.W=W;this.H=H;this.floor=floor;this.world=world;this.theme=theme;this.cache=null;this.cacheT=null;this.cacheS=null;this.cacheNF=null;this.cacheNT=null;this.cacheNS=null}
+ build(noSky,noCrowd,noFloor){const{W,H,world:w,theme:T}=this,S=1.5,c=document.createElement('canvas');c.width=Math.round((w.x1-w.x0)*S);c.height=Math.round((w.y1-w.y0)*S);
   const g=c.getContext('2d');g.scale(S,S);g.translate(-w.x0,-w.y0);const R=rnd(T.seed),X0=w.x0,X1=w.x1,Y0=w.y0,fl=this.floor,lab=T.style==='labyrinth';
   if(!noSky){   // bei eigenem Hintergrund (Bild/Video) entfällt der Himmel samt Sternen und Mond
   // Himmel = eigene Ebenen unter der Skyline: Farbverlauf (1 px breit, wird gedehnt), Mond (kleines Bild) und dynamische Sterne/Sternschnuppen (skyFx)
@@ -66,10 +68,11 @@ export class Stage{
   if(!lab&&!noCrowd)for(let x=X0;x<X1;x+=15.5){const xx=x+R()*6,y=372+R()*14;   // Publikum-Silhouetten (im Story-Modus aus: wirkten wie ein Zaun vor den Häusern)
    g.fillStyle=`hsl(${T.crowd+R()*40},40%,${(ST==='city'?5:3)+R()*5}%)`;g.beginPath();g.arc(xx,y,8+R()*4,0,7);g.fill();g.fillRect(xx-9,y,18,46)}
   }
-  const fg=g.createLinearGradient(0,fl-40,0,H);fg.addColorStop(0,T.floor[0]);fg.addColorStop(1,T.floor[1]);g.fillStyle=fg;g.fillRect(X0,fl-40,X1-X0,H-fl+40);
-  this.buildFloor(g,T,fl,X0,X1,H,W,R,ST);
-  g.save();g.shadowColor=T.line;g.shadowBlur=16;g.strokeStyle=T.line;g.lineWidth=3;g.beginPath();g.moveTo(X0,fl-40);g.lineTo(X1,fl-40);g.stroke();g.restore();
-  if(noCrowd&&!noSky)this.cacheS=c;else if(noSky)this.cacheT=c;else this.cache=c;
+  if(!noFloor){   // Story/Arcade: gezeichneter Boden (Verlauf, Gitter/Ringe, Leuchtlinie) entfällt – der Boden des Hintergrundbilds bleibt sichtbar
+   const fg=g.createLinearGradient(0,fl-40,0,H);fg.addColorStop(0,T.floor[0]);fg.addColorStop(1,T.floor[1]);g.fillStyle=fg;g.fillRect(X0,fl-40,X1-X0,H-fl+40);
+   this.buildFloor(g,T,fl,X0,X1,H,W,R,ST);
+   g.save();g.shadowColor=T.line;g.shadowBlur=16;g.strokeStyle=T.line;g.lineWidth=3;g.beginPath();g.moveTo(X0,fl-40);g.lineTo(X1,fl-40);g.stroke();g.restore()}
+  this[cacheField(noSky,noCrowd,noFloor)]=c;
   const s=document.createElement('canvas');s.width=4;s.height=4;const sg=s.getContext('2d');sg.fillStyle='#0000002a';sg.fillRect(0,0,4,1);this.scan=s}
  // ---- Boden je Level-Stil ----
  buildFloor(g,T,fl,X0,X1,H,W,R,ST){const y0=fl-40,hgt=H-y0,cx=W/2;
@@ -148,10 +151,10 @@ export class Stage{
  skyAbove(g,t,topY){const w=this.world,T=this.theme;if(topY>=w.y0||!T.sky)return;const W0=w.x1-w.x0;g.fillStyle=T.sky[0];g.fillRect(w.x0,topY,W0,w.y0-topY+2);
   const cell=90,r=(i,j)=>{const x=Math.sin(i*127.1+j*311.7)*43758.5453;return x-Math.floor(x)};g.fillStyle='#fff';
   for(let j=Math.floor(topY/cell);j<Math.ceil(w.y0/cell);j++)for(let i=Math.floor(w.x0/cell);i<Math.ceil((w.x0+W0)/cell);i++){const a=r(i,j);if(a>.36)continue;const px=i*cell+r(j,i)*cell,py=j*cell+r(i+9,j)*cell,sz=a>.2?2.2:1.5;g.globalAlpha=(.3+.7*Math.abs(Math.sin(t*(.6+a*2)+a*30)))*.85;g.fillRect(px,py,sz,sz)}g.globalAlpha=1}
- draw(g,t,noSky,noCrowd){if(noSky){if(!this.cacheT)this.build(true)}else if(noCrowd){if(!this.cacheS)this.build(false,true)}else if(!this.cache)this.build();const w=this.world,T=this.theme,ST=T.style,D=this.dyn,hh=k=>{const q=Math.sin(k*12.9898)*43758.5453;return q-Math.floor(q)},W0=w.x1-w.x0;if(!noSky&&this.sky){g.drawImage(this.sky,w.x0,w.y0,W0,this.sky.height);const ox=((this.camX==null?this.W/2:this.camX)-this.W/2)*.88;g.save();g.translate(ox,0);   // Parallaxe: Mond & Sterne laufen (fast) mit der Kamera, auch im langen Story-Level
+ draw(g,t,noSky,noCrowd,noFloor){const key=cacheField(noSky,noCrowd,noFloor);if(!this[key])this.build(noSky,noCrowd,noFloor);const w=this.world,T=this.theme,ST=T.style,D=this.dyn,hh=k=>{const q=Math.sin(k*12.9898)*43758.5453;return q-Math.floor(q)},W0=w.x1-w.x0;if(!noSky&&this.sky){g.drawImage(this.sky,w.x0,w.y0,W0,this.sky.height);const ox=((this.camX==null?this.W/2:this.camX)-this.W/2)*.88;g.save();g.translate(ox,0);   // Parallaxe: Mond & Sterne laufen (fast) mit der Kamera, auch im langen Story-Level
   g.drawImage(this.moonImg,this.moonPos[0]-this.moonHR,this.moonPos[1]-this.moonHR,this.moonHR*2,this.moonHR*2);this.skyFx(g,t);g.restore()}
-  g.drawImage(noSky?this.cacheT:noCrowd?this.cacheS:this.cache,w.x0,w.y0,W0,w.y1-w.y0);
-  if(noSky){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.25+Math.sin(t*3)*.1;g.strokeStyle=T.line;g.lineWidth=2;g.beginPath();g.moveTo(w.x0,this.floor-40);g.lineTo(w.x1,this.floor-40);g.stroke();g.restore();return}
+  g.drawImage(this[key],w.x0,w.y0,W0,w.y1-w.y0);
+  if(noSky){if(noFloor)return;g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.25+Math.sin(t*3)*.1;g.strokeStyle=T.line;g.lineWidth=2;g.beginPath();g.moveTo(w.x0,this.floor-40);g.lineTo(w.x1,this.floor-40);g.stroke();g.restore();return}
   g.save();g.globalCompositeOperation='lighter';
   if(ST!=='docks')for(let i=0;i<3;i++){const x=this.W*(.2+.3*i)+Math.sin(t*.6+i*2)*60,l=g.createLinearGradient(x,w.y0,x,this.floor),col=T.lights[i];l.addColorStop(0,'#0000');l.addColorStop(.6,col+'33');l.addColorStop(1,col+'33');
    g.fillStyle=l;g.beginPath();g.moveTo(x-8,w.y0);g.lineTo(x+8,w.y0);g.lineTo(x+120+Math.sin(t+i)*30,this.floor);g.lineTo(x-120+Math.sin(t+i)*30,this.floor);g.fill()}

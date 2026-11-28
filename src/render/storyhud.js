@@ -7,14 +7,8 @@ import{CHAPTERS,LV}from'../core/story.js';
 
 import{drawPortrait,drawSpriteFrame}from'./sprites.js';
 import{drawParkourScene}from'./parkourdeco.js';
-// Story-Modus: Welt (Straße, Laternen), Lebensbalken der Mantis, HUD (Balken, Fortschritt, Wellen-Banner, Intro/Ende).
-export function storyWorld(g,game,t){const x0=LV.x0-400,x1=LV.x1+400,L=(game.story&&game.story.cfg||CHAPTERS[0]).look;g.save();
- const gr=g.createLinearGradient(0,GROUND,0,GROUND+90);gr.addColorStop(0,L.ground[0]);gr.addColorStop(1,L.ground[1]);g.fillStyle=gr;g.fillRect(x0,GROUND,x1-x0,100);
- g.fillStyle=L.line;g.fillRect(x0,GROUND,x1-x0,3);g.fillStyle='rgba(255,255,255,.12)';for(let x=Math.floor(x0/160)*160;x<x1;x+=160)g.fillRect(x,GROUND+36,70,4);
- for(let x=-1200;x<=2200;x+=400){g.fillStyle='#1a1426';g.fillRect(x-3,GROUND-215,6,215);g.fillRect(x-3,GROUND-215,34,5);
-  g.save();g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(x+28,GROUND-208,4,x+28,GROUND-208,170);rg.addColorStop(0,`rgba(${L.lamp},.5)`);rg.addColorStop(1,`rgba(${L.lamp},0)`);g.fillStyle=rg;g.fillRect(x-150,GROUND-380,360,380);
-  g.translate(x+28,GROUND+6);g.scale(1,.22);const pg=g.createRadialGradient(0,0,4,0,0,130);pg.addColorStop(0,`rgba(${L.lamp},.4)`);pg.addColorStop(1,`rgba(${L.lamp},0)`);g.fillStyle=pg;g.fillRect(-130,-130,260,260);g.restore()}
- g.restore();drawLedges(g,game,t,L);drawParkourScene(g,game,t,L);drawProps(g,game,t,L);drawDealer(g,game,t)}
+// Story-Modus: nur Spiellogik (Kanten, Parkour-Plattformen, Händler). Die gezeichnete Kulisse entfällt zugunsten des Hintergrundbilds.
+export function storyWorld(g,game,t){const L=(game.story&&game.story.cfg||CHAPTERS[0]).look;g.save();g.restore();drawLedges(g,game,t,L);drawParkourScene(g,game,t,L);drawDealer(g,game,t)}
 // Kanten/Ebenen (Kapitel-Config: ledges, core/terrain.js): Steinblock mit leuchtender Oberkante und Seitenkanten. Die Figuren stehen auf der Oberkante (Standfläche = GROUND - h).
 function drawLedges(g,game,t,L){const T=game.story&&game.story.terrain;if(!T)return;const G=L.ground||['#1b1430','#0a0714'];g.save();
  for(const l of[...T.ledges].sort((a,b)=>a.h-b.h)){const w=l.x1-l.x0,y=GROUND-l.h,bot=GROUND+16;

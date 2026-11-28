@@ -10,6 +10,7 @@ import{F_DISP,F_TECH}from'./fonts.js';
 
 import{drawFighter}from'./rig.js';
 import{SKINS,skinCount,skinName}from'./skins.js';
+import{STD_BG}from'./backdrop.js';
 import{drawFullFrame}from'./sprites.js';
 import{THEMES}from'./stage.js';
 import{NeonFog}from'./fog.js';
@@ -26,7 +27,9 @@ CAR_Z.camH=(CAR.base-CAR.sideBase)/(1-carK(CAR_Z.back));CAR_Z.horizon=CAR.base-C
 export const carZ=d=>CAR_Z.back*Math.min(1,Math.abs(d));   // Rondell-Abstand d (0 = gewählt) -> Tiefe z; gleitet beim Drehen stufenlos von hinten nach vorn
 export const carProject=d=>{const z=carZ(d),k=carK(z);return{z,k,x:CAR.cx+d*(CAR.spacing/carK(CAR_Z.back))*k,y:CAR_Z.horizon+CAR_Z.camH*k}};
 // Klickfläche je Rondell-Platz: off -1 = linke Figur, 0 = Mitte, 1 = rechte Figur
+// Klickfläche bleibt großzügig; der Hover-Rahmen nutzt die tatsächlich gezeichnete Kapsel (siehe carPodRect).
 export const carRect=off=>off===0?{x:CAR.cx-78,y:170,w:156,h:250}:{x:CAR.cx+off*CAR.spacing-58,y:210,w:116,h:170};
+export const carPodRect=off=>{const d=off||0,p=carProject(d),k=p.k,w=132*k,h=218*k;return{x:p.x-w/2,y:p.y-h+28*k,w,h}};
 export function hitCar(lx,ly){for(const off of[0,-1,1]){const r=carRect(off);if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return off}return null}
 // Klickfläche „✎ EDIT“ unter dem Namen der eigenen Figur (nur wenn sie in der Mitte steht)
 export const editRect=()=>({x:CAR.cx-28,y:CAR.base+66,w:56,h:18});
@@ -41,15 +44,18 @@ export const MODE_PILL={x:14,y:12,w:318,h:26};
 export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie hitChapter
 export function hitChapter(lx,ly){return lx>=W-300&&lx<=W-16&&ly>=478&&ly<=506}   // Kapitel-Zeile im Story-Menü (rechts unten)
 export function hitMode(lx,ly){const m=MODE_PILL;if(ly<m.y||ly>m.y+m.h||lx<m.x||lx>m.x+m.w)return -1;return Math.min(3,Math.floor((lx-m.x)/(m.w/4)))}
-// Stage-Karten (Versus): 4 Level + Zufall
-export const stageRect=(i,n=5)=>{const gap=14,w=Math.min(170,Math.floor((900-(n-1)*gap)/n)),tot=n*w+(n-1)*gap,x0=(960-tot)/2;return{x:x0+i*(w+gap),y:128,w,h:190}};
+// Stage-Karten (Versus): 5 Level + Zufall – jetzt mit echten Vorschaubildern der Kampf-Hintergründe
+export const stageRect=(i,n=5)=>{const gap=14,w=Math.min(170,Math.floor((900-(n-1)*gap)/n)),tot=n*w+(n-1)*gap,x0=(960-tot)/2;return{x:x0+i*(w+gap),y:124,w,h:214}};
 export function hitStage(lx,ly,n=5){for(let i=0;i<n;i++){const r=stageRect(i,n);if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
+const STAGE_IMG={};
+export function stagePreview(i){if(STAGE_IMG[i])return STAGE_IMG[i];const key=STD_BG[i%STD_BG.length];if(!key)return null;const im=new Image(),src=typeof window!=='undefined'&&window.__BGS__&&window.__BGS__[key]?window.__BGS__[key]:'assets/bg/'+key+'.webp';im.src=src;return STAGE_IMG[i]=im}
 export const P1C='#6fe3ff',P2C='#b98bff';
 // 2-Spieler-Kämpferwahl: eigene Karten (4 Kämpfer + Platz für die eigene Figur), unabhängig von der Kämpferliste des Arcade-Menüs
 // 2-Spieler/Melee: je Spieler ein Rondell (P1 oben, P2 unten, auf Höhe seines Profil-Blocks)
 export const VCAR={cx:246,spacing:150,sc:.6,scSide:.38};   // cx = Mitte der Bay (wie CAR.cx)
 export const vsY0=pl=>pl===1?104:304;
 export const vcarRect=(pl,off)=>{const y0=vsY0(pl);return off===0?{x:VCAR.cx-64,y:y0+34,w:128,h:150}:{x:VCAR.cx+off*VCAR.spacing-46,y:y0+60,w:92,h:110}};
+export const vcarPodRect=(pl,off)=>{const y0=vsY0(pl),ad=Math.min(1,Math.abs(off)),base=y0+132-10*ad,dw=108-30*ad,dh=126-24*ad,cx=VCAR.cx+off*VCAR.spacing;return{x:cx-dw/2,y:base-dh+16,w:dw,h:dh}};
 export function hitVsCar(lx,ly){for(const pl of[1,2])for(const off of[0,-1,1]){const r=vcarRect(pl,off);if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return{pl,off}}return null}
 export const DIFF=['LEICHT','NORMAL','HART','ALPTRAUM'],DCOL=['#7fe8ff','#9b9bff','#d38bff','#ff4d5e'];
 export const FIG={tiger:.9,st3g0:.88,kitsune:.86,rabe:.88,leon:.9,bear:.88};   // Größenausgleich je Figur in der Liste
@@ -178,7 +184,7 @@ export class SelectScreen{
     g.fillStyle='rgba(220,250,255,.055)';for(let yy=podY+20;yy<podY+podH-34;yy+=7)g.fillRect(podX+8,yy,podW-16,1);
     g.restore();g.fillStyle=sel?'rgba(104,237,242,.9)':'rgba(105,160,174,.48)';g.fillRect(podX+12,podY+podH-24,podW-24,1.5);
     g.fillStyle=sel?'#eaffff':'#72939d';g.fillRect(podX+12,podY+podH-18,Math.max(12,(podW-24)*(sel?1:.42)),2);
-    if(sel){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,podX-4,podY-4,podW+8,podH+8,16);g.stroke();g.restore()}
+    if(sel){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,podX-2,podY-2,podW+4,podH+4,14);g.stroke();g.restore()}
     g.restore();
     // Bodenlicht / Magnetischer Dock-Ring
     const rw=86*k,gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
@@ -332,7 +338,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    const dw=lerp(108,78,ad),dh=lerp(126,102,ad),dx=cx-dw/2,dy=base-dh+16;
    this.glassPanel(g,{x:dx,y:dy,w:dw,h:dh},pc,sel?1:.72,12);
    g.fillStyle=pc;g.globalAlpha*=sel?.8:.24;g.fillRect(dx+10,dy+dh-13,dw-20,1.5);g.globalAlpha=lerp(1,.5,ad)*fade;
-   if(sel){g.shadowColor=pc;g.shadowBlur=15;g.strokeStyle=pc;g.lineWidth=1;hud.kChamfer(g,dx-3,dy-3,dw+6,dh+6,14);g.stroke();g.shadowBlur=0}
+   if(sel){g.shadowColor=pc;g.shadowBlur=15;g.strokeStyle=pc;g.lineWidth=1;hud.kChamfer(g,dx-2,dy-2,dw+4,dh+4,14);g.stroke();g.shadowBlur=0}
    const rw=lerp(66,34,ad),gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
    const f=this.fake(id,t/2),sc=lerp(VCAR.sc,VCAR.scSide,ad)*(FIG[id]||1);f.skin=sel?A.vsSkinOf(pl):0;f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(sc,sc);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore();
    hud.fam(F_DISP,()=>hud.fancy(g,ch.name,cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1));
@@ -374,18 +380,24 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   hud.txt(g,A.cpu?'klicken oder  B · ▲▼ · T':'klicken oder  B · T',W-14,lr.y+lr.h+14,10,'#8f95d8','right')}
  // ---- 2-Spieler-Modus: Stage-Wahl ----
  drawStagePick(g,A,t,W,H){const hud=this.hud,v=A.vs,N=THEMES.length+1,slots=Arcade.slotIds();
-  g.save();this.glassPanel(g,{x:24,y:108,w:912,h:302},'#7fe8ff',.96,20);hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,128,9,'#78d8e7','left',2,null,'700');g.restore();
+  g.save();this.glassPanel(g,{x:24,y:108,w:912,h:302},'#7fe8ff',.96,20);hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,354,9,'#78d8e7','left',2,null,'700');g.restore();
   if(this.ln&&this.ln.vs)return this.drawVsLaunch(g,A,t,W,H,slots);
   this.title(g,t,W,A.mode==='aivsai'?'KI VS KI – STAGE WÄHLEN':A.mode==='melee'?'MELEE – STAGE WÄHLEN':'STAGE WÄHLEN',A.mode==='aivsai'?'#7fe8ff':A.mode==='melee'?'#bfe9ff':undefined);
-  for(let i=0;i<N;i++){const r=stageRect(i,N),T=THEMES[i],sel=v.stage===i,pulse=.5+.5*Math.sin(t*.12),cx=r.x+r.w/2,col=T?T.lights[0]:'#9fe8ff';
-   g.save();g.translate(cx,r.y+r.h/2);const sc=sel?1.06+.01*pulse:.96;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=sel?1:.65;g.shadowColor=col;g.shadowBlur=sel?28:6;
-   const gr=g.createLinearGradient(0,r.y,0,r.y+r.h);if(T){gr.addColorStop(0,T.sky[1]);gr.addColorStop(.55,T.sky[3]);gr.addColorStop(1,T.floor[0])}else{gr.addColorStop(0,'#1a1240');gr.addColorStop(1,'#0a0618')}
-   g.fillStyle=gr;hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.fill();g.shadowBlur=0;g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.clip();
-   if(T){g.fillStyle=T.moon[0]+'88';g.beginPath();g.arc(cx+30,r.y+70,26,0,7);g.fill();g.fillStyle='#00000066';for(let k=0;k<7;k++){const bh=26+((k*37)%34);g.fillRect(r.x+8+k*23,r.y+r.h-70-bh,19,bh+20)}g.fillStyle=T.floor[0];g.fillRect(r.x,r.y+r.h-58,r.w,58);g.strokeStyle=T.line;g.lineWidth=2;g.beginPath();g.moveTo(r.x,r.y+r.h-58);g.lineTo(r.x+r.w,r.y+r.h-58);g.stroke()}
-   else hud.fancy(g,'?',cx,r.y+r.h/2+20,72,['#ffffff','#8f7bff'],'center','#8f7bff',t);
-   {const gl=g.createLinearGradient(0,r.y,0,r.y+r.h*.5);gl.addColorStop(0,'rgba(255,255,255,.3)');gl.addColorStop(1,'rgba(255,255,255,.02)');g.fillStyle=gl;g.fillRect(r.x,r.y,r.w,r.h*.5)}   // Glasglanz
-   g.restore();g.save();g.strokeStyle=sel?'#eaf6ff':col;g.globalAlpha*=sel?1:.7;g.lineWidth=1.2;hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.stroke();if(sel){g.lineWidth=1;g.strokeStyle='#4a4c9a';hud.kChamfer(g,r.x-5,r.y-5,r.w+10,r.h+10,17);g.stroke()}g.restore();
-   const lk=!A.stageOpen(i);if(lk){g.save();g.globalAlpha=.62;g.fillStyle='#04020a';hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.fill();g.restore();hud.fancy(g,'GESPERRT',cx,r.y+r.h/2+8,20,['#ffffff','#8f7bff'],'center','#8f7bff',t)}
+  for(let i=0;i<N;i++){const b=stageRect(i,N),T=THEMES[i],sel=v.stage===i,pulse=.5+.5*Math.sin(t*.12),cx=b.x+b.w/2,col=T?T.lights[0]:'#9fe8ff',lk=!A.stageOpen(i);
+   const sc=sel?1.06+.01*pulse:.96,w=b.w*sc,h=b.h*sc,r={x:cx-w/2,y:b.y+b.h/2-h/2,w,h};   // echte gezeichnete Karte (skaliert), Highlight-Rahmen bezieht sich auf DIESE Fläche
+   g.save();g.globalAlpha=sel?1:.72;
+   this.glassPanel(g,r,col,sel?1:.82,14);   // identische Glaskarten wie in der Charakterwahl
+   g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.clip();
+   const im=T&&stagePreview(i);
+   if(im&&im.complete&&im.naturalWidth){const k=Math.max(r.w/im.naturalWidth,r.h/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;g.drawImage(im,cx-dw/2,r.y+r.h/2-dh/2,dw,dh)}   // echtes Vorschaubild des Kampf-Hintergrunds
+   else{const gr=g.createLinearGradient(0,r.y,0,r.y+r.h);gr.addColorStop(0,T?T.sky[1]:'#1a1240');gr.addColorStop(.6,T?T.sky[3]:'#120a2c');gr.addColorStop(1,T?T.floor[0]:'#0a0618');g.fillStyle=gr;g.fillRect(r.x,r.y,r.w,r.h)}
+   const shade=g.createLinearGradient(0,r.y+r.h*.42,0,r.y+r.h);shade.addColorStop(0,'rgba(4,7,18,0)');shade.addColorStop(.55,'rgba(4,7,18,.55)');shade.addColorStop(1,'rgba(4,7,18,.92)');g.fillStyle=shade;g.fillRect(r.x,r.y,r.w,r.h);
+   const gl=g.createLinearGradient(0,r.y,0,r.y+r.h*.55);gl.addColorStop(0,'rgba(255,255,255,.26)');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(r.x,r.y,r.w,r.h*.55);
+   hud.lab(g,T?`STAGE ${String(i+1).padStart(2,'0')}`:'WILDCARD',r.x+12,r.y+16,9,'#9fe8ff','left',2,null,'800');
+   if(!T)hud.fancy(g,'?',cx,r.y+r.h*.46,64,['#ffffff','#8f7bff'],'center','#8f7bff',t);
+   g.restore();
+   g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.strokeStyle=col;g.globalAlpha=sel?1:.62;g.lineWidth=sel?1.6:1;g.shadowColor=col;g.shadowBlur=sel?14:0;g.stroke();g.shadowBlur=0;g.restore();   // Rahmen exakt auf der Kartenkante, kein Außenabstand
+   if(lk){g.save();g.globalAlpha=.66;g.fillStyle='#04020a';hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.fill();g.restore();hud.fancy(g,'GESPERRT',cx,r.y+r.h/2+8,20,['#ffffff','#8f7bff'],'center','#8f7bff',t)}
    hud.fancy(g,T?T.name:'ZUFALL',cx,r.y+r.h-30,T?17:20,['#ffffff',col],'center',col,t,true);hud.txt(g,lk?'per Booster freischalten':T?T.desc:'neu bei jeder Revanche',cx,r.y+r.h-12,11,lk?'#ffd23f':'#d6c8ff','center');g.restore()}
   hud.fancy(g,`${CHARACTERS[slots[v.c1]].name}`,W*.25,372,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,372,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,`${CHARACTERS[slots[v.c2]].name}`,W*.75,372,22,['#ffffff',P2C],'center',P2C,t);
   hud.txt(g,A.mode==='aivsai'?'KI 1':'SPIELER 1',W*.25,390,11,'#9fe8ff','center');hud.txt(g,A.mode==='aivsai'?'KI 2':'SPIELER 2',W*.75,390,11,'#c9a0ff','center');

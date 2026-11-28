@@ -84,6 +84,5 @@ function pdRelic(g,r,t){if(!r||r.got)return;g.save();const bob=Math.sin(t*2.2)*6
  const rg=g.createRadialGradient(x,y,2,x,y,80);rg.addColorStop(0,'rgba(255,236,150,.95)');rg.addColorStop(1,'rgba(255,210,63,0)');g.fillStyle=rg;g.fillRect(x-80,y-80,160,160);
  g.globalCompositeOperation='source-over';const wv=Math.max(.25,Math.abs(Math.cos(t*2)))*17;g.fillStyle='#ffe27a';g.strokeStyle='#fff7cc';g.lineWidth=2;g.beginPath();g.moveTo(x,y-26);g.lineTo(x+wv,y);g.lineTo(x,y+26);g.lineTo(x-wv,y);g.closePath();g.fill();g.stroke();g.restore()}
 // Einstieg für storyhud.js: Kulisse, Plattformen (mit Laufzeitzustand aus dem Terrain), Schild, Schatz
-export function drawParkourScene(g,game,t,L){const s=game.story,pk=s&&s.cfg.parkour;if(!pk)return;const P=pk.platforms,T=s.terrain,top=GROUND-pk.height,x0=Math.min(...P.map(p=>p.x0-(p.amp||0))),x1=Math.max(...P.map(p=>p.x1+(p.amp||0)));
- g.save();(PD_DECO[pk.deco]||PD_DECO.neon)(g,P,t,L,top,x0,x1);g.restore();
- P.forEach((p,i)=>pdSlab(g,p,T&&T.platforms[i],pk.deco,i,t,L));pdHint(g,P,t,L,pk.height,x0);pdRelic(g,s.relic,t)}
+export function drawParkourScene(g,game,t,L){const s=game.story,pk=s&&s.cfg.parkour;if(!pk)return;const P=pk.platforms,T=s.terrain;
+ P.forEach((p,i)=>pdSlab(g,p,T&&T.platforms[i],pk.deco,i,t,L));pdRelic(g,s.relic,t)}

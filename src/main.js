@@ -27,7 +27,7 @@ import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
-import{hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carRect,editRect,stageRect,vcarRect,MELEE_OPTS,MODE_PILL,CHAPTER_RECT}from'./render/select.js';
+import{hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,CHAPTER_RECT}from'./render/select.js';
 import{studioOpen,studioIsOpen,studioLoadSaved}from'./render/customstudio.js';
 import{BgPanel}from'./render/bgpanel.js';
 import{Intro}from'./render/intro.js';
@@ -242,10 +242,10 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
  const md=hitMode(...L);if(md>=0)return{x:MODE_PILL.x+md*MODE_PILL.w/4,y:MODE_PILL.y,w:MODE_PILL.w/4,h:MODE_PILL.h};
  if(a.mode==='melee'&&a.vs.step===0&&!a.vs.locked[0]&&!a.vs.locked[1]){const mo=hitMeleeOpt(...L,a.cpu);if(mo>=0)return MELEE_OPTS[mo]}
- if(a.pvp){const v=a.vs;if(v.step===1){const j=hitStage(...L);return j>=0&&a.stageOpen(j)?stageRect(j):null}const h=hitVsCar(...L);return h?vcarRect(h.pl,h.off):null}
+ if(a.pvp){const v=a.vs;if(v.step===1){const j=hitStage(...L);if(j>=0&&a.stageOpen(j)){const b=stageRect(j),sc=v.stage===j?1.06:.96,w=b.w*sc,h=b.h*sc,cx=b.x+b.w/2;return{x:cx-w/2,y:b.y+b.h/2-h/2,w,h}}return null}const h=hitVsCar(...L);return h?vcarPodRect(h.pl,h.off):null}
  if(a.mode==='story'&&hitChapter(...L))return CHAPTER_RECT;
  if(CHARACTERS.custom&&a.cursor===CI()&&hitEdit(...L))return editRect();
- const off=hitCar(...L);return off===null?null:carRect(off)}
+ const off=hitCar(...L);return off===null?null:carPodRect(off)}
 canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;if(dl&&dl.active){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.sel=i;return}
  const u=renderer.lootUi;if(u.open){if(u.mode==='shop'){const j=hitShopCard(...logical(e));if(j>=0)u.sel=j}else if(u.mode==='sell'){const j=hitCardGrid(...logical(e));if(j>=0)u.sel=j}return}
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;
