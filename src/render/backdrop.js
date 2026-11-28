@@ -16,6 +16,8 @@ export const bgKind=f=>{if(!f)return null;const t=(f.type||'').toLowerCase(),n=f
  if(t.startsWith('image/'))return'image';if(t.startsWith('video/'))return'video';if(BG_IMG_EXT.test(n))return'image';if(BG_VID_EXT.test(n))return'video';return null};
 // Welcher Eintrag gilt für einen Slot? Einzel-Slot > 'all'; 'off' = Original (null).
 export const resolveSlot=(items,slot)=>{const e=items[slot];if(e&&e.off)return null;if(e)return slot;if(slot!=='all'&&items.all&&!items.all.off)return'all';return null};
+// Titel-Demo: Arena-Grenzen aus dem Schwenkbereich ext (siehe panExtent). Das Bild liegt in der Welt bei x = -ext … w+ext, die Kämpfer dürfen bis pad vor beide Ränder.
+export const demoBounds=(ext,w,pad)=>({l:Math.round(-ext+pad),r:Math.round(w+ext-pad)});
 export const bgClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const bgHasDoc=()=>typeof document!=='undefined'&&!!document.body;
 export class Backdrop{

@@ -3,7 +3,7 @@ import{LOOT,prizeTier}from'../core/loot.js';
 
 import{ParticleSystem}from'../core/particles.js';
 
-import{SPECIAL_STYLE,card,cardImg,packSprite,packStyle,prizeFace}from'./lootui.js';
+import{SPECIAL_STYLE,card,cardImg,packArt,packArtReady,packFrame,packSprite,packStyle,prizeFace}from'./lootui.js';
 
 // Booster aufreißen (ersetzt die alte Kartenreihe beim Öffnen). Ablauf, alles in 60-Hz-Frames:
 //  idle  Päckchen fliegt ein und schwebt            -> ENTER / Klick = aufreißen
@@ -127,15 +127,19 @@ export class PackOpen{
  zig(w,h){const y0=-h/2+50,pts=[];for(let i=0;i<=8;i++)pts.push([-w/2-6+(w+12)*i/8,y0+(i%2?-7:7)]);return pts}   // Risslinie quer über das Päckchen
  piece(g,hud,top,pts,w,h){g.beginPath();if(top){g.moveTo(-w*2,-h*2);g.lineTo(w*2,-h*2);for(let i=pts.length-1;i>=0;i--)g.lineTo(pts[i][0],pts[i][1])}else{pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.lineTo(w*2,h*2);g.lineTo(-w*2,h*2)}g.closePath();g.clip();packSprite(g,this.style,0,0,h)}
  drawPack(g,hud,fa,T){const t=this.pt,P=this.ph,w=PO.pw,h=PO.ph;let x=PO.cx,y=PO.cy,rot=0,sc=1;
-  if(P==='pop'||P==='show'||P==='out'||P==='sum'){if(this.ta<0||this.ta>80)return}
+  // Pack-Art (Sprite-Sheet): Ruhe + Knittern = erste Frames, ab TEAR-10 spielen die Frames des Aufreißens (Streifen hebt sich, löst sich, fliegt davon); ohne Art bleibt das alte Zerschneiden des Sprites
+  const K=this.style&&this.style.k,art=K&&packArtReady(K)?packArt(K):null,fi=p=>Math.min(art.n-1,Math.max(0,Math.floor(art.tear-1+p*(art.n-art.tear))));
+  if(P==='pop'||P==='show'||P==='out'||P==='sum'){if(this.ta<0||this.ta>(art?110:80))return}
   if(P==='idle'){const e=poCl(t/38),b=e<1?(1-Math.pow(1-e,3))+Math.sin(e*Math.PI*3)*(1-e)*.12:1;y=PO.cy-(1-b)*340+Math.sin(fa*.05)*6;rot=Math.sin(fa*.04)*.035}
   else if(P==='tear'&&t<PO.tearAt){const k=t/PO.tearAt,amp=k*k*8;x+=Math.sin(t*2.3)*amp;y+=Math.cos(t*3.1)*amp*.6;sc=1+k*.07;rot=Math.sin(t*1.7)*amp*.006}
   else sc=1.07;
   g.save();g.translate(x,y);g.rotate(rot);g.scale(sc,sc);
   const pts=this.zig(w,h),ripped=this.ta>=0;
-  if(!ripped){g.save();g.shadowColor=PO_GOLD;g.shadowBlur=22;if(!packSprite(g,this.style,0,0,h)){g.fillStyle='#16303a';g.fillRect(-w/2,-h/2,w,h)}g.restore();
+  if(!ripped){g.save();g.shadowColor=PO_GOLD;g.shadowBlur=22;if(art){const pr=P==='tear'?(t-(PO.tearAt-10))/32:-1;packFrame(g,K,pr>=0?fi(pr):P==='tear'?Math.min(art.tear-1,Math.floor(t/(PO.tearAt-10)*art.tear)):0,0,0,h)}   // Sheet-Frames: Ruhe/Knittern bis zum Aufreißen
+   else if(!packSprite(g,this.style,0,0,h)){g.fillStyle='#16303a';g.fillRect(-w/2,-h/2,w,h)}g.restore();
    if(P==='idle'||P==='tear'){g.save();g.beginPath();g.rect(-w/2+6,-h/2+6,w-12,h-12);g.clip();g.globalCompositeOperation='lighter';const sx=-w+((fa*(P==='idle'?1.6:4))%(w*3));const gr=g.createLinearGradient(sx,0,sx+60,0);gr.addColorStop(0,'#ffffff00');gr.addColorStop(.5,'#ffffff55');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(-w/2,-h/2,w,h);g.restore()}
-   if(P==='tear'&&t>12){const p=poCl((t-12)/(PO.tearAt-14)),m=Math.max(1,Math.round(pts.length*p));g.save();g.shadowColor='#c9fbff';g.shadowBlur=14;g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();for(let i=0;i<m;i++)i?g.lineTo(pts[i][0],pts[i][1]):g.moveTo(pts[i][0],pts[i][1]);g.stroke();g.restore()}}
+   if(P==='tear'&&t>12&&!art){const p=poCl((t-12)/(PO.tearAt-14)),m=Math.max(1,Math.round(pts.length*p));g.save();g.shadowColor='#c9fbff';g.shadowBlur=14;g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();for(let i=0;i<m;i++)i?g.lineTo(pts[i][0],pts[i][1]):g.moveTo(pts[i][0],pts[i][1]);g.stroke();g.restore()}}
+  else if(art){const al=1-poCl((this.ta-50)/40);g.save();g.globalAlpha=al;g.shadowColor=PO_GOLD;g.shadowBlur=22*al;packFrame(g,K,fi((this.ta+10)/32),0,0,h);g.restore()}    // Aufgerissen: Frames bis zum letzten, dann ausblenden
   else{const tt=this.ta;
    g.save();g.globalAlpha=1-poCl((tt-6)/26);g.translate(0,tt*tt*.06);this.piece(g,hud,false,pts,w,h);g.restore();                                  // Unterteil sinkt weg
    g.save();g.globalAlpha=1-poCl((tt-8)/40);g.translate(-tt*3.5,-tt*7+tt*tt*.28);g.rotate(-tt*.07);this.piece(g,hud,true,pts,w,h);g.restore()}    // Oberteil fliegt davon

@@ -66,16 +66,26 @@ export const hitSellBtn=(lx,ly)=>inR(sellBtnRect(),lx,ly);
 export const PACK={cols:9,rows:20,x0:3,y0:3,pw:84,ph:154,gx:95,gy:157};
 export function packImg(){const S=typeof window!=='undefined'&&window.__PACKS__;if(!S||typeof Image==='undefined')return null;
  if(!packImg.im){packImg.im=new Image();packImg.im.src=S}const im=packImg.im;return im.complete&&im.naturalWidth>0?im:null}
-export const packStyle=(rnd=Math.random)=>({d:Math.floor(rnd()*PACK.rows),c:Math.floor(rnd()*PACK.cols)});   // zufälliges Motiv + Farbe
+export const packStyle=(rnd=Math.random)=>({d:Math.floor(rnd()*PACK.rows),c:Math.floor(rnd()*PACK.cols),k:'first'});   // Standard-Pack = „First Edition Ultimate Pack“ (k); d/c = altes Sheet als Fallback, falls die Pack-Art fehlt
+// Pack-Art (assets/packs/art, tools/import-pack-sheets.py; vom Build als window.__PACKART__ eingebettet): je Pack k='first' (Standard, „Ultimate Pack“) bzw. 'premium' (KORVUS-Spezialpack)
+// Vollabbildung (freigestellt) + Aufreiß-Frames (Atlas mit cols Spalten, Zelle cw x ch, Packhöhe bh, Pack-Unterkante by px über dem Zellboden, ab Frame tear löst sich der Streifen)
+export function packArt(k){const A=typeof window!=='undefined'&&window.__PACKART__&&window.__PACKART__[k];if(!A||typeof Image==='undefined')return null;
+ if(!A.imF){A.imF=new Image();A.imF.src=A.full;A.imA=new Image();A.imA.src=A.frames}return A}
+const artOk=im=>!!im&&im.complete&&im.naturalWidth>0;
+export const packArtReady=k=>{const A=packArt(k);return !!A&&artOk(A.imF)&&artOk(A.imA)};
+// Frame i der Aufreiß-Animation: Pack-Unterkante mittig bei (cx,by), h = Höhe des heilen Packs; false, solange die Art fehlt
+export function packFrame(g,k,i,cx,cy,h){const A=packArt(k);if(!A||!artOk(A.imA))return false;i=Math.max(0,Math.min(A.n-1,i|0));const s=h/A.bh,col=i%A.cols,row=(i/A.cols)|0;
+ g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(A.imA,col*A.cw,row*A.ch,A.cw,A.ch,cx-A.cw/2*s,cy+h/2-(A.ch-A.by)*s,A.cw*s,A.ch*s);g.restore();return true}
 // Ein Pack mittig bei (cx,cy), h = Höhe in Pixeln (Breite folgt dem Seitenverhältnis). Ab Faktor 1 pixelscharf, darunter geglättet. false, solange das Sheet noch lädt.
-export function packSprite(g,st,cx,cy,h){const im=packImg();if(!im)return false;const k=h/PACK.ph,w=PACK.pw*k,d=((st&&st.d)|0)%PACK.rows,c=((st&&st.c)|0)%PACK.cols;
+export function packSprite(g,st,cx,cy,h){const A=st&&st.k?packArt(st.k):null;if(A){if(!artOk(A.imF))return false;const w=h*A.aspect;g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(A.imF,cx-w/2,cy-h/2,w,h);g.restore();return true}   // Pack-Art vorhanden, lädt aber noch: lieber nichts als das falsche Pack
+ const im=packImg();if(!im)return false;const k=h/PACK.ph,w=PACK.pw*k,d=((st&&st.d)|0)%PACK.rows,c=((st&&st.c)|0)%PACK.cols;
  g.save();g.imageSmoothingEnabled=k<1;g.imageSmoothingQuality='high';g.drawImage(im,PACK.x0+c*PACK.gx,PACK.y0+d*PACK.gy,PACK.pw,PACK.ph,cx-w/2,cy-h/2,w,h);g.restore();return true}
 // Booster-Päckchen (Sprite aus dem Pack-Sheet); n = Anzahl gestapelter Päckchen (max. 3 sichtbar), h = Höhe, w wird nur vom Fallback genutzt
-export function boosterArt(g,hud,cx,cy,w,h,col,n,tilt=0,st=null,alpha=1){if(!packImg())return boosterArtVector(g,hud,cx,cy,w,h,col,n,tilt);
- const count=Math.min(3,n),s0=st||{d:0,c:0},pw=PACK.pw*h/PACK.ph;
+export function boosterArt(g,hud,cx,cy,w,h,col,n,tilt=0,st=null,alpha=1){const s0=st||{d:0,c:0,k:'first'},A=s0.k?packArt(s0.k):null;if(!packImg()&&!(A&&artOk(A.imF)))return boosterArtVector(g,hud,cx,cy,w,h,col,n,tilt);
+ const count=Math.min(3,n),pw=(A&&artOk(A.imF)?A.aspect*PACK.ph:PACK.pw)*h/PACK.ph;
  for(let j=count-1;j>=0;j--){const o=j-(count-1)/2;g.save();g.translate(cx+o*pw*.46,cy+Math.abs(o)*3);g.rotate(tilt+o*.1);if(alpha<1){g.filter='grayscale(.75) brightness(.7)'}   // nicht leistbar: gedimmt statt durchsichtig (Safari ignoriert den Filter)
   
-  g.shadowColor=col;g.shadowBlur=alpha>=1?14:0;packSprite(g,{d:s0.d,c:s0.c+j*2},0,0,h);g.restore()}}
+  g.shadowColor=col;g.shadowBlur=alpha>=1?14:0;packSprite(g,{d:s0.d,c:s0.c+j*2,k:s0.k},0,0,h);g.restore()}}
 // Altes Vektor-Päckchen (Fallback, solange das Sprite-Sheet fehlt)
 export function boosterArtVector(g,hud,cx,cy,w,h,col,n,tilt=0){const count=Math.min(3,n);
  for(let j=count-1;j>=0;j--){g.save();g.translate(cx+(j-(count-1)/2)*w*.34,cy+Math.abs(j-(count-1)/2)*3);g.rotate(tilt+(j-(count-1)/2)*.09);
@@ -94,8 +104,8 @@ export function boosterArtVector(g,hud,cx,cy,w,h,col,n,tilt=0){const count=Math.
   hud.txt(g,'H!T',0,y+h*.32,Math.round(w*.28),'#efffff','center',col);hud.txt(g,'XENOS / SUPPLY',0,y+h*.72,Math.max(7,Math.round(w*.09)),'#b6d7dc','center');
   g.restore()}}
 
-export const SHOP_PACK_H=118,SHOP_STYLE=[{d:2,c:8},{d:17,c:2},{d:18,c:6}];   // Motiv/Farbe der Packs im Shop (1 / 3 / 5 Booster)
-export const SPECIAL_STYLE={d:1,c:3};   // Pack-Motiv des KORVUS-Spezialpacks (Blitz in Orange-Gold, unterscheidet sich von den Shop-Packs)
+export const SHOP_PACK_H=118,SHOP_STYLE=[{d:2,c:8,k:'first'},{d:17,c:2,k:'first'},{d:18,c:6,k:'first'}];   // Motiv/Farbe der Packs im Shop (1 / 3 / 5 Booster)
+export const SPECIAL_STYLE={d:1,c:3,k:'premium'};   // Pack-Motiv des KORVUS-Spezialpacks (Blitz in Orange-Gold, unterscheidet sich von den Shop-Packs)
 // ---- Glas-Look (einheitlich mit den HTML-Menüs und der Startseite) ----
 // Weichgezeichneter Szenenhintergrund: einmal beim Öffnen aus dem Schnappschuss des Auswahlbildschirms (hud.backdrop) erzeugt (klein skaliert + leichter Blur = billig, läuft in jedem Browser).
 // Ohne frischen Schnappschuss (z. B. Kampf-Ende) bleibt die dunkle Fläche.

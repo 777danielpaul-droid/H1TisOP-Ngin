@@ -1,8 +1,12 @@
 // Kampf-Hintergrund + Kamera: Zoom darf den Abstand Spieler <-> Hintergrund nie ändern; Schwenk nutzt die volle Bildbreite.  node tests/camerabg.test.js
 import assert from'node:assert/strict';
-import{Backdrop}from'../src/render/backdrop.js';
+import{Backdrop,demoBounds}from'../src/render/backdrop.js';
 import{Camera}from'../src/core/camera.js';
 import{GROUND,H,W}from'../src/core/config.js';
+import{Game}from'../src/core/game.js';
+import{Fighter}from'../src/core/fighter.js';
+import{InputBuffer}from'../src/core/input.js';
+import{CHARACTERS}from'../src/core/characters.js';
 const ok=n=>console.log('  ✓',n);
 const mk=()=>{const bd=Object.create(Backdrop.prototype);bd.opts={fit:'cover',parallax:true,dim:0};bd.pick=()=>({w:()=>1672,h:()=>941,src:()=>'IMG'});return bd};
 const drawAt=(bd,cam)=>{let a=null;const g={drawImage:(...x)=>{a=x},save(){},restore(){},fillRect(){},set fillStyle(v){}};bd.draw(g,W,H,'fight',{cam,key:'x',lock:cam.bgLock()});return{left:a[1],top:a[2],w:a[3],h:a[4]}};
@@ -27,7 +31,19 @@ console.log('Kamera-Hintergrund-Tests bestanden');
  c.snap([mkf(110),mkf(300)]);assert.equal(c.x,205);c.follow=false;c.x=W/2;c.snap([mkf(110),mkf(300)]);assert.equal(c.x,400,'ohne follow: altes Randscrollen (Kämpfer ab 120 px vom Rand)');
  // Bild fest in der Welt: Weltpunkt bleibt beim Schwenken exakt auf demselben Bildpunkt
  bd.pick=()=>({w:()=>1916,h:()=>821,src:()=>'IMG'});const draw=cam=>{let a;const g={drawImage:(...x)=>{a=x},fillRect(){},set fillStyle(v){}};bd.draw(g,W,H,'title',{cam,key:'start',anchor:{wy:GROUND,dy:40,px:1}});return a};
- const u=Object.assign(new Camera(),{x:W/2,y:H/2,zoom:1,fixedZoom:true}),v=Object.assign(new Camera(),{x:W/2+200,y:H/2,zoom:1,fixedZoom:true}),A=draw(u),B=draw(v);
+ const u=Object.assign(new Camera(),{x:W/2,y:H/2,zoom:1,fixedZoom:true}),v=Object.assign(new Camera(),{x:W/2+100,y:H/2,zoom:1,fixedZoom:true}),A=draw(u),B=draw(v);
  const px=(cam,a,wx)=>(((wx-cam.x)*cam.z+W/2)-a[1])/a[3];assert.ok(Math.abs(px(u,A,640)-px(v,B,640))<1e-9,'Weltpunkt bleibt beim Schwenken auf demselben Bildpunkt');
  const e=draw(Object.assign(new Camera(),{x:W/2+ext,y:H/2,zoom:1,fixedZoom:true}));assert.ok(Math.abs(e[1]+e[3]-W)<1e-6,'ganz rechts: rechter Bildrand erreicht');ok('Titel-Demo: Schwenk bis zum Bildrand, Bild fest in der Welt, 21:9 und 16:9')}
+// Titel-Demo: Arena = volle Bildbreite. Kämpfer erreichen beide Bildränder, die Kamera schwenkt bis zum Rand und nicht darüber hinaus.
+{const bd=mk();bd.pick=()=>({w:()=>1916,h:()=>821,src:()=>'IMG'});const ext=bd.panExtent('title','start',W,H),{l,r}=demoBounds(ext,W,60);
+ assert.equal(l,Math.round(-ext+60));assert.equal(r,Math.round(W+ext-60));assert.ok(l<110&&r>850,'Arena breiter als die alte Gasse (110…850): '+l+'…'+r);
+ const i1=new InputBuffer(),i2=new InputBuffer(),p1=new Fighter({char:CHARACTERS.wolf,x:340,facing:1,input:i1}),p2=new Fighter({char:CHARACTERS.tiger,x:620,facing:-1,input:i2}),g=new Game(p1,p2);
+ g.arena.setOpen(l,r);g.camera.follow=true;g.camera.limitX=ext;
+ const run=(ax)=>{for(let i=0;i<400;i++){const fz=g.hitstop>0||g.superFlash>0;i1.feed(ax,0,[],fz);i2.feed(ax,0,[],fz);g.step()}};
+ while(g.phase!=='fight')g.step();
+ run(-1);assert.ok(Math.min(p1.x,p2.x)<110,'Kämpfer gehen über die alte linke Wand hinaus: '+Math.min(p1.x,p2.x).toFixed(0));assert.ok(Math.min(p1.x,p2.x)>=l-1,'…aber nicht über den linken Bildrand');
+ assert.ok(g.camera.x>=W/2-ext-1e-6,'Kamera links nicht über den Bildrand hinaus');
+ run(1);assert.ok(Math.max(p1.x,p2.x)>850,'Kämpfer gehen über die alte rechte Wand hinaus: '+Math.max(p1.x,p2.x).toFixed(0));assert.ok(Math.max(p1.x,p2.x)<=r+1,'…aber nicht über den rechten Bildrand');
+ assert.ok(g.camera.x<=W/2+ext+1e-6,'Kamera rechts nicht über den Bildrand hinaus');
+ ok('Titel-Demo: Arena über die volle Bildbreite ('+l+'…'+r+'), Kamera bleibt im Bild')}
 console.log('Titel-Demo-Schwenk-Tests bestanden');

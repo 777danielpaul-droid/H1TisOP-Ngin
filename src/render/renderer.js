@@ -3,7 +3,7 @@ import{sparkDraw,sparkIdx}from'../core/particles.js';
 import{LOOT}from'../core/loot.js';
 
 
-import{Backdrop,STD_BG}from'./backdrop.js';
+import{Backdrop,STD_BG,demoBounds}from'./backdrop.js';
 import{PostFX}from'./fx.js';
 import{GLPost}from'./gl.js';
 import{buildHouse}from'./houses.js';
@@ -20,6 +20,7 @@ import{Mist}from'./mist.js';
 import{weatherAmt,weatherMode,weatherPick}from'../core/weather.js';
 import{drawBossCine}from'./bosscine.js';
 import{drawStoryHud,storyMobBars,storyWorld}from'./storyhud.js';
+const DEMO_PAD=60;   // Titel-Demo: Abstand der Kämpfer zum Bildrand (px), damit sie am Rand nicht halb aus dem Bild ragen
 // Render-Pipeline:  [Screen-Shake] → [Kamera-Transform: Stage, Fighter, Projektile, Partikel, Debug-Boxen] → restore → [HUD unskaliert]
 export class Renderer{
  constructor(canvas){this.cv=canvas;this.g=canvas.getContext('2d');this.applyGfx();this.stages=THEMES.map(t=>new Stage(W,H,GROUND,WORLD,t));this.stage=this.stages[0];this.hud=new Hud(W,H);this.sel=new SelectScreen(this.hud);this.bd=new Backdrop();this.hov=new HoverFx();this.endBtns=null;this.endHot=-1;this.post=new PostFX();this.selT=0;this.lootUi={open:false,mode:'main',rewards:null,t:0};this.rain=new Rain();this.mist=new Mist();this.wxMode='all';this.wx=weatherPick('all');this.wxLatch=false;this.wxAmt={leaves:1,rain:1,fog:2};this.scale=canvas.width/W}
@@ -41,7 +42,7 @@ export class Renderer{
   return{bloom:(.5+(game.aberr||0)*.25)*GFX.bloom,ab:ab>=.05?ab*.0065:0,vc:low>0?[(90+120*low)/255,0,20/255]:[0,0,8/255],va:low>0?Math.min(.85,k+.2):k+.2,grain:GFX.grain?.05:0,t}}
  // Startmenü (Charakterwahl): Stage 1 als Hintergrund, Kamera neutral
  drawSelect(game){const g=this.gs,s=this.scale,A=game.arcade;if(this.useGL)this.uiClear();{const n=performance.now(),d=this._selLast?Math.min(3,(n-this._selLast)/16.667):1;this._selLast=n;this.selT+=d}g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);
-  const st=this.stages[0],T=this.selT/60;if(!this.bd.draw(g,W,H,'select',{dimAdd:0,key:'start',cam:game.camera})){st.draw(g,T)}   // eigener Hintergrund (Bild/Video) oder Stage 1; bewusst KEIN abdunkelnder Schleier mehr: Sterne und Himmel scheinen dort durch, wo keine HUD-Fläche liegt
+  const st=this.stages[0],T=this.selT/60;if(!this.bd.draw(g,W,H,'select',{dimAdd:0,key:'bunny',cam:game.camera})){st.draw(g,T)}   // eigener Hintergrund (Bild/Video) oder Stage 1; bewusst KEIN abdunkelnder Schleier mehr: Sterne und Himmel scheinen dort durch, wo keine HUD-Fläche liegt
   this.post.beams(g,W,H,T,'#7a5cff');this.post.dust(g,W,H,T,'#c9b8ff',60,.8);st.overlay(g,.3);this.hud.captureBackdrop(g);this.sel.draw(g,A,this.selT,W,H);
   if(this.useGL)this.glFinish({bloom:.5*GFX.bloom,ab:0,vc:[0,0,.03],va:0,grain:GFX.grain?.06:0,t:this.selT});else{this.post.bloom(g,this.cv,.5);this.post.grain(g,this.cv,.06)}
   const u=this.g;u.setTransform(s,0,0,s,0,0);if(!this.sel.launching){const h=this.hud,t=this.selT,pk=LOOT.packs>0,bb=boosterRect(),cb=coinsRect();   // Booster + Coins oben rechts (Anzahl der gesammelten)
@@ -96,7 +97,8 @@ demoStam(g,f,t){if(!f.stamOn)return;const S=STAMINA,w=72,h=4,x=f.x-w/2,y=GROUND+
   const txt=exh?'ERSCHÖPFT':rest?'ATMEN':'';if(txt){const c=exh?'#ff7b91':'#7dffd0';this.hud.lab(g,txt,f.x,y+17,8,c,'center',2,c,'700')}
   g.restore()}
 // Demokampf im Hintergrund der Startseite: nur die beiden Fighter + Projektile + Partikel, kein Hintergrund/HUD/Häuser
-drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);{const ext=this.bd.panExtent('title','start',W,H),c=game.camera;c.follow=ext>8;c.limitX=ext}   // Titel-Demo: Kamera schwenkt mit den Kämpfern bis zum Rand des (breiten) Hintergrundbildes
+drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);{const ext=this.bd.panExtent('title','start',W,H),c=game.camera;c.follow=ext>8;c.limitX=ext;
+  if(ext>8){const A=game.arena,{l,r}=demoBounds(ext,W,DEMO_PAD);if(!A.open||A.open.l!==l||A.open.r!==r)A.setOpen(l,r)}}   // Arena = volle Bildbreite: das Bild liegt in der Welt bei x = -ext … W+ext (Kamera folgt 1:1), die Kämpfer dürfen bis kurz vor beide Bildränder; Kamera schwenkt mit ihnen bis zum Rand des (breiten) Hintergrundbildes
   if(!this.bd.draw(g,W,H,'title',{dimAdd:0,key:'start',cam:game.camera,anchor:{wy:GROUND,dy:40,px:1}})){g.fillStyle='#020312';g.fillRect(0,0,W,H)}const cam=game.camera,DY=40;g.save();g.translate(0,DY);cam.apply(g);game.particles.drawFw(g);this.celeb(g,game);for(const f of[...game.fighters].filter(f=>!(f.dead>0)).sort((a,b)=>drawPri(a)-drawPri(b)||a.y-b.y))drawFighter(g,f,game.frame/60,1,GROUND);for(const f of game.fighters)if(!(f.dead>0))this.demoStam(g,f,game.frame);this.celeb(g,game,true);for(const p of game.projectiles)this.projectile(g,p,p.owner);game.particles.draw(g,true);g.restore();this.weather(g,game,40);if(this.useGL){this.glFinish({bloom:.3*GFX.bloom,ab:0,vc:[0,0,.02],va:.1,grain:GFX.grain?.03:0,t:game.frame})}else this.post.dust(g,this.cv,game.frame/60,'#55eaff',12,.18)}
  // Wetter (Optionen-Menü): 'leaves' | 'rain' | 'fog' | 'both' | 'rainfog' | 'all' | 'random'. Bei 'random' wird zu Beginn jedes Kampfes (Runde 1, Intro) neu gewürfelt, auch beim Demokampf der Startseite.
  setWeatherAmt(k,v){if(k in this.wxAmt)this.wxAmt[k]=weatherAmt(v)}   // Regler: Blättermenge / Regenmenge / Nebeldichte (0..2, 1 = normal, 0 = Effekt unsichtbar)
