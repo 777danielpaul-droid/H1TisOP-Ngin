@@ -748,3 +748,7 @@ button:not(:disabled):hover,#start button:hover,#start .modes button:hover,#star
 .lg-todo{background:rgba(255,210,63,.22);color:#ffe27a;padding:0 3px;border-radius:0;outline:1px dashed rgba(255,210,63,.6)}
 @media(max-width:700px){#start .lchip{font-size:11px;padding:6px 10px}}
 @media(prefers-reduced-motion:reduce){#start.min .lchip{transition:opacity .01s,visibility 0s}}
+/* Form gespiegelt (nur die Umrisse, Text bleibt): ANMELDEN und DATENSCHUTZ lehnen sich nach links, AGB und die Modus-Knöpfe nach rechts */
+#start #acct,#start .lchip.r{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 100%,10px 100%)}
+/* Modus-Knöpfe im Startbildschirm: die Form wechselt von Knopf zu Knopf (Arcade ▱ Story ▰ 2 Spieler ▱ Melee ▰ Online ▱). Jeder zweite (2., 4.) ist gespiegelt, nur die Umrisse. */
+#start .modes button:nth-child(even){clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%)}
