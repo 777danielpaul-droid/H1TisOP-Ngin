@@ -720,3 +720,11 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  :is(#menu,#studio,#bgpanel,#musicpanel,#net)>div,#cloud .nt{background:linear-gradient(180deg,rgba(40,52,120,.82),rgba(10,14,48,.92))}
 }
+
+/* ===== Einheitlicher Hover: alle Buttons (Startmenü, Panels, Overlays) leuchten hellblau ===== */
+button:not(:disabled):hover,#start button:hover,#start .modes button:hover,#start #acct:hover,#bgbtn:hover,#musicbtn:hover,#intro-skip:hover,#shopclip-skip:hover,.tabs button:hover{
+ --lz:79,208,255;--h:79,208,255;--gl-cy:79,208,255;
+ border-color:#e6f9ff !important;filter:brightness(1.2) !important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 22px rgba(79,208,255,.45),0 0 20px rgba(79,208,255,1),0 0 46px rgba(79,208,255,.7) !important}
+#start .modes button:hover{background:linear-gradient(180deg,rgba(79,208,255,.46),rgba(10,52,92,.97) 32%,rgba(4,16,36,.97)) !important}
+#start #acct:hover,#bgbtn:hover,#musicbtn:hover,#intro-skip:hover,#shopclip-skip:hover,#bgpanel button:hover:not(:disabled),#musicpanel button:hover:not(:disabled){background:rgba(79,208,255,.3) !important}

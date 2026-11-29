@@ -45,7 +45,7 @@ export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie h
 export function hitChapter(lx,ly){return lx>=W-300&&lx<=W-16&&ly>=478&&ly<=506}   // Kapitel-Zeile im Story-Menü (rechts unten)
 export function hitMode(lx,ly){const m=MODE_PILL;if(ly<m.y||ly>m.y+m.h||lx<m.x||lx>m.x+m.w)return -1;return Math.min(3,Math.floor((lx-m.x)/(m.w/4)))}
 // Stage-Karten (Versus): 5 Level + Zufall – jetzt mit echten Vorschaubildern der Kampf-Hintergründe
-export const stageRect=(i,n=5)=>{const gap=14,w=Math.min(170,Math.floor((900-(n-1)*gap)/n)),tot=n*w+(n-1)*gap,x0=(960-tot)/2;return{x:x0+i*(w+gap),y:124,w,h:214}};
+export const stageRect=(i,n=5)=>{const gap=14,w=Math.min(170,Math.floor((900-(n-1)*gap)/n)),tot=n*w+(n-1)*gap,x0=(960-tot)/2;return{x:x0+i*(w+gap),y:154,w,h:214}};   // y: Panel samt Karten Richtung Bildmitte verschoben
 export function hitStage(lx,ly,n=5){for(let i=0;i<n;i++){const r=stageRect(i,n);if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
 const STAGE_IMG={};
 export function stagePreview(i){if(STAGE_IMG[i])return STAGE_IMG[i];const key=STD_BG[i%STD_BG.length];if(!key)return null;const im=new Image(),src=typeof window!=='undefined'&&window.__BGS__&&window.__BGS__[key]?window.__BGS__[key]:'assets/bg/'+key+'.webp';im.src=src;return STAGE_IMG[i]=im}
@@ -381,7 +381,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   hud.txt(g,A.cpu?'klicken oder  B · ▲▼ · T':'klicken oder  B · T',W-14,lr.y+lr.h+14,10,'#8f95d8','right')}
  // ---- 2-Spieler-Modus: Stage-Wahl ----
  drawStagePick(g,A,t,W,H){const hud=this.hud,v=A.vs,N=THEMES.length+1,slots=Arcade.slotIds();
-  g.save();this.glassPanel(g,{x:24,y:108,w:912,h:302},'#7fe8ff',.96,20);hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,354,9,'#78d8e7','left',2,null,'700');g.restore();
+  g.save();this.glassPanel(g,{x:24,y:138,w:912,h:302},'#7fe8ff',.96,20);hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,384,9,'#78d8e7','left',2,null,'700');g.restore();
   if(this.ln&&this.ln.vs)return this.drawVsLaunch(g,A,t,W,H,slots);
   this.title(g,t,W,A.mode==='aivsai'?'KI VS KI – STAGE WÄHLEN':A.mode==='melee'?'MELEE – STAGE WÄHLEN':'STAGE WÄHLEN',A.mode==='aivsai'?'#7fe8ff':A.mode==='melee'?'#bfe9ff':undefined);
   for(let i=0;i<N;i++){const b=stageRect(i,N),T=THEMES[i],sel=v.stage===i,pulse=.5+.5*Math.sin(t*.12),cx=b.x+b.w/2,col=T?T.lights[0]:'#9fe8ff',lk=!A.stageOpen(i);
@@ -400,10 +400,10 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.strokeStyle=col;g.globalAlpha=sel?1:.62;g.lineWidth=sel?1.6:1;g.shadowColor=col;g.shadowBlur=sel?14:0;g.stroke();g.shadowBlur=0;g.restore();   // Rahmen exakt auf der Kartenkante, kein Außenabstand
    if(lk){g.save();g.globalAlpha=.66;g.fillStyle='#04020a';hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.fill();g.restore();hud.fancy(g,'GESPERRT',cx,r.y+r.h/2+8,20,['#ffffff','#8f7bff'],'center','#8f7bff',t)}
    hud.fam(F_DIG,()=>{hud.fancy(g,dig(T?T.name:'ZUFALL'),cx,r.y+r.h-30,T?17:20,['#ffffff',col],'center',col,t,true);hud.txt(g,dig(lk?'per Booster freischalten':T?T.desc:'neu bei jeder Revanche'),cx,r.y+r.h-12,11,lk?'#ffd23f':'#d6c8ff','center')});g.restore()}
-  hud.fam(F_DIG,()=>{hud.fancy(g,dig(CHARACTERS[slots[v.c1]].name),W*.25,372,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,372,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,dig(CHARACTERS[slots[v.c2]].name),W*.75,372,22,['#ffffff',P2C],'center',P2C,t)});
-  hud.txt(g,A.mode==='aivsai'?'KI 1':'SPIELER 1',W*.25,390,11,'#9fe8ff','center');hud.txt(g,A.mode==='aivsai'?'KI 2':'SPIELER 2',W*.75,390,11,'#c9a0ff','center');
-  hud.txt(g,'A / D  oder  ◀ / ▶  Stage wählen',W/2,452,14,'#d6c8ff','center');
-  if(Math.sin(t*.14)>-.4)hud.fancy(g,'ENTER / G / KLICK – KAMPF STARTEN',W/2,488,22,['#ffffff','#9fe8ff'],'center','#8f7bff',t);
+  hud.fam(F_DIG,()=>{hud.fancy(g,dig(CHARACTERS[slots[v.c1]].name),W*.25,402,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,402,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,dig(CHARACTERS[slots[v.c2]].name),W*.75,402,22,['#ffffff',P2C],'center',P2C,t)});
+  hud.txt(g,A.mode==='aivsai'?'KI 1':'SPIELER 1',W*.25,420,11,'#9fe8ff','center');hud.txt(g,A.mode==='aivsai'?'KI 2':'SPIELER 2',W*.75,420,11,'#c9a0ff','center');
+  hud.txt(g,'A / D  oder  ◀ / ▶  Stage wählen',W/2,466,14,'#d6c8ff','center');
+  if(Math.sin(t*.14)>-.4)hud.fancy(g,'ENTER / G / KLICK – KAMPF STARTEN',W/2,502,22,['#ffffff','#9fe8ff'],'center','#8f7bff',t);
   hud.txt(g,'ESC = zurück zur Kämpferwahl',14,530,11,'#7d6fb0','left')}
  // 2-Spieler/Melee-Start: statt der Stage-Karten laufen die beiden Kurzvideos nebeneinander, dazu das Feuerwerk; danach beginnt der Kampf
  drawVsLaunch(g,A,t,W,H,slots){const hud=this.hud,ln=this.ln,v=A.vs,M=A.mode==='melee',AI=A.mode==='aivsai';

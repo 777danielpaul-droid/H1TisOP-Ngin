@@ -12,8 +12,8 @@ export class HoverFx{
   if(!this.r||this.a<=.01)return;
   const r=this.r,p=3+Math.sin(n*.008)*.8;
   g.save();g.globalAlpha=this.a;g.lineJoin='round';
-  g.fillStyle='rgba(127,232,255,.09)';g.fillRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);
-  g.shadowColor='#7fe8ff';g.shadowBlur=16;g.strokeStyle='#bff3ff';g.lineWidth=2;g.strokeRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);
+  g.fillStyle='rgba(90,200,255,.22)';g.fillRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);
+  g.shadowColor='#4fd0ff';g.shadowBlur=32;g.strokeStyle='#e6f9ff';g.lineWidth=2;g.strokeRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);g.shadowBlur=12;g.strokeRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);
   g.restore()}
 }
 // Knöpfe unten auf den End-Bildschirmen; btns = [{label,col}], hot = Index unter dem Mauszeiger

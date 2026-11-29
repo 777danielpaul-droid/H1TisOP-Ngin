@@ -44,7 +44,7 @@ export function prizeFace(r){if(r.type==='coins')return{col:'#ffd23f',t1:'COINS'
  return{col:r.col,t1:r.char.toUpperCase()+' SKIN',t2:r.name,t3:'NEU · Taste C im Menü',id:null}}
 // ---- Shop: Klickflächen (logische 960×540) ----
 export const inR=(r,x,y)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
-export const shopCardRect=i=>{const n=shopCount(),w=n>8?100:n>7?112:n>6?120:n>4?145:n>3?190:220,h=250,gap=n>8?5:n>7?6:n>6?10:n>4?12:n>3?20:30,x0=W/2-(w*n+gap*(n-1))/2;return{x:x0+i*(w+gap),y:128,w,h}};   // Booster-Angebote + Kämpfer-Karten nebeneinander
+export const shopCardRect=i=>{const n=shopCount(),w=n>8?100:n>7?112:n>6?120:n>4?145:n>3?190:220,h=250,gap=n>8?5:n>7?6:n>6?10:n>4?12:n>3?20:30,x0=W/2-(w*n+gap*(n-1))/2;return{x:x0+i*(w+gap),y:150,w,h}};   // Booster-Angebote + Kämpfer-Karten nebeneinander
 export const shopBackRect=()=>({x:W/2-80,y:H-84,w:160,h:28});
 // Leiste oben rechts (STARTSEITE · SHOP · BOOSTER · COINS): exakt an der Mittelachse gespiegelte Modus-Leiste links (MODE_PILL in select.js: gleiche Knopfgröße, gleiche Abstände, gleiche Höhe, gleicher Abstand zum Titel)
 const topBtn=i=>{const m={x:14,y:12,w:318,h:26},sw=m.w/4,k=3-i,w=sw-6,x=m.x+k*sw+(k?3:0);return{x:W-(x+w),y:m.y,w,h:m.h}};
