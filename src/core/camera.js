@@ -1,4 +1,5 @@
 import{BARRIER,CAMERA,GROUND,H,MELEE,W,WALL_L,WALL_R,WORLD}from'./config.js';
+export const JUMP_RISE=70;   // Story: so viele px steigt die Kamera höchstens mit einem Sprung über die Standfläche (Boden/Plattform); höher springt die Figur oben aus dem Bild statt von der Kamera mitgezogen zu werden
 const FINALE_VIEW=460;   // Story-Finale: so viele px des Gebäudes hinter der brechbaren Außenwand sind sichtbar (Kamera darf bis Wand + FINALE_VIEW)
 
 export const MWORLD={...WORLD,y1:MELEE.y1+90};   // Melee: Kamera darf unter die Plattform schauen (Fallende, Blast-Zone unten)
@@ -19,10 +20,10 @@ export class Camera{
   this.span={min:wd.x0+hw,max:wd.x1-hw,home:W/2};
   return{x:cl((minX+maxX)/2,wd.x0+hw,wd.x1-hw),y:cl(Math.min(floorY,airY),wd.y0+hh,wd.y1-hh),zoom}}
  compute(fighters){if(this.melee)return this.computeMelee(fighters);
-  if(this.story){const s=this.story,p=fighters[0],zoom=.88,hw=W/2/zoom,hh=H/2/zoom,lo=Math.max(s.l,WORLD.x0)+hw,hi=Math.min(s.r+(s.finale&&!s.finale.broken&&s.r===s.finale.x?FINALE_VIEW:0),WORLD.x1)-hw;   // Story: Seitenscroller, folgt dem Spieler innerhalb der Level-/Kampfgrenzen; solange die Außenwand heil ist (Endgegner-Arena) darf die Kamera über sie hinaus aufs Finale-Gebäude schauen; nach dem Durchbruch begrenzt die Rückwand
+  if(this.story){const s=this.story,p=fighters[0];if(this.sFloor==null||p.grounded)this.sFloor=p.grounded?p.floor:p.y;const sf=this.sFloor,zoom=.88,hw=W/2/zoom,hh=H/2/zoom,lo=Math.max(s.l,WORLD.x0)+hw,hi=Math.min(s.r+(s.finale&&!s.finale.broken&&s.r===s.finale.x?FINALE_VIEW:0),WORLD.x1)-hw;   // Story: Seitenscroller, folgt dem Spieler innerhalb der Level-/Kampfgrenzen; solange die Außenwand heil ist (Endgegner-Arena) darf die Kamera über sie hinaus aufs Finale-Gebäude schauen; nach dem Durchbruch begrenzt die Rückwand
    // Parkour: klettert die Figur hoch, folgt die Kamera nach oben (Füße bei ~62 % der Bildhöhe, so sieht man die nächsten Plattformen); am Boden bleibt der Boden unten im Bild
    this.span=lo>hi?null:{min:lo,max:hi};
-   return{x:lo>hi?(lo+hi)/2:clamp(p.x+p.facing*70,lo,hi),y:Math.min(H-hh,p.y-.24*hh),zoom}}const C=CAMERA;let minX=1e9,maxX=-1e9,minTop=1e9;
+   return{x:lo>hi?(lo+hi)/2:clamp(p.x+p.facing*70,lo,hi),y:Math.min(H-hh,Math.max(sf,p.y)-.24*hh)-Math.max(0,Math.min(JUMP_RISE,(sf-p.y)*.7)),zoom}}const C=CAMERA;let minX=1e9,maxX=-1e9,minTop=1e9;
   // Titel-Demo (render/renderer.js drawDemo): Kamera folgt der Mitte aller Kämpfer und darf höchstens limitX nach links/rechts, genau bis zum Rand des Hintergrundbildes
   if(this.fixedZoom&&this.follow&&this.limitX>0){const al=fighters.filter(f=>f.dead<=0);if(!al.length)return{x:this.x,y:groundLock(1),zoom:1};const mx=(Math.min(...al.map(f=>f.x))+Math.max(...al.map(f=>f.x)))/2;return{x:clamp(mx,W/2-this.limitX,W/2+this.limitX),y:groundLock(1),zoom:1}}
   if(this.fixedZoom){const focus=fighters.filter(f=>f.dead<=0&&!['airhit','tumble','ko','knockdown','wakeup'].includes(f.state));
@@ -64,9 +65,9 @@ export class Camera{
   if(K&&K.w>0){const z=t.zoom+(Math.max(K.zoom,t.zoom)-t.zoom)*K.w,hw=W/2/z,hh=H/2/z;
    t={x:clamp(t.x+(K.x-t.x)*K.w,this.wd.x0+hw,this.wd.x1-hw),y:clamp(t.y+(K.y-t.y)*K.w,this.story?-1e9:this.wd.y0+hh,this.wd.y1-hh),zoom:z};
    lp=C.lerpPos+(C.cine.lerpPos-C.lerpPos)*K.w;lz=C.lerpZoom+(C.cine.lerpZoom-C.lerpZoom)*K.w}
-  this.target=t;this.x+=(t.x-this.x)*lp;this.y+=(t.y-this.y)*lp;this.zoom+=(t.zoom-this.zoom)*lz
+  this.target=t;this.x+=(t.x-this.x)*lp;this.y+=(t.y-this.y)*(this.story&&!K?Math.max(lp,.2):lp);this.zoom+=(t.zoom-this.zoom)*lz
   this.demoClamp()}
- snap(fighters){this.locked=null;const t=this.target=this.compute(fighters);this.x=t.x;this.y=t.y;this.zoom=t.zoom}
+ snap(fighters){this.locked=null;this.sFloor=null;const t=this.target=this.compute(fighters);this.x=t.x;this.y=t.y;this.zoom=t.zoom}
  // Welt-Transformation: erst auf Bildschirmmitte, dann skalieren, dann um den Kamerapunkt verschieben.
  apply(g){g.translate(W/2,H/2);g.scale(this.z,this.z);g.translate(-this.x,-this.y)}
  toScreen(x,y){return[(x-this.x)*this.z+W/2,(y-this.y)*this.z+H/2]}

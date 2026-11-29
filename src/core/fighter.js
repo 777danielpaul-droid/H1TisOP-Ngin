@@ -288,7 +288,7 @@ export class Fighter{
   this.comboShow={hits:0,dmg:0,t:0};this.trail.length=0;this.input.clear()}
  // Decke im Gebäude: Kopf (Höhe der Luft-Hurtbox) darf die Unterkante der Decke nicht überschreiten. Vom Hof aus gilt die Decke als Türsturz:
  // Wer mit dem Kopf darüber liegt, kommt nicht durch die Bresche (wird an der Wandlinie gestoppt), statt in die Decke zu "ploppen".
- ceiling(game,px){const A=game.arena,side=A.inside(this.x);if(!side)return;const hh=132*(this.char.size||1),lim=A.ceil+hh;if(this.y>=lim)return;
+ ceiling(game,px){if(game.story)return;const A=game.arena,side=A.inside(this.x);if(!side)return;const hh=132*(this.char.size||1),lim=A.ceil+hh;if(this.y>=lim)return;
   if(!A.inside(px)){this.x=side==='L'?WALL_L:WALL_R;if(this.vx*(side==='L'?-1:1)>0)this.vx=0;return}
   const hit=this.vy<-3;this.y=lim;if(this.vy<0)this.vy=1;
   if(hit){game.particles.burst(this.x,A.ceil+4,{count:7,speed:4,color:'#d8c8a8',life:16,size:2.4,angle:Math.PI/2,spread:1.4,gravity:.25});game.shake=Math.max(game.shake,2);game.sfx('body_fall',{vol:.3,rate:1.4})}}

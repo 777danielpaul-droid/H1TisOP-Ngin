@@ -85,8 +85,12 @@ export class Backdrop{
    const c=o.cam,L=o.lock,z=c.z||1,k=Math.max(W/sw,H/sh)*Math.max(1.25,1.06/Math.max(.3,L.zmin||1)),dw=sw*k,dh=sh*k,off=-((dw-W)/2)*(L.pan||0),top0=Math.min((H-dh)/2,L.gy-L.gy/Math.max(.3,L.zmin||1)),yg=(L.gy-c.y)*z+H/2;   // yg = Bildschirmzeile des Weltbodens; k: bei Herauszoomen (Melee) größer, damit das Bild den Schirm weiter füllt
    g.drawImage(m.src(),bgClamp(W/2-z*dw/2+z*off,Math.min(0,W-dw*z),0),bgClamp(yg+(top0-L.gy)*z,Math.min(0,H-dh*z),0),dw*z,dh*z)}
   else if(o.anchor&&P.parallax&&o.cam){   // Boden-Anker (Startbildschirm): Bild liegt wie eine Ebene in der Welt, Zoom/Kamerahöhe ziehen es mit -> die Füße (Boden-Y o.anchor.wy) bleiben auf gleicher Höhe im Bild
-   const c=o.cam,z=c.z||1,k0=Math.max(W/sw,H/sh)*(sw/sh>W/H*1.15?1:1.25),dh0=sh*k0,dy=o.anchor.dy||0,fy=(o.anchor.wy+dy-(H-dh0)/2)/dh0,k=k0*Math.max(.8,z),dw=sw*k,dh=sh*k,yf=(o.anchor.wy-c.y)*z+H/2+dy;
-   const dx=bgClamp(-(c.x-W/2)*(o.anchor.px==null?.04:o.anchor.px)*z,-(dw-W)/2,(dw-W)/2);g.drawImage(m.src(),(W-dw)/2+dx,bgClamp(yf-fy*dh,H-dh,0),dw,dh)}   // anchor.px = Mitbewegung mit der Kamera (1 = fest in der Welt, Standard .04); mal Zoom z, damit das Bild auch bei Kamerafahrten (z > 1) exakt in der Welt steht
+   const c=o.cam,z=c.z||1,k0=Math.max(W/sw,H/sh)*(sw/sh>W/H*1.15?1:1.25),dh0=sh*k0,dy=o.anchor.dy||0,fy=(o.anchor.wy+dy-(H-dh0)/2)/dh0,px=o.anchor.px==null?.04:o.anchor.px,R=o.anchor.range;let k=k0*Math.max(.8,z);
+   if(R){const zb=o.anchor.zb||1;let kb=Math.max(k0*Math.max(.8,zb),(W+(R.max-R.min)*px*zb)/sw);if(o.anchor.rise!=null){const yf0=(o.anchor.wy-o.anchor.cy0)*zb+H/2+dy;kb=Math.max(kb,(yf0+o.anchor.rise*zb)/(fy*sh))}   // rise: so weit (Welt-px) darf die Kamera über die Grundhöhe steigen, ohne dass der Bildrand oben sichtbar wird -> Bild hört nie mitten im Sprung auf zu scrollen
+    k=kb*(z/zb)}   // Story (anchor.range = Kamera-Bereich des ganzen Levels): Bild so groß, dass es über die volle Levellänge reicht (mit Parallaxe px, damit nicht zu stark vergrößert wird) und auf Levelmitte zentriert
+   k=Math.max(k,(H+2)/sh,(W+2)/sw);   // Bild füllt immer die ganze Bildhöhe/-breite (vorher blieb oben ein Streifen frei, wenn die Kamera herausgezoomt war, z. B. Story-Zoom .88)
+   const dw=sw*k,dh=sh*k,yf=(o.anchor.wy-c.y)*z+H/2+dy;
+   const dx=bgClamp(-(c.x-(R?(R.min+R.max)/2:W/2))*px*z,-(dw-W)/2,(dw-W)/2);g.drawImage(m.src(),(W-dw)/2+dx,bgClamp(yf-fy*dh,H-dh,0),dw,dh)}   // anchor.px = Mitbewegung mit der Kamera (1 = fest in der Welt, Standard .04); mal Zoom z, damit das Bild auch bei Kamerafahrten (z > 1) exakt in der Welt steht
   else{const c=o.cam,par=P.parallax&&c,mul=par?Math.max(1.03,1.25*Math.pow(Math.max(.3,c.z||1),.4)):1.04,k=Math.max(W/sw,H/sh)*mul,dw=sw*k,dh=sh*k;
    let dx=0,dy=0;if(par){dx=bgClamp(-(c.x-W/2)*.04,-(dw-W)/2,(dw-W)/2);dy=bgClamp(-(c.y-H/2)*.04,-(dh-H)/2,(dh-H)/2)}
    g.drawImage(m.src(),(W-dw)/2+dx,(H-dh)/2+dy,dw,dh)}

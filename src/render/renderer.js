@@ -1,6 +1,8 @@
 import{BARRIER,EFFECT,GFX,GROUND,H,HOUSE,STAMINA,W,WALL_L,WALL_R,WORLD}from'../core/config.js';
 import{sparkDraw,sparkIdx}from'../core/particles.js';
 import{LOOT}from'../core/loot.js';
+import{LV}from'../core/story.js';
+import{JUMP_RISE}from'../core/camera.js';
 
 
 import{Backdrop,STD_BG,demoBounds}from'./backdrop.js';
@@ -20,6 +22,9 @@ import{Mist}from'./mist.js';
 import{weatherAmt,weatherMode,weatherPick}from'../core/weather.js';
 import{drawBossCine}from'./bosscine.js';
 import{drawStoryHud,storyMobBars,storyWorld}from'./storyhud.js';
+// Story-Hintergrund: ein Bild über die ganze Levellänge (Kamera-Bereich von LV.x0 bis LV.x1 + Finale-Gebäude), bewegt sich mit px der Kamera (< 1 = Fernparallaxe, damit das Bild nicht übermäßig vergrößert werden muss)
+const STORY_ZOOM=.88,STORY_FINALE_VIEW=460,STORY_BG_PX=.3;
+const storyBgAnchor=()=>{const hw=W/2/STORY_ZOOM;return{wy:GROUND,dy:40,px:STORY_BG_PX,zb:STORY_ZOOM,cy0:H-H/2/STORY_ZOOM,rise:JUMP_RISE+20,range:{min:Math.max(LV.x0,WORLD.x0)+hw,max:Math.min(LV.x1+STORY_FINALE_VIEW,WORLD.x1)-hw}}};
 const DEMO_PAD=60;   // Titel-Demo: Abstand der Kämpfer zum Bildrand (px), damit sie am Rand nicht halb aus dem Bild ragen
 // Render-Pipeline:  [Screen-Shake] → [Kamera-Transform: Stage, Fighter, Projektile, Partikel, Debug-Boxen] → restore → [HUD unskaliert]
 export class Renderer{
@@ -65,7 +70,7 @@ export class Renderer{
   g.translate((game.kickX||0)+(game.shake>0?(Math.random()-.5)*game.shake*1.6:0),(game.kickY||0)+(game.shake>0?(Math.random()-.5)*game.shake*1.6:0));
   const bk=(game.story&&game.story.cfg&&game.story.cfg.bg)||STD_BG[(game.stageIndex||0)%STD_BG.length],cbg=this.bd.has('fight',bk);
   if(cbg){if(game.melee){cam.follow=false;cam.limitX=0;this.bd.draw(g,W,H,'fight',{cam,key:bk,lock:cam.bgLock?cam.bgLock():null})}
-   else{const ext=this.bd.panExtent('fight',bk,W,H);cam.follow=ext>8;cam.limitX=ext;this.bd.draw(g,W,H,'fight',{cam,key:bk,anchor:{wy:GROUND,dy:40,px:1}})}}   // Kampf = exakt die Demo-Kamera: maßstabsfester Boden-Anker, Schwenk im Bildbereich
+   else{const ext=this.bd.panExtent('fight',bk,W,H);cam.follow=ext>8;cam.limitX=ext;this.bd.draw(g,W,H,'fight',{cam,key:bk,anchor:game.story?storyBgAnchor():{wy:GROUND,dy:40,px:1}})}}   // Kampf = exakt die Demo-Kamera: maßstabsfester Boden-Anker, Schwenk im Bildbereich
   else{cam.follow=false;cam.limitX=0}
   g.save();cam.apply(g);                                 // --- Welt: alles unter derselben Kamera-Matrix ---
   if(game.melee&&!cbg)this.stage.draw(g,t,false,false);game.particles.drawFw(g);   // Melee unverändert; alle anderen Modi zeigen nur das Hintergrundbild
