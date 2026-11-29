@@ -244,14 +244,14 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
  const md=hitMode(...L);if(md>=0)return{x:MODE_PILL.x+md*MODE_PILL.w/4,y:MODE_PILL.y,w:MODE_PILL.w/4,h:MODE_PILL.h};
  if(a.mode==='melee'&&a.vs.step===0&&!a.vs.locked[0]&&!a.vs.locked[1]){const mo=hitMeleeOpt(...L,a.cpu);if(mo>=0)return MELEE_OPTS[mo]}
- if(a.pvp){const v=a.vs;if(v.step===1){const j=hitStage(...L);if(j>=0&&a.stageOpen(j)){const b=stageRect(j),sc=v.stage===j?1.06:.96,w=b.w*sc,h=b.h*sc,cx=b.x+b.w/2;return{x:cx-w/2,y:b.y+b.h/2-h/2,w,h}}return null}const h=hitVsCar(...L);return h?vcarPodRect(h.pl,h.off):null}
+ if(a.pvp){const v=a.vs;if(v.step===1){const SN=THEMES.length+1,j=hitStage(...L,SN);if(j>=0&&a.stageOpen(j)){const b=stageRect(j,SN),sc=v.stage===j?1.06:.96,w=b.w*sc,h=b.h*sc,cx=b.x+b.w/2;return{x:cx-w/2,y:b.y+b.h/2-h/2,w,h}}return null}const h=hitVsCar(...L);return h?vcarPodRect(h.pl,h.off):null}
  if(a.mode==='story'&&hitChapter(...L))return CHAPTER_RECT;
  if(CHARACTERS.custom&&a.cursor===CI()&&hitEdit(...L))return editRect();
  const off=hitCar(...L);return off===null?null:carPodRect(off)}
 canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;if(dl&&dl.active){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.sel=i;return}
  const u=renderer.lootUi;if(u.open){if(u.mode==='shop'){const j=hitShopCard(...logical(e));if(j>=0)u.sel=j}else if(u.mode==='sell'){const j=hitCardGrid(...logical(e));if(j>=0)u.sel=j}return}
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;
- if(arcade.pvp){if(arcade.vs.step===1){const j=hitStage(...logical(e));if(j>=0&&arcade.stageOpen(j))arcade.vs.stage=j}return}
+ if(arcade.pvp){if(arcade.vs.step===1){const j=hitStage(...logical(e),THEMES.length+1);if(j>=0&&arcade.stageOpen(j))arcade.vs.stage=j}return}
  });   // Rondell: Hover ändert nichts mehr, es wird mit ◀ ▶ bzw. Klick auf die Seitenfiguren weitergeschaltet
 canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
@@ -268,7 +268,7 @@ canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&
  const md=hitMode(...L);if(md>=0){arcade.setMode(['arcade','story','versus','melee'][md]);return}
  if((arcade.mode==='versus'||arcade.mode==='aivsai')&&hitShopSel(...L)){arcade.setMode(arcade.mode==='versus'?'aivsai':'versus');return}
  if(arcade.mode==='melee'&&arcade.vs.step===0&&!arcade.vs.locked[0]&&!arcade.vs.locked[1]){const mo=hitMeleeOpt(...L,arcade.cpu);if(mo>=0){if(mo===0)arcade.toggleCpu();else if(mo===1)setDiff((arcade.difficulty+1)%AI_LEVELS.length);else if(mo===2)arcade.cycleStocks();return}}
- if(arcade.pvp){const v=arcade.vs;if(v.step===1){const j=hitStage(...L);if(j>=0&&arcade.stageOpen(j)){v.stage=j;startVersus()}}
+ if(arcade.pvp){const v=arcade.vs;if(v.step===1){const j=hitStage(...L,THEMES.length+1);if(j>=0&&arcade.stageOpen(j)){v.stage=j;startVersus()}}
   else{const h=hitVsCar(...L);if(h){if(h.off===0)arcade.vsConfirm(h.pl);else arcade.vsMove(h.pl,h.off)}}return}   // Seitenfigur = dieses Rondell eine weiter, Mitte = bestätigen
  if(arcade.mode==='story'&&hitChapter(...L)){if(arcade.cycleChapter())game.sfx('ui_round_start',{vol:.5,rate:1.4});return}   // Klick auf die Kapitel-Zeile
  if(CHARACTERS.custom&&arcade.cursor===CI()&&hitEdit(...L)){openStudio();return}

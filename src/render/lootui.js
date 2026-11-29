@@ -110,12 +110,18 @@ export const SPECIAL_STYLE={d:1,c:3,k:'premium'};   // Pack-Motiv des KORVUS-Spe
 // Weichgezeichneter Szenenhintergrund: einmal beim Öffnen aus dem Schnappschuss des Auswahlbildschirms (hud.backdrop) erzeugt (klein skaliert + leichter Blur = billig, läuft in jedem Browser).
 // Ohne frischen Schnappschuss (z. B. Kampf-Ende) bleibt die dunkle Fläche.
 function lootBackdrop(g,hud,u){
- if(u.bgBlur===undefined){u.bgBlur=false;
-  try{const b=hud.backdrop;if(b&&Date.now()-(hud.backdropAt||0)<400&&typeof document!=='undefined'){const c=document.createElement('canvas');c.width=Math.max(16,Math.round(b.width/10));c.height=Math.max(16,Math.round(b.height/10));const x=c.getContext('2d');x.imageSmoothingQuality='high';if('filter' in x)x.filter='blur(2px) saturate(1.5)';x.drawImage(b,0,0,c.width,c.height);u.bgBlur=c}}catch(e){u.bgBlur=false}}
- if(u.bgBlur){g.drawImage(u.bgBlur,0,0,W,H);g.fillStyle='rgba(3,8,28,.46)'}else g.fillStyle='rgba(1,5,9,.94)';
+ if(u.bgBlur===undefined){u.bgBlur=false;u.bgFrost=false;
+  try{const b=hud.backdrop;if(b&&b.width>0&&typeof document!=='undefined'){const w=Math.max(16,Math.round(b.width/2)),h=Math.max(16,Math.round(b.height/2)),mk=f=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';if(f&&'filter' in x)x.filter=f;x.drawImage(b,0,0,w,h);return c};u.bgBlur=mk('saturate(1.2)');u.bgFrost=mk('blur(5px) saturate(1.3)')}}catch(e){u.bgBlur=false;u.bgFrost=false}}   // bgBlur = scharfe Szene (wie in der Charakterwahl sichtbar), bgFrost = weichgezeichnete Kopie fürs Milchglas der Panels/Karten
+ if(u.bgBlur){g.drawImage(u.bgBlur,0,0,W,H);g.fillStyle='rgba(3,8,28,.16)'}else{const f=g.createLinearGradient(0,0,0,H);f.addColorStop(0,'#1a1450');f.addColorStop(.55,'#25207a');f.addColorStop(1,'#0e2a63');g.fillStyle=f}
  g.fillRect(0,0,W,H)}
-function glassCard(g,hud,r,on){
- g.shadowColor=on?'rgba(127,232,255,.85)':'rgba(0,4,20,.55)';g.shadowBlur=on?24:12;g.fillStyle='rgba(8,18,46,.40)';hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.fill();g.shadowBlur=0;
+// Milchglas: weichgezeichnete Szene nur innerhalb der Panel-Form (entspricht hud.backdropBlur in der Charakterwahl, aber ohne Filter pro Bild)
+function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer(g,x,y,w,h,r);g.clip();g.drawImage(u.bgFrost,0,0,W,H);g.restore()}
+// Große Loot-Panels (Shop, Vault, Tausch): fast durchsichtig, gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel) – dünner Verlauf, heller Rand, kein Glanzstreifen
+function frostDeck(g,hud,u){
+ g.save();hud.kChamfer(g,14,12,W-28,H-24,22);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(105,172,240,.07)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
+ g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.fillStyle='rgba(109,230,237,.85)';g.fillRect(32,26,90,2);g.fillRect(W-122,H-28,90,2);g.restore()}
+function glassCard(g,hud,r,on,u){
+ frostFill(g,hud,u||{},r.x,r.y,r.w,r.h,15);g.shadowColor=on?'rgba(127,232,255,.85)':'rgba(0,4,20,.55)';g.shadowBlur=on?24:12;g.fillStyle='rgba(8,18,46,.20)';hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.fill();g.shadowBlur=0;
  const gl=g.createLinearGradient(r.x,r.y,r.x+r.w,r.y+r.h);gl.addColorStop(0,on?'rgba(255,255,255,.34)':'rgba(255,255,255,.22)');gl.addColorStop(.35,'rgba(150,200,255,.07)');gl.addColorStop(1,on?'rgba(127,232,255,.18)':'rgba(120,160,255,.10)');g.fillStyle=gl;hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.fill();
  g.strokeStyle=on?'#ffffff':'rgba(255,255,255,.45)';g.lineWidth=on?1.8:1;hud.kChamfer(g,r.x+1,r.y+1,r.w-2,r.h-2,14);g.stroke();
  g.strokeStyle='rgba(127,232,255,.22)';g.lineWidth=1;hud.kChamfer(g,r.x+6,r.y+6,r.w-12,r.h-12,10);g.stroke();
@@ -123,7 +129,7 @@ function glassCard(g,hud,r,on){
 export function drawShop(g,hud,u){const sel=u.sel|0;
  SHOP.forEach((o,i)=>{const r=shopCardRect(i),on=i===sel,ok=canBuy(i),col=ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
-  glassCard(g,hud,r,on);
+  glassCard(g,hud,r,on,u);
   boosterArt(g,hud,cx,r.y+88,r.w<130?64:76,SHOP_PACK_H,ok?'#69e9ef':'#596c83',o.n,on?-.05:0,SHOP_STYLE[i%SHOP_STYLE.length],ok?1:.5);
   hud.txt(g,o.n===1?'1 BOOSTER':o.n+' BOOSTER',cx,r.y+170,r.w<130?16:19,'#ffffff','center',on?col:null);
   if(o.n>1)hud.txt(g,'SPARE '+Math.round((1-o.price/(o.n*SHOP[0].price))*100)+' %',cx,r.y+188,r.w<130?10:11,'#7dff9a','center');
@@ -133,7 +139,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0;
  const figW=shopCardRect(SHOP.length).w-(shopCardRect(SHOP.length).w<130?2:24),figS=groupScale(CHAR_SHOP.map(o=>CHARACTERS[o.id]),figW,128);   // gemeinsamer Maßstab nach den Spiel-Größenverhältnissen (sprites.js, SPRITE_CHARS.rs)
  CHAR_SHOP.forEach((o,j)=>{const i=SHOP.length+j,r=shopCardRect(i),on=i===sel,own=ownsChar(o.id),ok=canBuyChar(o.id),ch=CHARACTERS[o.id],col=own?'#7dff9a':ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
-  glassCard(g,hud,r,on);
+  glassCard(g,hud,r,on,u);
   g.save();g.shadowColor=ch.glow;g.shadowBlur=on?18:8;if(!(figS&&drawFrameScaled(g,ch,cx,r.y+12+128,figS)))drawFullFrame(g,ch,r.x+(r.w<130?14:30),r.y+12,r.w-(r.w<130?28:60),128);g.restore();
   hud.txt(g,ch.name,cx,r.y+170,r.w<115?14:r.w<130?16:19,'#ffffff','center',on?col:null);
   hud.txt(g,'KÄMPFER FREISCHALTEN',cx,r.y+188,r.w<115?7:r.w<130?8:10,'#9bbcc2','center');
@@ -160,7 +166,7 @@ export function drawZoom(g,hud,u){const z=u&&u.zoom;if(!z)return;u.zt=(u.zt||0)+
 export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return}u.t=(u.t||0)+1;
  g.save();lootBackdrop(g,hud,u);
  // Vault chassis and recessed glass work surface.
- g.save();hud.kChamfer(g,14,12,W-28,H-24,22);const deck=g.createLinearGradient(0,12,0,H-12);deck.addColorStop(0,'rgba(190,225,255,.20)');deck.addColorStop(.12,'rgba(120,160,230,.08)');deck.addColorStop(.82,'rgba(10,20,50,.26)');deck.addColorStop(1,'rgba(150,200,255,.16)');g.fillStyle=deck;g.fill();const spec=g.createLinearGradient(14,12,W*.62,H*.55);spec.addColorStop(0,'rgba(255,255,255,.17)');spec.addColorStop(.45,'rgba(255,255,255,0)');g.fillStyle=spec;g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(91,229,237,.18)';g.stroke();g.fillStyle='#6de6ed';g.fillRect(32,26,90,2);g.fillRect(W-122,H-28,90,2);g.restore();
+ if(true)frostDeck(g,hud,u);else{g.save();hud.kChamfer(g,14,12,W-28,H-24,22);const deck=g.createLinearGradient(0,12,0,H-12);deck.addColorStop(0,'rgba(190,225,255,.20)');deck.addColorStop(.12,'rgba(120,160,230,.08)');deck.addColorStop(.82,'rgba(10,20,50,.26)');deck.addColorStop(1,'rgba(150,200,255,.16)');g.fillStyle=deck;g.fill();const spec=g.createLinearGradient(14,12,W*.62,H*.55);spec.addColorStop(0,'rgba(255,255,255,.17)');spec.addColorStop(.45,'rgba(255,255,255,0)');g.fillStyle=spec;g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(91,229,237,.18)';g.stroke();g.fillStyle='#6de6ed';g.fillRect(32,26,90,2);g.fillRect(W-122,H-28,90,2);g.restore()}
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
  hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
  hud.txt(g,`SEALED PACKS  ${LOOT.packs}${LOOT.specials>0?' (davon '+LOOT.specials+' SPEZIAL)':''}   /   CREDITS  ${LOOT.coins}   /   TICKETS  ${LOOT.tickets}   /   DATA CARDS  ${cardsOwned()}/${CARDS.length}`,W/2,96,13,'#9cebf2','center');

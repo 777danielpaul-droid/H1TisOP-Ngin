@@ -705,3 +705,18 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
  border-color:rgba(255,255,255,.28)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,16,.3)!important
 }
+
+/* ==== Frosted Glass für alle großen Vollbild-Panels – gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel): fast durchsichtig ====
+   Nur ein hauchdünner Glasverlauf (oben leicht hell, unten leicht dunkel), kaum Unschärfe, dünner heller Rand; KEIN Glanzstreifen, KEIN Innenglühen.
+   Gilt für M-Menü, Studio, Hintergrund, Musik, Online-Lobby, Konto/Cloud. Knöpfe/Felder innen bleiben unverändert. */
+#menu,#studio,#bgpanel,#musicpanel,#net,#cloud{background:rgba(2,6,20,.08);backdrop-filter:none;-webkit-backdrop-filter:none}
+:is(#menu,#studio,#bgpanel,#musicpanel,#net)>div,#cloud .nt{
+ background:linear-gradient(180deg,rgba(235,248,255,.14),rgba(105,172,240,.07) 22%,rgba(7,12,25,.13) 62%,rgba(4,8,18,.22));
+ backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+ border:1px solid rgba(255,255,255,.42);
+ box-shadow:0 20px 50px rgba(0,2,14,.25);
+}
+:is(#menu,#studio,#bgpanel,#musicpanel,#net)>div::before,#cloud .nt::before{opacity:0;background:none;box-shadow:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ :is(#menu,#studio,#bgpanel,#musicpanel,#net)>div,#cloud .nt{background:linear-gradient(180deg,rgba(40,52,120,.82),rgba(10,14,48,.92))}
+}
