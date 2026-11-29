@@ -14,7 +14,7 @@ export function registerDevCommands(con,{game,arcade}){
   if(s.state==='walk'){const e=s.encs[s.enc];if(!e)throw new Error('Keine Welle mehr übrig.');s.engage(e)}
   const w=Math.min(s.enc+1,s.total);killAll(s);return`Welle ${w}/${s.total} übersprungen.`});
  con.add('skip','Schließt das Level sofort ab (Sieg, Folgekapitel wird frei)',()=>{const s=story();if(s.state==='done')throw new Error('Das Level ist schon geschafft.');
-  killAll(s);s.enc=s.total-1;s.clear();s.doneT=200;return'Level geschafft. Mit Enter geht es zum nächsten Kapitel.'});
+  s.cine=null;killAll(s);s.enc=s.total-1;s.clear();s.doneT=200;return'Level geschafft. Mit Enter geht es zum nächsten Kapitel.'});
  con.add('chapter','Startet Kapitel n neu (auch gesperrte)',a=>{if(arcade.mode!=='story'||!arcade.player||!game.story)throw new Error('Erst den Story-Modus starten.');
   const c=parseInt(a[0],10);if(!(c>=1&&c<=CHAPTERS.length))throw new Error('Kapitel 1 bis '+CHAPTERS.length+' möglich.');arcade.startStory(arcade.player,c);return'Kapitel '+c+': '+CHAPTERS[c-1].name},'<1-'+CHAPTERS.length+'>');
  con.add('god','Unverwundbarkeit an/aus (Spieler 1)',()=>{game.god=!game.god;if(game.god)game.p1.hp=game.p1.maxHp;return'Unverwundbar: '+(game.god?'AN':'AUS')});

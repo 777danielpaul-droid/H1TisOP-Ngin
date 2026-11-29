@@ -7,7 +7,7 @@ import{Fighter}from'./fighter.js';
 import{Terrain}from'./terrain.js';
 import{buildParkour}from'./parkour.js';
 import{ITEMS,ITEM_METER_MAX,itemBlock,itemOf}from'./items.js';
-import{addPack,itemCount,takeItem}from'./loot.js';
+import{addPack,itemCount,takeItem,unlockAbility,abilityBonusAJ}from'./loot.js';
 
 // Story-Modus: Seitenscroller-Level. Der Spieler läuft nach rechts; an festen Punkten (ENC) wird die Kamera gesperrt und Insektenkrieger
 // (Mantis) springen in Gruppen von beiden Seiten herein. Erst wenn alle besiegt sind, geht es weiter (Checkpoint nach jeder Welle).
@@ -17,7 +17,7 @@ export const LV={x0:-800,x1:2400,start:-700,half:560};   // Levelgrenzen, Startp
 // Schwarzmarkthändler KORVUS (core/blackmarket.js): steht in jedem Kapitel NUR ganz oben auf dem Parkour (parkour.dealer, letzte Plattform B) – ansprechbar, wenn gerade keine Welle läuft.
 // enc-Felder: x = Auslöse-Position, n = Anzahl Mantis, boss = Boss-Figur (1 = Alpha-Mantis) und at = Platz in der Spawn-Reihenfolge (0 = zuerst).
 export const CHAPTERS=[
- {id:1,name:'NEU IM VIERTEL, KATZENKRIEG',stage:0,bg:'leon-stage',capBase:2,cap:5,ledges:[],parkour:{deco:'neon',name:'NEON-CHIP',width:210,segs:'LSFSSHSDSSSHB'},props:[{k:'crate',x:-600},{k:'barrel',x:-120},{k:'sign',x:330},{k:'crate',x:820},{k:'crate',x:1750},{k:'barrel',x:2050},{k:'sign',x:2280}],look:{ground:['#14101f','#050309'],line:'#4a3b78',lamp:'255,210,120',acc:'#7dff9a'},
+ {id:1,name:'NEU IM VIERTEL, KATZENKRIEG',stage:0,bg:'leon-stage',capBase:2,cap:5,ledges:[],reward:{ability:'doublejump',after:5},parkour:{deco:'neon',name:'NEON-CHIP',width:210,segs:'LSFSSHSDSSSHB'},props:[{k:'crate',x:-600},{k:'barrel',x:-120},{k:'sign',x:330},{k:'crate',x:820},{k:'crate',x:1750},{k:'barrel',x:2050},{k:'sign',x:2280}],look:{ground:['#14101f','#050309'],line:'#4a3b78',lamp:'255,210,120',acc:'#7dff9a'},
   intro:['Die Stadt schläft nicht mehr. Aus den Gassen kriechen Insektenkrieger.','Kämpfe dich durch das Viertel – sie kommen in Gruppen.'],
   win:{title:'LEON BESIEGT',say:'Der Herrscher der Savanne ist geschlagen – der Schwarm zieht sich zurück!'},
   enc:[
@@ -91,13 +91,15 @@ export class MobAI extends AIController{
   super.tick(me,opp,game)}}
 export class Story{
  constructor(game,{ai=0,chapter=1}={}){this.g=game;this.lvl=[0,1,1,2][Math.max(0,Math.min(3,ai|0))];this.ch=Math.max(1,Math.min(CHAPTERS.length,chapter|0||1));this.cfg=CHAPTERS[this.ch-1];this.encs=this.cfg.enc;const pk=this.cfg.parkour;this.terrain=(this.cfg.ledges&&this.cfg.ledges.length)||pk?new Terrain(this.cfg.ledges||[],pk?pk.platforms:[]):null;
-  this.relic=pk&&pk.relic?{x:pk.relic.x,y:GROUND-pk.relic.h-34,name:pk.relic.name,got:false,t:0}:null;this.rage=false;this.cp=0;this.kills=0;this.att=[];this.mobs=[];this.l=LV.x0;this.r=LV.x1;this.finale=this.cfg.finale===false?null:{x:Math.min(LV.x1,this.encs[this.encs.length-1].x+LV.half),broken:false};this.dealer=null;this.itemCd=0;this.isel=0}
+  this.relic=pk&&pk.relic?{x:pk.relic.x,y:GROUND-pk.relic.h-34,name:pk.relic.name,got:false,t:0}:null;this.rage=false;this.cp=0;this.kills=0;this.att=[];this.mobs=[];this.l=LV.x0;this.r=LV.x1;this.finale=this.cfg.finale!==true?null:{x:Math.min(LV.x1,this.encs[this.encs.length-1].x+LV.half),broken:false};this.dealer=null;this.itemCd=0;this.isel=0;
+  this.abil=null}   // Fähigkeit (Metroidvania): cfg.reward = {ability, after} -> nach der after-ten geschafften Welle freigeschaltet (core/loot.js ABILITIES, gespeichert); abil = Einblendung NEUE FÄHIGKEIT (render/questdeco.js)
  get total(){return this.encs.length}
  alive(){return this.mobs.filter(m=>m.state!=='ko')}
  nearest(f){let b=null,bd=1e9;for(const m of this.alive()){const d=Math.abs(m.x-f.x);if(d<bd){bd=d;b=m}}return b}
  pairs(){const p=this.g.p1,o=[];for(const m of this.alive()){o.push([p,m],[m,p])}return o}
  // Start / Neustart (Game.startRound): am letzten Checkpoint
  begin(){const g=this.g,p=g.p1;this.cine=null;this.bossDown=null;this.postDone=false;this.mobs=[];this.items=[];g.fighters=[p];this.queue=[];this.state='walk';this.enc=this.cp;this.ft=0;this.sd=0;this.goT=0;this.doneT=0;this.msg=null;this.att=[];this.rage=false;
+  this.abil=null;p.bonusAJ=abilityBonusAJ();   // freigeschaltete Fähigkeiten wirken ab Start
   p.x=this.cp?this.encs[this.cp-1].x+140:LV.start;p.facing=1;this.setBounds(LV.x0,LV.x1);if(this.finale)this.finale.broken=false;
   const dl=this.cfg.parkour&&this.cfg.parkour.dealer;this.dealer=dl?new Dealer(this,{x:dl.x,y:GROUND-dl.h,fixed:true}):new Dealer(this,{x:this.cp?p.x+160:-480})}   // ohne Parkour: Händler auf der Straße (am Start vor der ersten Welle, am Checkpoint vor dem Spieler), duckt sich bei Wellen weg   // Händler: bei jedem (Neu-)Start frisch (Gespräch geschlossen)
  // Händler steht ein Stück vor dem Spieler, aber noch vor dem nächsten Wellen-Auslöser (Checkpoint/Wellenende)
@@ -119,7 +121,7 @@ export class Story{
   const k=[.8,1,1.2][Math.min(2,this.lvl)];f.maxHp=f.hp=Math.round(c.hp*k);f.y=GROUND-420+Math.random()*60;f.vy=0;f.state='air';f.airJumps=0;
   this.mobs.push(f);g.fighters.push(f);g.fx.ps.ring(f.x,GROUND-200,c.glow,boss?220:120);g.sfx(boss?'heavy_hit_impact':'whoosh_heavy',boss?{vol:.8}:{vol:.5,rate:1.2});
   if(boss){g.shake=Math.max(g.shake,10);g.flash=Math.max(g.flash,8);g.flashColor=c.glow}}
- clear(){const g=this.g,p=g.p1;this.cp=this.enc+1;this.enc++;this.drop(p.x+(p.facing>0?140:-140),.35);p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.3);p.meter=Math.min(300,p.meter+60);g.sfx('ui_round_start',{vol:.6,rate:1.3});
+ clear(){const g=this.g,p=g.p1;this.cp=this.enc+1;this.enc++;{const rw=this.cfg.reward;if(rw&&this.enc===rw.after)this.grantAbility(rw.ability)}this.drop(p.x+(p.facing>0?140:-140),.35);p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.3);p.meter=Math.min(300,p.meter+60);g.sfx('ui_round_start',{vol:.6,rate:1.3});
   if(this.enc>=this.encs.length){this.state='done';this.doneT=0;this.msg={t:240,title:this.cfg.win.title,say:this.cfg.win.say};g.celeb={f:p,t:0};g.flash=10;g.flashColor='#ffffff'}
   else{this.state='walk';this.goT=0;this.setBounds(LV.x0,LV.x1);if(this.dealer&&!this.dealer.fixed)this.dealer.place(p.x+160);this.msg={t:130,title:'GESCHAFFT',say:'Weiter nach rechts ➜'}}}
  mobDown(v,a,quiet){const g=this.g;this.kills++;v.state='ko';v.sf=0;v.vy=-9;v.vx=a.facing*6;v.noGrav=false;v.move=null;v.koT=0;v.pop=false;
@@ -138,6 +140,9 @@ export class Story{
    if(it.kind==='pack'){addPack();g.fx.ps.ring(it.x,fl-40,'#ffd23f',110);g.pop(it.x,fl-130,'+1 BOOSTER','#ffd23f',1.1,{text:true})}
    else{const h=Math.round(p.maxHp*it.heal);p.hp=Math.min(p.maxHp,p.hp+h);g.fx.ps.ring(it.x,fl-40,'#7dff9a',110);g.pop(it.x,fl-130,'+'+h,'#7dff9a',1.2)}}}
   this.items=this.items.filter(i=>!i.got&&i.age<1800)}
+ // Fähigkeit freischalten (Kapitel-Config reward): Effekte hier nur über g.fx/g.shake/g.flash, gezeichnet wird in render/questdeco.js
+ grantAbility(id){const g=this.g,p=g.p1;p.bonusAJ=abilityBonusAJ();if(!unlockAbility(id))return false;p.bonusAJ=abilityBonusAJ();this.abil={id,t:0};
+  g.sfx('fw_finale',{vol:.7});g.shake=Math.max(g.shake,12);g.flash=Math.max(g.flash,9);g.flashColor='#d96bff';g.fx.ps.ring(p.x,p.y-90,'#d96bff',200);g.fx.ps.ring(p.x,p.y-90,'#ff7ae6',130);return true}
  // Parkour-Schatz (Kapitel-Config parkour.relic): liegt ganz oben auf der Kletterstrecke, einmal pro Kapitelstart. Belohnung: Leben voll, +100 Hyper-Meter, +2 Booster.
  relicCheck(){const r=this.relic,g=this.g,p=g.p1;if(!r||r.got)return;r.t++;if(p.hp<=0||p.state==='ko'||Math.abs(p.x-r.x)>46||Math.abs(p.y-(r.y+34))>64)return;
   r.got=true;p.hp=p.maxHp;p.meter=Math.min(ITEM_METER_MAX,p.meter+100);addPack(2);
@@ -157,7 +162,7 @@ export class Story{
   else{const b=p.meter;p.meter=Math.min(300,p.meter+it.v);g.pop(p.x,p.y-190,'+'+Math.round(p.meter-b)+' METER',it.col,1.1,{text:true})}
   g.fx.ps.ring(p.x,p.y-80,it.col,110);g.sfx('ui_round_start',{vol:.5,rate:1.6});return true}
  // Hindernisse (Kapitel 3): beim Laufen am Boden blockiert; wer drüberspringt (Füße höher als h), kommt durch. Landen im Hindernis schiebt zur näheren Seite.
- update(){const g=this.g,p=g.p1;if(this.cine){this.cine.update();return}this.ft++;if(this.itemCd>0)this.itemCd--;this.pickups();this.relicCheck();if(this.dealer)this.dealer.update();
+ update(){const g=this.g,p=g.p1;if(this.cine){this.cine.update();return}this.ft++;if(this.itemCd>0)this.itemCd--;this.pickups();this.relicCheck();if(this.abil)this.abil.t++;if(this.dealer)this.dealer.update();
   for(const m of this.mobs)if(m.state==='ko')m.koT=(m.koT||0)+1;
   const gone=this.mobs.filter(m=>m.state==='ko'&&m.koT>80);
   if(gone.length){this.mobs=this.mobs.filter(m=>!gone.includes(m));g.fighters=g.fighters.filter(f=>!gone.includes(f))}

@@ -15,7 +15,7 @@ import{NetMatch}from'./core/netmatch.js';
 import{NetInput,NET,encInput}from'./core/netplay.js';
 import{STAMINA,tuneClamp}from'./core/config.js';
 import{NetUi,netMessage}from'./render/netui.js';
-import{CloudUi}from'./render/cloudui.js';
+import{CloudUi}from'./render/cloudui.js';import{LegalUi}from'./render/legalui.js';
 import{cloudOn,cloudUser,cloudLast,cloudSignIn,cloudSignUp,cloudSignOut,cloudSync,cloudBoot,cloudMessage,cloudCheck,cloudGoogleOk,cloudGoogleStart,cloudSubmitScore,cloudPushName,cloudFlushScore,cloudBoard,cloudSetName,cloudName}from'./core/cloud.js';
 import{loadScores}from'./core/score.js';
 import{skinCount,skinName}from'./render/skins.js';
@@ -59,11 +59,12 @@ const intro=new Intro(()=>{clearInputs();canvas.focus();if(start){start.classLis
 const musicStore=new MusicStore();
 const applyPl=k=>sound.setPlaylist(k,musicStore.items(k),musicStore.on[k],musicStore.shuf[k]);
 const musicUi=new MusicPanel(musicStore,{onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()},onChange:applyPl,now:k=>sound.plNow(k)});musicUi.mount();
+const legalUi=new LegalUi({onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()}});legalUi.mount();   // AGB- und Datenschutz-Fenster (Knöpfe unten links/rechts im Titelmenü)
 musicStore.init().then(()=>{for(const k of['menu','fight'])applyPl(k);musicUi.refresh()});
 // ---- Entwicklerkonsole (Strg+Alt+D): Eingabezeile + Ausgabebereich, Befehle per devUi.add(). Nicht im Intro, Online-Kampf, Pausenmenü oder bei offenem Panel. Offen = Kampf pausiert. ----
 const _localHost=(()=>{if(typeof location==='undefined')return true;   // kein Browser (Test-Harness) -> Dev-Hooks an; im echten Browser existiert location immer
  try{const h=location.hostname;return location.protocol==='file:'||h===''||h==='localhost'||h==='127.0.0.1'||h==='[::1]'||/^(192\.168|10)\./.test(h)}catch(e){return false}})();   // Dev-Werkzeuge nur lokal (Entwicklung/Test), nicht auf dem öffentlichen Host
-const devUi=new DevConsole({deny:()=>!!netMatch,blocked:()=>intro.active||shopClip.active||menuOpen||!!netMatch||studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen,onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()}});if(_localHost){registerDevCommands(devUi,{game,arcade});devUi.mount()}
+const devUi=new DevConsole({deny:()=>!!netMatch,blocked:()=>intro.active||shopClip.active||menuOpen||!!netMatch||studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||legalUi.isOpen,onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()}});if(_localHost){registerDevCommands(devUi,{game,arcade});devUi.mount()}
 // ---- Sound: Lautstärke/Stumm gemerkt; Audio startet erst nach der ersten Tasten-/Klick-Geste (Browser-Regel) ----
 game.stamPref=load('tf_stam',STAMINA.on?'1':'0')==='1';   // Ausdauer-System: Menü-Schalter (Optionen), gemerkt in localStorage tf_stam
 const sound=new Sound();game.audio=sound;sound.setVolume(+load('tf_volume',.7));sound.setMuted(load('tf_mute','0')==='1');
@@ -135,7 +136,7 @@ const startIsMin=()=>!!start&&start.classList.contains('min');
 // Mauszeiger selbst: 2 s ohne Bewegung unsichtbar, bei Bewegung wieder sichtbar (nur im Titelmenü)
 // Gilt jetzt in ALLEN Menüs (Titel, Charakter-/Stage-Wahl, Shop/Booster, Game Over / Sieg, Pause, Panels): Zeiger sichtbar bei Bewegung, nach 2 s Ruhe weg. Im Kampf bleibt er aus.
 let startCurT=0,curWas=false,mouseL=null,endHot=-1;
-const panelsOpen=()=>studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||devUi.isOpen;
+const panelsOpen=()=>studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen;
 const menuish=()=>!intro.active&&(startOpen||menuOpen||panelsOpen()||renderer.lootUi.open||(arcade.state!=='fight'&&!renderer.sel.launching));
 const curShow=()=>{const b=document.body,m=menuish();b.classList.remove('nocur');if(m)b.classList.add('curon');clearTimeout(startCurT);if(m)startCurT=setTimeout(()=>{if(menuish())b.classList.add('nocur')},2000)};
 window.addEventListener('mousemove',e=>{if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<3)return;curShow();if(start&&startOpen&&!intro.active){if(startIsMin()){if(!startPinned&&performance.now()>startQuiet)startMin(false)}else startIdleArm()}});   // Mausbewegung während des Intros / direkt danach (Klick zum Überspringen) klappt das Menü nicht auf
@@ -362,7 +363,7 @@ function netBarUpdate(){const m=netMatch;if(!m||m.phase==='pick'||m.phase==='clo
 addEventListener('keydown',e=>{
  if(intro.key(e)){e.preventDefault();return}
  if(shopClip.key(e)){e.preventDefault();return}   // Shop-Clip läuft: Enter/Esc/Leertaste überspringt, andere Tasten werden verschluckt   // Intro läuft: Enter/Esc überspringt, andere Tasten werden verschluckt
- if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||devUi.isOpen)return;   // Editor für die eigene Figur / Hintergrund-Panel / Online-Lobby haben Vorrang (Tippen in Feldern)
+ if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen)return;   // Editor für die eigene Figur / Hintergrund-Panel / Online-Lobby haben Vorrang (Tippen in Feldern)
  if(e.code==='KeyH'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){bgUi.open();e.preventDefault();return}   // H = eigenen Hintergrund einfügen (Titelmenü + Auswahl)
  if(e.code==='KeyN'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){musicUi.open();e.preventDefault();return}   // N = eigene Musik (Titelmenü + Auswahl)
  if(e.code==='KeyL'&&!menuOpen&&!netMatch&&startOpen&&cloudOn()){cloudOpen();e.preventDefault();return}   // L = Konto & Cloud-Spielstand (Titelmenü)

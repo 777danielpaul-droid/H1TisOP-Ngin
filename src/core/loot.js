@@ -47,8 +47,8 @@ export const CARD_ORDER=[
 export const SKIN_POOL=[];for(const id of['tiger','st3g0','kitsune','leon'])for(const k of[1,2,3])SKIN_POOL.push([id,k]);   // Zu Beginn hat jede Figur nur Farbe 0; alle weiteren Farben kommen nur aus Boostern
 export const STAGE_NAMES=['NEON CITY','CRIMSON TEMPLE','TOXIC DOCKS','LABYRINTH','START'];   // Reihenfolge wie THEMES in render/stage.js; Stage 0 ist frei, alle weiteren kommen nur aus Boostern
 export const STAGE_POOL=[1,2,3];
-export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,codes:[],chatDay:''};   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js); codes = Rabattmarken für kawaii clothes
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,codes:Array.isArray(d.codes)?d.codes:[],chatDay:typeof d.chatDay==='string'?d.chatDay:''});
+export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,codes:[],chatDay:'',abilities:{}};   // abilities = im Story-Modus freigeschaltete Fähigkeiten (id -> true, siehe ABILITIES)   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js); codes = Rabattmarken für kawaii clothes
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,codes:Array.isArray(d.codes)?d.codes:[],chatDay:typeof d.chatDay==='string'?d.chatDay:'',abilities:d.abilities&&typeof d.abilities==='object'?d.abilities:{}});
  if(d.items&&typeof d.items==='object')LOOT.items=d.items;else for(const id of Object.keys(LOOT.cards))if(isItem(id))LOOT.items[id]=LOOT.cards[id]|0}}catch(e){}   // alter Spielstand ohne Beutel: schon gesammelte Item-Karten werden zu benutzbaren Items
 export const saveLoot=()=>{try{localStorage.setItem(KEY,JSON.stringify(LOOT))}catch(e){}};
 export const ownsSkin=(id,k)=>k<1||(LOOT.skins[id]||[]).includes(k);   // nur Skin 0 ist frei
@@ -60,6 +60,11 @@ export const itemCount=id=>LOOT.items[id]|0;
 export const addItem=(id,n=1)=>{if(!isItem(id))return false;LOOT.items[id]=itemCount(id)+n;saveLoot();return true};
 export const takeItem=id=>{if(itemCount(id)<1)return false;LOOT.items[id]--;saveLoot();return true};   // genau ein Stück verbrauchen; leer -> false, nichts passiert
 export const addPack=(n=1)=>{LOOT.packs+=n;saveLoot()};
+// ---- Fähigkeiten (Story-Modus, Metroidvania): werden durch Aufgaben freigeschaltet und bleiben im Spielstand. icon = Datei in assets/tiles (window.__TILES__) ----
+export const ABILITIES={doublejump:{id:'doublejump',name:'DOPPELSPRUNG',txt:'Ein zusätzlicher Luftsprung',icon:'icon_doublejump',bonusAJ:1},dash:{id:'dash',name:'DASH',icon:'icon_dash'},wallclimb:{id:'wallclimb',name:'WANDKLETTERN',icon:'icon_wallclimb'},slam:{id:'slam',name:'BODEN-SLAM',icon:'icon_slam'}};
+export const hasAbility=id=>!!LOOT.abilities[id];
+export const unlockAbility=id=>{if(!ABILITIES[id]||hasAbility(id))return false;LOOT.abilities[id]=true;saveLoot();return true};   // true = gerade neu freigeschaltet
+export const abilityBonusAJ=()=>hasAbility('doublejump')?ABILITIES.doublejump.bonusAJ:0;
 // ---- KORVUS-Spezialpack (Story: Plaudern mit dem Schwarzmarkthändler) ----
 // Einmal pro Kalendertag (lokale Zeit) würfelt Korvus beim ersten Plaudern: mit Wahrscheinlichkeit DAILY.chance schenkt er ein Spezialpack. Der Tag ist danach verbraucht, auch ohne Treffer.
 // Das Spezialpack liegt wie jeder Booster in LOOT.packs (Zähler, Anzeigen und „Booster öffnen“ bleiben gleich); LOOT.specials zählt, wie viele davon Spezialpacks sind (Teilmenge von packs) – diese werden zuerst geöffnet.

@@ -19,7 +19,7 @@ export class Fighter{
   this.maxHp=char.hp;this.startX=x;this.startFacing=facing;this.wins=0;this.meter=0;this.sc=freshStats();this.trail=[];this.comboShow={hits:0,dmg:0,t:0};this.reset()}
  // Melee-Felder: pct = Schaden in %, stocks = Leben, dead = Frames bis Respawn, inv = Unverwundbarkeit, hover = Schweben auf der Respawn-Plattform, onStage/under = Boden unter den Füßen?
  reset(){Object.assign(this,{x:this.startX,y:GROUND,vx:0,vy:0,facing:this.startFacing,hp:this.maxHp,state:'idle',sf:0,mf:0,move:null,moveName:'',
-  hitDone:false,contact:false,hitCd:0,stun:0,coyote:0,airJumps:this.maxAJ,airDashes:1,launched:false,chainLen:0,comboHits:0,comboDmg:0,juggle:0,pop:false,hard:false,landLag:0,dashDir:0,
+  hitDone:false,contact:false,hitCd:0,stun:0,coyote:0,bonusAJ:0,airJumps:this.maxAJ,airDashes:1,launched:false,chainLen:0,comboHits:0,comboDmg:0,juggle:0,pop:false,hard:false,landLag:0,dashDir:0,
   noGrav:false,hoverF:0,chase:0,chaseK:null,slam:false,slams:0,fresh:0,relaunch:0,airHits:0,kdFrames:0,blockCrouch:false,anim:'idle',animU:0,_mo:0,spam:{btn:'',n:0,t:999},
   pct:0,stocks:0,dead:0,inv:0,hover:0,onStage:true,under:false,recUsed:false,st:this.stMax,stDelay:0,exh:false,stamFlash:0,finDone:false,stamOn:false,healed:0,restCd:0,stamK:K1});this.trail.length=0;this.comboShow={hits:0,dmg:0,t:0}}
  // Kämpfer wechseln (Menü): neue Stats + Moves, danach Zurücksetzen
@@ -31,7 +31,7 @@ export class Fighter{
  get guarding(){const s=this.state;if(s==='block')return true;   // aktives Blocken: Block-Zustand oder gehaltene Rück-Taste (nur wenn man überhaupt blocken darf)
   return(s==='idle'||s==='walk'||s==='crouch'||s==='air')&&!!this.input&&this.input.dx*this.facing<0&&(!this.stamOn||this.st>=this.stMax*STAMINA.guard.none)}
  get wk(){return this.stamOn&&this.exh?STAMINA.exhaust.speed:1}
- get maxAJ(){const a=this.char.airJumps;return a===undefined?1:a} // Luft-Sprünge pro Luftphase (Figurenwert)
+ get maxAJ(){const a=this.char.airJumps;return(a===undefined?1:a)+(this.bonusAJ|0)} // Luft-Sprünge pro Luftphase (Figurenwert + Story-Fähigkeit bonusAJ)
  // Schadensfaktor: Charakter-Wert x Schwierigkeits-Faktor der KI (falls die Eingabe eine KI ist)
  dmgMul(){return this.char.dmg*((this.input&&this.input.P&&this.input.P.dmg)||1)*(this.stamOn&&this.exh?STAMINA.exhaust.dmg:1)}
  setState(s){this.state=s;this.sf=0}
