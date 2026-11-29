@@ -22,7 +22,7 @@ import{skinCount,skinName}from'./render/skins.js';
 import{THEMES}from'./render/stage.js';
 import{hitDealerOpt}from'./render/storyhud.js';
 import{ITEMS}from'./core/items.js';
-import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect}from'./render/lootui.js';
+import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{TitleFx}from'./render/titlefx.js';
@@ -198,7 +198,7 @@ try{const sv=JSON.parse(localStorage.getItem(SKIN_KEY)||'null');if(sv&&typeof sv
 // ---- Booster-Overlay / Shop: Öffnen, Kaufen ----
 const lootCan=()=>{const st=arcade.state;return !menuOpen&&!renderer.sel.launching&&((st==='select'&&!arcade.pvp)||st==='gameover'||st==='victory')};
 const shopClip=new ShopClip(on=>{if(on){shopClip._mv=sound.mvol;sound.setMusicVolume(sound.mvol*.2)}else if(shopClip._mv!=null){sound.setMusicVolume(shopClip._mv);shopClip._mv=null}},()=>{clearInputs();canvas.focus()});   // Transfer-Clip beim Betreten des Shops (Musik währenddessen leiser)
-const lootOpen=mode=>{const u=renderer.lootUi;u.open=true;u.zoom=null;u.mode=mode;u.rewards=null;u.t=0;u.sel=0;u.msg=null;if(mode==='shop'){sound.unlock();shopClip.start()}};
+const lootOpen=mode=>{const u=renderer.lootUi;u.open=true;u.zoom=null;u.mode=mode;u.rewards=null;u.t=0;u.sel=0;u.msg=null;u.shopScroll=0;if(mode==='shop'){sound.unlock();shopClip.start()}};
 // Booster aufreißen: Animation (render/packopen.js) mit den schon gezogenen Belohnungen; ENTER/Klick treibt sie voran, ESC überspringt (Belohnungen sind bereits gespeichert)
 const lootReveal=rw=>{const u=renderer.lootUi;u.rewards=rw;u.po=new PackOpen(rw,(n,o)=>game.sfx(n,o));u.mode='reveal';u.t=0};
 const lootNext=()=>{const u=renderer.lootUi;if(!u.po||u.po.advance()){u.mode='main';u.t=0;u.po=null}};
@@ -212,7 +212,9 @@ const sellDo=()=>{const u=renderer.lootUi,r=sellCards(u.sell||{});
  if(!r){sellMsg('Erst Karten auswählen!',false);game.sfx('block_guard',{vol:.5});return}
  u.sell={};sellMsg(`${r.n} ${r.n===1?'KARTE':'KARTEN'} GETAUSCHT:  +${r.total} COINS  (${r.base} fest + ${r.bonus} Bonus)`,true);game.sfx(r.maxBonus>0&&r.bonus>=r.maxBonus*.7?'fw_finale':'fw_rocket',{vol:.6,rate:1.5})};
 const sellMove=(dx,dy)=>{const u=renderer.lootUi,G=gridGeom(),n=CARDS.length;let i=u.sel|0;const step=dy?dy*G.cols:dx;for(let k=0;k<n;k++){i=((i+step)%n+n)%n;if((LOOT.cards[CARDS[i].id]|0)>0){u.sel=i;return}}};   // springt zur nächsten besessenen Karte
+const openOnlineShop=()=>{try{window.open(SHOP_ONLINE_URL,'_blank','noopener,noreferrer')}catch(e){const u=renderer.lootUi;u.msg='Link konnte nicht geöffnet werden: '+SHOP_ONLINE_URL;u.msgOk=false;u.msgAt=u.t}};
 const shopBuy=i=>{const u=renderer.lootUi;
+ if(i===shopOnlineIndex()){openOnlineShop();return}
  if(i>=SHOP.length){const c=CHAR_SHOP[i-SHOP.length];if(!c)return;u.sel=i;   // Kämpfer-Karte: einmaliger, dauerhafter Kauf
   if(ownsChar(c.id)){u.msg='Schon freigeschaltet!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}
   else if(!charReqMet(c.id)){u.msg=CHAR_REQ[c.id].txt+'!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}   // z. B. A1LIEN: erst Kapitel 5 abschließen
@@ -222,6 +224,7 @@ const shopBuy=i=>{const u=renderer.lootUi;
  if(buyPack(i)){u.msg=`+${o.n} BOOSTER gekauft!`;u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t};
 const logical=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540]};
 canvas.addEventListener('mousemove',e=>{mouseL=logical(e)});canvas.addEventListener('mouseleave',()=>{mouseL=null});
+canvas.addEventListener('wheel',e=>{const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
 const canvasMenu=()=>!menuOpen&&!panelsOpen()&&!intro.active&&!startOpen&&!renderer.sel.launching;
 // Knöpfe auf den End-Bildschirmen (Game Over / Stage Clear / Sieg / Revanche): gleiche Aktionen wie ENTER / ESC / B
 const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t<30||!canvasMenu())return[];const b=[],sel=()=>A.toSelect();
@@ -235,7 +238,7 @@ const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t
 // Was liegt unter dem Mauszeiger? -> Rechteck für den weichen Hover-Rahmen (gleiche Reihenfolge wie im Klick-Handler)
 function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||startOpen||intro.active||renderer.sel.launching||document.body.classList.contains('nocur'))return null;
  const u=renderer.lootUi,a=arcade,st=a.state;
- if(u.open){if(u.mode==='shop'){const j=hitShopCard(...L);if(j>=0)return shopCardRect(j);return hitShopBack(...L)?shopBackRect():null}
+ if(u.open){if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
   if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)return cardGridRect(ci);if(hitShopBtn(...L))return shopBtnRect();if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
   if(u.mode==='main'){if(hitSellBtn(...L))return sellBtnRect();if(hitShopBtn(...L))return shopBtnRect();if(LOOT.packs>0&&inR(lootOpenRect(),...L))return lootOpenRect();if(inR(lootCloseRect(),...L))return lootCloseRect()}return null}
  if(st!=='select'){const bs=endBtns();for(let i=0;i<bs.length;i++){const r=endBtnRect(i,bs.length);if(inR(r,...L)){endHot=i;return r}}return null}
@@ -249,14 +252,14 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(CHARACTERS.custom&&a.cursor===CI()&&hitEdit(...L))return editRect();
  const off=hitCar(...L);return off===null?null:carPodRect(off)}
 canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;if(dl&&dl.active){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.sel=i;return}
- const u=renderer.lootUi;if(u.open){if(u.mode==='shop'){const j=hitShopCard(...logical(e));if(j>=0)u.sel=j}else if(u.mode==='sell'){const j=hitCardGrid(...logical(e));if(j>=0)u.sel=j}return}
+ const u=renderer.lootUi;if(u.open){if(u.mode==='shop'){const j=hitShopCard(...logical(e),u);if(j>=0){u.sel=j;shopEnsureVisible(u)}}else if(u.mode==='sell'){const j=hitCardGrid(...logical(e));if(j>=0)u.sel=j}return}
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;
  if(arcade.pvp){if(arcade.vs.step===1){const j=hitStage(...logical(e),THEMES.length+1);if(j>=0&&arcade.stageOpen(j))arcade.vs.stage=j}return}
  });   // Rondell: Hover ändert nichts mehr, es wird mit ◀ ▶ bzw. Klick auf die Seitenfiguren weitergeschaltet
 canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
   if(u.zoom){u.zoom=null;return}   // große Kartenansicht offen: Klick schließt sie
-  if(u.mode==='shop'){const j=hitShopCard(...L);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.mode='main';u.t=0}}
+  if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.mode='main';u.t=0}}
   else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0;u.sell=null}}
   else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootReveal(openPack());else if(inR(lootCloseRect(),...L))u.open=false}
   else if(u.mode==='reveal'){const f=u.po&&u.po.hitSum(...L);if(f){u.zoom=f;u.zt=0}else lootNext()}
@@ -397,8 +400,8 @@ addEventListener('keydown',e=>{
     return}
    if(u.mode==='shop'){
     if(e.code==='Escape'||e.code==='KeyB'||e.code==='KeyP'){u.mode='main';u.t=0}
-    else if(e.code==='ArrowLeft'||e.code==='KeyA')u.sel=(u.sel+shopCount()-1)%shopCount();
-    else if(e.code==='ArrowRight'||e.code==='KeyD')u.sel=(u.sel+1)%shopCount();
+    else if(e.code==='ArrowLeft'||e.code==='KeyA'){u.sel=(u.sel+shopTotal()-1)%shopTotal();shopEnsureVisible(u)}
+    else if(e.code==='ArrowRight'||e.code==='KeyD'){u.sel=(u.sel+1)%shopTotal();shopEnsureVisible(u)}
     else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ')shopBuy(u.sel);
     return}
    if(e.code==='Escape'||e.code==='KeyB'){if(u.mode==='reveal'){u.mode='main';u.t=0;u.po=null}else u.open=false}

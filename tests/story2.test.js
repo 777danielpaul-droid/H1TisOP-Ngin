@@ -24,7 +24,7 @@ let maxMobs=0,boss=null,sawRage=false,bossHpMin=1e9,waves=[];
 for(let i=0;i<60*60*14&&arc.state==='fight';i++){
  if(game.phase==='fight'&&s.state==='walk')bot.feed(1,0,[]);
  p1.hp=Math.max(p1.hp,p1.maxHp*.6);   // Test: der Bot soll den Boss-Kampf überstehen
- game.step();arc.update();
+ game.step();arc.update();if(s.cine)s.cine.skip();
  maxMobs=Math.max(maxMobs,s.alive().length);
  if(s.state==='fight'&&!waves[s.enc])waves[s.enc]=s.queue.length+s.alive().length;
  const b=s.mobs.find(m=>m.char.storyBoss);

@@ -17,7 +17,7 @@ export const LV={x0:-800,x1:2400,start:-700,half:560};   // Levelgrenzen, Startp
 // Schwarzmarkthändler KORVUS (core/blackmarket.js): steht in jedem Kapitel NUR ganz oben auf dem Parkour (parkour.dealer, letzte Plattform B) – ansprechbar, wenn gerade keine Welle läuft.
 // enc-Felder: x = Auslöse-Position, n = Anzahl Mantis, boss = Boss-Figur (1 = Alpha-Mantis) und at = Platz in der Spawn-Reihenfolge (0 = zuerst).
 export const CHAPTERS=[
- {id:1,name:'DER SCHWARM',stage:0,capBase:2,cap:5,ledges:[],parkour:{deco:'neon',name:'NEON-CHIP',width:210,segs:'LSFSSHSDSSSHB'},props:[{k:'crate',x:-600},{k:'barrel',x:-120},{k:'sign',x:330},{k:'crate',x:820},{k:'crate',x:1750},{k:'barrel',x:2050},{k:'sign',x:2280}],look:{ground:['#14101f','#050309'],line:'#4a3b78',lamp:'255,210,120',acc:'#7dff9a'},
+ {id:1,name:'NEU IM VIERTEL, KATZENKRIEG',stage:0,bg:'leon-stage',capBase:2,cap:5,ledges:[],parkour:{deco:'neon',name:'NEON-CHIP',width:210,segs:'LSFSSHSDSSSHB'},props:[{k:'crate',x:-600},{k:'barrel',x:-120},{k:'sign',x:330},{k:'crate',x:820},{k:'crate',x:1750},{k:'barrel',x:2050},{k:'sign',x:2280}],look:{ground:['#14101f','#050309'],line:'#4a3b78',lamp:'255,210,120',acc:'#7dff9a'},
   intro:['Die Stadt schläft nicht mehr. Aus den Gassen kriechen Insektenkrieger.','Kämpfe dich durch das Viertel – sie kommen in Gruppen.'],
   win:{title:'LEON BESIEGT',say:'Der Herrscher der Savanne ist geschlagen – der Schwarm zieht sich zurück!'},
   enc:[
@@ -27,7 +27,7 @@ export const CHAPTERS=[
    {x:1000,n:5,title:'VIERTE WELLE',say:'Sie greifen von beiden Seiten an – bleib in Bewegung!'},
    {x:1380,n:4,boss:1,title:'DER ALPHA',say:'Der Anführer des Schwarms steigt herab.'},
    {x:1800,n:2,boss:'leonBoss',at:0,title:'LEON',say:'Ein gewaltiges Brüllen erschüttert die Stadt – der Herrscher der Savanne fordert dich heraus!'}]},
- {id:2,name:'DER DÄMON ERWACHT',stage:2,capBase:3,cap:6,ledges:[],parkour:{deco:'crane',name:'FRACHT-SCHATZ',width:185,segs:'SSFSSDHSSLLSDSSNHB'},props:[{k:'barrel',x:-560},{k:'crate',x:-200},{k:'crate',x:420},{k:'sign',x:1250},{k:'crate',x:1600}],look:{ground:['#0c2a22','#030a07'],line:'#52ffa8',lamp:'120,255,200',acc:'#ff6a7a'},
+ {id:2,name:'ÜBERNATÜRLICHE INTELLIGENZ',stage:2,capBase:3,cap:6,ledges:[],parkour:{deco:'crane',name:'FRACHT-SCHATZ',width:185,segs:'SSFSSDHSSLLSDSSNHB'},props:[{k:'barrel',x:-560},{k:'crate',x:-200},{k:'crate',x:420},{k:'sign',x:1250},{k:'crate',x:1600}],look:{ground:['#0c2a22','#030a07'],line:'#52ffa8',lamp:'120,255,200',acc:'#ff6a7a'},
   intro:['Der Schwarm war nur der Vorbote. Im Hafen regt sich etwas viel Größeres.','Mehr Krieger, härtere Wellen – und am Ende wartet er.'],
   win:{title:'ST3-G0 BESIEGT',say:'Die Panzer-Echse bricht zusammen – der Weg hinauf in die Berge ist frei.'},
   enc:[
@@ -41,7 +41,7 @@ export const CHAPTERS=[
  // Kapitel 3: gemischte Wellen (mix = [[Figur, Anzahl], …], gleichmäßig durchgemischt) aus Mantis + Mini-A1LIEN.
  // parkour = Kletterstrecke pro Kapitel (Generator core/parkour.js): deco = Kulisse (neon/crane/reactor/obelisk/pagoda, render/storyhud.js), name = Schatz, width = Plattformbreite, segs = Kürzel-Folge (S Stufe, L flach, H hoch, N schmal, D Doppelsprung-Lücke, F gerade, B Rast, M beweglich, C bröckelnd, T Wende). Je Kapitel höher, schmaler und mit mehr D/M/C. Daraus entstehen platforms + relic (Schatz oben: Leben voll, +100 Meter, +2 Booster). Zone x -300..800 (links der Händler, rechts vor den Kanten); solange man oben klettert (>110 px über dem Boden), startet keine Welle.
  // ledges = Kanten/Ebenen des Kapitels [{x0,x1,h}] – AKTUELL IN ALLEN KAPITELN LEER: keine festen Hindernisse auf der Straße (die Parkour-Gebäude bleiben). Das System (core/terrain.js) bleibt erhalten, auch für die Parkour-Plattformen. Wenn befüllt: ein Plateau, h Pixel über dem Boden. Von unten stoppt die Kante (Wand) – man springt hinauf, läuft oben weiter und fällt am Ende wieder hinunter; sich überlappende Plateaus ergeben Treppen. Siehe core/terrain.js.
- {id:3,name:'DER BERGTEMPEL',stage:1,bg:'berge',capBase:3,cap:7,look:{ground:['#2a1a0c','#0a0603'],line:'#e0a05a',lamp:'255,200,120',acc:'#e08a4a'},
+ {id:3,name:'ERHABENER RIESE',stage:1,bg:'berge',capBase:3,cap:7,look:{ground:['#2a1a0c','#0a0603'],line:'#e0a05a',lamp:'255,200,120',acc:'#e08a4a'},
   intro:['Der Hafen ist gefallen – die Spur des Schwarms führt hinauf zum Bergtempel: Nebel, Stein und Kirschblüten.','Dort haust, was selbst den Schwarm erzittern lässt. Er lässt dich nicht kampflos vorbei.'],
   win:{title:'URSUS BESIEGT',say:'Der Bär ist gefallen – der Berg schweigt. Doch unter dem Tempel öffnet sich ein Pfad hinab ins Totenreich.'},
   ledges:[],parkour:{deco:'pagoda',name:'DRACHENPERLE',width:160,segs:'LSFNFSLMMSMSSSDHDSDSNHSSB'},
@@ -53,7 +53,7 @@ export const CHAPTERS=[
    {x:1000,mix:[['mantis',3],['miniDemon',3]],title:'VIERTE WELLE',say:'Spring, wenn es eng wird – der Gipfel ist nah!'},
    {x:1380,n:2,boss:'bearBoss',at:0,title:'URSUS',say:'Ein Brüllen lässt den Tempel beben – URSUS, der Bär vom Berg, stellt sich dir in den Weg.'}]},
  // Kapitel 4: Das Totenreich (Stage 3 = Labyrinth). Mehr Gegner als Kapitel 3, ein Alpha-Mantis in der Vorwelle, Finale: ANUBIS ('anubisBoss').
- {id:4,name:'DAS TOTENREICH',stage:3,capBase:4,cap:8,look:{ground:['#1f1507','#080501'],line:'#ffd45a',lamp:'255,190,90',acc:'#ffd45a'},
+ {id:4,name:'IN DER REICHSTEN GEGEND, STILLER KÖNIG',stage:3,bg:'labyrinth',capBase:4,cap:8,look:{ground:['#1f1507','#080501'],line:'#ffd45a',lamp:'255,190,90',acc:'#ffd45a'},
   intro:['Unter dem Bergtempel öffnet sich der Weg ins Totenreich – Fackeln, Stein und der Geruch von altem Staub.','Seine Wächter lassen niemanden vorbei. Am Ende wartet ihr Herr.'],
   win:{title:'ANUBIS BESIEGT',say:'Der Wächter der Unterwelt ist gefallen – doch aus der Tiefe leuchtet ein rotes Glühen.'},
   ledges:[],parkour:{deco:'obelisk',name:'SKARABÄUS',width:140,segs:'SSSSSMLSMSSCLCDMNDCNSSFDFCMDCSB'},

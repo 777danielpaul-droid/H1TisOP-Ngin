@@ -22,7 +22,7 @@ console.log('Straße frei OK');   // keine festen Hindernisse auf der Straße (K
 {const arc2=new Arcade(game,p1,p2,dummy);arc2.setMode('story');arc2.startStory('tiger',5);const st=game.story;
  let boss=null,bosses=[],sawMini=false,sawMantis=false,maxMobs=0;
  for(let i=0;i<60*60*16&&arc2.state==='fight';i++){
-  p1.hp=Math.max(p1.hp,p1.maxHp*.6);game.step();arc2.update();
+  p1.hp=Math.max(p1.hp,p1.maxHp*.6);game.step();arc2.update();if(st.cine)st.cine.skip();
   for(const m of st.alive()){if(m.char.id==='miniDemon')sawMini=true;if(m.char.id==='mantis')sawMantis=true;if(m.char.storyBoss){boss=m;if(!bosses.includes(m.char.id))bosses.push(m.char.id)}}maxMobs=Math.max(maxMobs,st.alive().length)}
  console.log('state',arc2.state,'enc',st.enc,'kills',st.kills,'maxMobs',maxMobs,'frames',game.frame);
  if(!sawMini||!sawMantis)fail('Mini-Dämonen/Mantis nicht beide aufgetreten');if(!boss)fail('A1LIEN-Boss nie erschienen');if(boss.char.id!=='cyberdemonBoss'||bosses.at(-1)!=='cyberdemonBoss')fail('Falscher Endboss in Kapitel 5: '+bosses.join(','));

@@ -7,6 +7,7 @@ import{drawFrameScaled,drawFullFrame,groupScale}from'./sprites.js';
 
 
 import{skinName}from'./skins.js';
+import{F_TECH}from'./fonts.js';
 // Booster-Overlay (Taste B im Startmenü bzw. nach Story-Ende): Übersicht mit Sammlung, Booster öffnen mit Karten-Aufdeckung, Shop (Taste P / Button) zum Kaufen von Boostern für Coins.
 // u = {open, mode:'main'|'reveal'|'shop'|'sell' (Karten gegen Coins tauschen; u.sell = {kartenId:anzahl}), rewards, t, sel, msg, msgAt}  (Zustand liegt in renderer.lootUi, Tasten in main.js)
 export const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -44,7 +45,18 @@ export function prizeFace(r){if(r.type==='coins')return{col:'#ffd23f',t1:'COINS'
  return{col:r.col,t1:r.char.toUpperCase()+' SKIN',t2:r.name,t3:'NEU · Taste C im Menü',id:null}}
 // ---- Shop: Klickflächen (logische 960×540) ----
 export const inR=(r,x,y)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
-export const shopCardRect=i=>{const n=shopCount(),w=n>8?100:n>7?112:n>6?120:n>4?145:n>3?190:220,h=250,gap=n>8?5:n>7?6:n>6?10:n>4?12:n>3?20:30,x0=W/2-(w*n+gap*(n-1))/2;return{x:x0+i*(w+gap),y:150,w,h}};   // Booster-Angebote + Kämpfer-Karten nebeneinander
+export const SHOP_ONLINE_URL='https://kawaii-clothes.onrender.com/';
+export const shopViewport=()=>({x:56,y:146,w:W-112,h:260});
+const SHOP_CARD_W=196,SHOP_CARD_GAP=18,SHOP_CARD_H=250;
+export const shopOnlineIndex=()=>shopCount();   // zusätzliche Karte hinter den kaufbaren Angeboten
+export const shopTotal=()=>shopCount()+1;
+export const shopCardRect=i=>{const V=shopViewport();return{x:V.x+i*(SHOP_CARD_W+SHOP_CARD_GAP),y:V.y,w:SHOP_CARD_W,h:SHOP_CARD_H}};
+export const shopMaxScroll=()=>Math.max(0,shopTotal()*SHOP_CARD_W+(shopTotal()-1)*SHOP_CARD_GAP-shopViewport().w);
+export const shopScroll=u=>Math.max(0,Math.min(shopMaxScroll(),(u&&u.shopScroll)||0));
+export const shopCardScreenRect=(i,u)=>{const r=shopCardRect(i);r.x-=shopScroll(u);return r};
+export const shopEnsureVisible=u=>{const V=shopViewport(),r=shopCardRect(u.sel|0),s=shopScroll(u);if(r.x<s)u.shopScroll=r.x;else if(r.x+r.w>s+V.w)u.shopScroll=r.x+r.w-V.w};
+export const shopArrowRects=()=>{const V=shopViewport(),y=V.y+V.h/2-18;return[{x:V.x-28,y,w:22,h:36},{x:V.x+V.w+6,y,w:22,h:36}]};
+export const hitShopArrow=(lx,ly)=>{const a=shopArrowRects();return inR(a[0],lx,ly)?-1:inR(a[1],lx,ly)?1:0};
 export const shopBackRect=()=>({x:W/2-80,y:H-84,w:160,h:28});
 // Leiste oben rechts (STARTSEITE · SHOP · BOOSTER · COINS): exakt an der Mittelachse gespiegelte Modus-Leiste links (MODE_PILL in select.js: gleiche Knopfgröße, gleiche Abstände, gleiche Höhe, gleicher Abstand zum Titel)
 const topBtn=i=>{const m={x:14,y:12,w:318,h:26},sw=m.w/4,k=3-i,w=sw-6,x=m.x+k*sw+(k?3:0);return{x:W-(x+w),y:m.y,w,h:m.h}};
@@ -58,7 +70,7 @@ export const lootOpenRect=()=>({x:W/2-196,y:H-62,w:186,h:26});
 export const lootCloseRect=()=>({x:W/2+10,y:H-62,w:186,h:26});   // Booster-Übersicht: „Booster öffnen“ / „Schließen“ per Maus
 export const sellBtnRect=()=>({x:18,y:16,w:150,h:28});   // „TAUSCHEN“-Knopf (Karten gegen Coins) links oben in der Booster-Übersicht; im Tausch-Modus liegt „ALLE DOPPELTEN“ auf shopBtnRect
 export const shopBtnRect=()=>({x:W-168,y:16,w:150,h:28});   // „SHOP“-Knopf in der Booster-Übersicht
-export function hitShopCard(lx,ly){for(let i=0;i<shopCount();i++)if(inR(shopCardRect(i),lx,ly))return i;return -1}
+export function hitShopCard(lx,ly,u){const x=lx+shopScroll(u);for(let i=0;i<shopTotal();i++)if(inR(shopCardRect(i),x,ly))return i;return -1}
 export const hitShopBack=(lx,ly)=>inR(shopBackRect(),lx,ly);
 export const hitShopBtn=(lx,ly)=>inR(shopBtnRect(),lx,ly);
 export const hitSellBtn=(lx,ly)=>inR(sellBtnRect(),lx,ly);
@@ -66,6 +78,8 @@ export const hitSellBtn=(lx,ly)=>inR(sellBtnRect(),lx,ly);
 export const PACK={cols:9,rows:20,x0:3,y0:3,pw:84,ph:154,gx:95,gy:157};
 export function packImg(){const S=typeof window!=='undefined'&&window.__PACKS__;if(!S||typeof Image==='undefined')return null;
  if(!packImg.im){packImg.im=new Image();packImg.im.src=S}const im=packImg.im;return im.complete&&im.naturalWidth>0?im:null}
+export function shirtImg(){const S=typeof window!=='undefined'&&window.__SHIRTIMG__;if(!S||typeof Image==='undefined')return null;
+ if(!shirtImg.im){shirtImg.im=new Image();shirtImg.im.src=S}const im=shirtImg.im;return im.complete&&im.naturalWidth>0?im:null}
 export const packStyle=(rnd=Math.random)=>({d:Math.floor(rnd()*PACK.rows),c:Math.floor(rnd()*PACK.cols),k:'first'});   // Standard-Pack = „First Edition Ultimate Pack“ (k); d/c = altes Sheet als Fallback, falls die Pack-Art fehlt
 // Pack-Art (assets/packs/art, tools/import-pack-sheets.py; vom Build als window.__PACKART__ eingebettet): je Pack k='first' (Standard, „Ultimate Pack“) bzw. 'premium' (KORVUS-Spezialpack)
 // Vollabbildung (freigestellt) + Aufreiß-Frames (Atlas mit cols Spalten, Zelle cw x ch, Packhöhe bh, Pack-Unterkante by px über dem Zellboden, ab Frame tear löst sich der Streifen)
@@ -126,7 +140,8 @@ function glassCard(g,hud,r,on,u){
  g.strokeStyle=on?'#ffffff':'rgba(255,255,255,.45)';g.lineWidth=on?1.8:1;hud.kChamfer(g,r.x+1,r.y+1,r.w-2,r.h-2,14);g.stroke();
  g.strokeStyle='rgba(127,232,255,.22)';g.lineWidth=1;hud.kChamfer(g,r.x+6,r.y+6,r.w-12,r.h-12,10);g.stroke();
  g.fillStyle='rgba(255,255,255,.55)';g.fillRect(r.x+16,r.y+4,r.w*.34,1.5)}
-export function drawShop(g,hud,u){const sel=u.sel|0;
+export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScroll(u);
+ g.save();hud.kChamfer(g,V.x-10,V.y-8,V.w+20,V.h+16,16);g.clip();g.translate(-sc,0);
  SHOP.forEach((o,i)=>{const r=shopCardRect(i),on=i===sel,ok=canBuy(i),col=ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
   glassCard(g,hud,r,on,u);
@@ -148,9 +163,31 @@ export function drawShop(g,hud,u){const sel=u.sel|0;
   else{hud.txt(g,o.price+' CREDITS',cx,r.y+222,r.w<115?14:r.w<130?16:20,ok?'#a9faff':'#78909a','center',ok&&on?'#65e5ed':null);
    if(!ok)hud.txt(g,'noch '+(o.price-LOOT.coins)+' fehlen',cx,r.y+r.h-8,r.w<115?8:r.w<130?9:10,'#ff9aa6','center');else hud.txt(g,r.w<130?'dauerhaft frei':'einmaliger Kauf · dauerhaft',cx,r.y+r.h-8,r.w<115?8:r.w<130?9:10,'#9bbcc2','center')}
   g.restore()});
+ {const i=shopOnlineIndex(),r=shopCardRect(i),on=i===sel,cx=r.x+r.w/2;
+  g.save();g.translate(cx,r.y+r.h/2);const z=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(z,z);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
+  glassCard(g,hud,r,on,u);
+  const im=shirtImg();
+  g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.clip();
+  if(im){const sx=im.naturalWidth*.18,sy=im.naturalHeight*.12,sw=im.naturalWidth*.64,sh=im.naturalHeight*.88,k=Math.max(r.w/sw,r.h/sh),dw=sw*k,dh=sh*k;
+   g.drawImage(im,sx,sy,sw,sh,r.x+(r.w-dw)/2,r.y+(r.h-dh)/2,dw,dh)}
+  else{g.save();g.translate(cx,r.y+r.h*.38);g.fillStyle=on?'#ff8bd8':'#a97bb8';g.shadowColor='#ff7ae6';g.shadowBlur=on?18:8;
+   g.beginPath();g.moveTo(-34,-18);g.lineTo(-14,-30);g.lineTo(0,-18);g.lineTo(14,-30);g.lineTo(34,-18);g.lineTo(24,-2);g.lineTo(16,-6);g.lineTo(16,38);g.lineTo(-16,38);g.lineTo(-16,-6);g.lineTo(-24,-2);g.closePath();g.fill();g.restore()}
+  const gr=g.createLinearGradient(0,r.y+r.h*.30,0,r.y+r.h);gr.addColorStop(0,'rgba(4,2,12,0)');gr.addColorStop(.55,'rgba(4,2,12,.62)');gr.addColorStop(1,'rgba(4,2,12,.95)');g.fillStyle=gr;g.fillRect(r.x,r.y,r.w,r.h);
+  g.textAlign='center';g.font=`italic 900 20px ${F_TECH}`;g.shadowColor='#ff4fd8';g.shadowBlur=18;g.fillStyle='#ff8ae6';g.fillText('kawaii clothes',cx,r.y+r.h-106);g.shadowColor='#7fe8ff';g.shadowBlur=8;g.fillStyle='#eafcff';g.fillText('kawaii clothes',cx,r.y+r.h-106);g.shadowBlur=0;
+  hud.txt(g,'COLLECT TICKETS',cx,r.y+r.h-78,13,'#ffffff','center');
+  hud.txt(g,'AND WIN A SHIRT',cx,r.y+r.h-58,13,'#ffffff','center');
+  hud.txt(g,'TICKETS  '+LOOT.tickets,cx,r.y+r.h-36,12,'#ffd23f','center');
+  hud.txt(g,'kawaii-clothes.onrender.com',cx,r.y+r.h-16,8,'#b79bc9','center');
+  g.restore();
+  g.save();hud.kChamfer(g,r.x+1,r.y+1,r.w-2,r.h-2,14);g.strokeStyle=on?'#ffffff':'rgba(255,255,255,.45)';g.lineWidth=on?1.8:1;g.stroke();g.restore();
+  g.restore()}
+ g.restore();
+ const max=shopMaxScroll();if(max>0){const V=shopViewport(),s=shopScroll(u),tw=Math.max(48,V.w*V.w/(V.w+max)),tx=V.x+(V.w-tw)*s/max;
+  g.save();g.fillStyle='rgba(127,232,255,.18)';g.fillRect(V.x,V.y+V.h+8,V.w,4);g.fillStyle='rgba(127,232,255,.75)';g.fillRect(tx,V.y+V.h+8,tw,4);
+  const ar=shopArrowRects();[-1,1].forEach((d,k)=>{const r=ar[k];g.fillStyle='rgba(127,232,255,.12)';hud.kChamfer(g,r.x,r.y,r.w,r.h,6);g.fill();g.strokeStyle='rgba(255,255,255,.4)';g.stroke();g.fillStyle='#dffbff';g.beginPath();const mx=r.x+r.w/2,my=r.y+r.h/2;if(d<0){g.moveTo(mx+5,my-9);g.lineTo(mx-4,my);g.lineTo(mx+5,my+9)}else{g.moveTo(mx-5,my-9);g.lineTo(mx+4,my);g.lineTo(mx-5,my+9)}g.closePath();g.fill()});g.restore()}
  const b=shopBackRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'ZURÜCK',{col:'#b98bff',t:u.t});
  const age=u.t-(u.msgAt==null?-999:u.msgAt);if(u.msg&&age<110){g.save();g.globalAlpha=Math.min(1,(110-age)/30);hud.txt(g,u.msg,W/2,H-112,20,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
- hud.txt(g,'◀ ▶  wählen   ·   ENTER / Klick – kaufen   ·   ESC / P – zurück',W/2,H-34,14,'#ffffff','center')}
+ hud.txt(g,'◀ ▶ / Mausrad – scrollen   ·   ENTER / Klick – kaufen   ·   ESC / P – zurück',W/2,H-34,14,'#ffffff','center')}
 // ---- Karten-Ansicht (Klick auf eine Karte = groß anzeigen) ----
 export const gridGeom=()=>{const n=CARDS.length,gx=8,AVAIL=292;let cols=6,cw=112,ch=152;for(cols=6;cols<=24;cols++){cw=Math.min(112,Math.floor((W-110-(cols-1)*gx)/cols));ch=Math.round(cw*152/112);if(Math.ceil(n/cols)*(ch+gx)<=AVAIL||cols===24)break}return{cols,cw,ch,gx,y0:104,rows:Math.ceil(n/cols)}};   // wächst mit der Kartenzahl: so wenige Spalten wie nötig, damit alle Reihen auf den Bildschirm passen
 export const cardGridRect=i=>{const G=gridGeom(),x0=W/2-(G.cols*G.cw+(G.cols-1)*G.gx)/2;return{x:x0+(i%G.cols)*(G.cw+G.gx),y:G.y0+Math.floor(i/G.cols)*(G.ch+G.gx),w:G.cw,h:G.ch}};

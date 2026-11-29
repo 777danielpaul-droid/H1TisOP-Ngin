@@ -498,10 +498,10 @@
 Jeder Boss hat sein eigenes **Level-Paket** (in `src/core/story.js`, `CHAPTERS`): Name, `stage` (Hintergrund-Theme), `look` (Farben), `intro`/`win`, `parkour.deco` + Schatzname, Wellen-Texte und Boss. Was am **Kapitelplatz** hängt und von Kap. 1 bis 5 steigt, bleibt dort: `capBase`/`cap`, Wellengrößen und -positionen, `ledges`, `props`, `parkour.width`/`segs`.
 | Kap. | Boss | Level | Stage | Parkour-Kulisse / Schatz |
 |---|---|---|---|---|
-| 1 | LEON (`leonBoss`) | Der Schwarm | 0 NEON CITY | neon · NEON-CHIP |
-| 2 | ST3-G0 (`st3g0Boss`) | Der Dämon erwacht (Hafen) | 2 TOXIC DOCKS | crane · FRACHT-SCHATZ |
-| 3 | URSUS (`bearBoss`) | Der Bergtempel | 1 CRIMSON TEMPLE | pagoda · DRACHENPERLE |
-| 4 | ANUBIS (`anubisBoss`) | Das Totenreich | 3 LABYRINTH | obelisk · SKARABÄUS |
+| 1 | LEON (`leonBoss`) | Neu im Viertel, Katzenkrieg | 0 NEON CITY | neon · NEON-CHIP |
+| 2 | ST3-G0 (`st3g0Boss`) | Übernatürliche Intelligenz (Hafen) | 2 TOXIC DOCKS | crane · FRACHT-SCHATZ |
+| 3 | URSUS (`bearBoss`) | Erhabener Riese | 1 CRIMSON TEMPLE | pagoda · DRACHENPERLE |
+| 4 | ANUBIS (`anubisBoss`) | In der reichsten Gegend, Stiller König | 3 LABYRINTH | obelisk · SKARABÄUS |
 | 5 | A1LIEN (`cyberdemonBoss`) | Der Kern (Finale) | 1 CRIMSON TEMPLE | reactor · KERNSPLITTER |
 - Folgen: A1LIEN ist im Shop erst nach **Kapitel 5** kaufbar (`CHAR_REQ` in `loot.js`, Flag `storydone5`); der Hinweis „URSUS im Shop“ erscheint nach Kapitel 3, „A1LIEN im Shop“ nach dem Finale (`render/storyhud.js`). Nur die Boss-Varianten tragen `storyBoss` (nicht die spielbaren Figuren).
 - Alte Spielstände: Wer Kapitel 3 in der alten Reihenfolge (A1LIEN) geschafft hat, hat `storydone3`, braucht für den A1LIEN-Kauf aber jetzt `storydone5` (bereits gekaufte Figuren bleiben).
