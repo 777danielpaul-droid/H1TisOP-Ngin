@@ -166,7 +166,7 @@ export function drawZoom(g,hud,u){const z=u&&u.zoom;if(!z)return;u.zt=(u.zt||0)+
 export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return}u.t=(u.t||0)+1;
  g.save();lootBackdrop(g,hud,u);
  // Vault chassis and recessed glass work surface.
- if(true)frostDeck(g,hud,u);else{g.save();hud.kChamfer(g,14,12,W-28,H-24,22);const deck=g.createLinearGradient(0,12,0,H-12);deck.addColorStop(0,'rgba(190,225,255,.20)');deck.addColorStop(.12,'rgba(120,160,230,.08)');deck.addColorStop(.82,'rgba(10,20,50,.26)');deck.addColorStop(1,'rgba(150,200,255,.16)');g.fillStyle=deck;g.fill();const spec=g.createLinearGradient(14,12,W*.62,H*.55);spec.addColorStop(0,'rgba(255,255,255,.17)');spec.addColorStop(.45,'rgba(255,255,255,0)');g.fillStyle=spec;g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(91,229,237,.18)';g.stroke();g.fillStyle='#6de6ed';g.fillRect(32,26,90,2);g.fillRect(W-122,H-28,90,2);g.restore()}
+ frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
  hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
  hud.txt(g,`SEALED PACKS  ${LOOT.packs}${LOOT.specials>0?' (davon '+LOOT.specials+' SPEZIAL)':''}   /   CREDITS  ${LOOT.coins}   /   TICKETS  ${LOOT.tickets}   /   DATA CARDS  ${cardsOwned()}/${CARDS.length}`,W/2,96,13,'#9cebf2','center');

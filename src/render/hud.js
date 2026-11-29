@@ -365,31 +365,6 @@ export class Hud {
     }
     g.restore();
   }
-  // Senkrechte Haarlinie mit Rauten (Trenner zwischen Liste und Profil)
-  kVRule(g, x, y1, y2, col = ICE, al = 1) {
-    g.save();
-    g.globalAlpha = al;
-    const gr = g.createLinearGradient(0, y1, 0, y2);
-    gr.addColorStop(0, col + "00");
-    gr.addColorStop(0.12, col);
-    gr.addColorStop(0.88, col);
-    gr.addColorStop(1, col + "00");
-    g.strokeStyle = gr;
-    g.shadowColor = col;
-    g.shadowBlur = 6;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x, y1);
-    g.lineTo(x, y2);
-    g.stroke();
-    g.shadowBlur = 0;
-    g.fillStyle = col;
-    dia(g, x, y1 + 8, 2.6);
-    g.fill();
-    dia(g, x, y2 - 8, 2.6);
-    g.fill();
-    g.restore();
-  }
   // Abgeschrägtes Rechteck (Pfad)
   // flip = an der senkrechten Mittelachse des Rechtecks gespiegelt (Ecken oben rechts + unten links abgeschrägt)
   kChamfer(g, x, y, w, h, c = 10, flip = false) {
@@ -410,27 +385,6 @@ export class Hud {
       g.lineTo(x, y + c);
     }
     g.closePath();
-  }
-  // Eckklammern mit Raute (Rahmen um Porträts / Karten)
-  kBrackets(g, x, y, w, h, len = 14, col = ICE, al = 1) {
-    g.save();
-    g.globalAlpha = al;
-    g.strokeStyle = col;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x, y + len);
-    g.lineTo(x, y);
-    g.lineTo(x + len, y);
-    g.moveTo(x + w - len, y + h);
-    g.lineTo(x + w, y + h);
-    g.lineTo(x + w, y + h - len);
-    g.stroke();
-    g.fillStyle = col;
-    dia(g, x, y, 2.4);
-    g.fill();
-    dia(g, x + w, y + h, 2.4);
-    g.fill();
-    g.restore();
   }
   // Schräge Platte (Knöpfe, Reiter, Umschalter): on = aktiv (Farbe + Glanz), sonst dunkle Mulde mit Haarlinie
   // Knopf im „Laser-Glas“-Look der Startseite (gleiche Formensprache wie `#start .modes button` in styles/main.css, V5):
@@ -599,7 +553,6 @@ export class Hud {
   }
   // ---------- Dekor ----------
   // Kein Karo-/Rautengitter: Oberflächen bleiben clean, metallisch und ruhig.
-  pattern(g) { return null; }
   // Edelstein (ersetzt das Siegel): facettierte Raute in Eis-/Violett-Verlauf
   seal(g, x, y, s, ch, al = 1, rot = 0) {
     const r = s * 0.62;

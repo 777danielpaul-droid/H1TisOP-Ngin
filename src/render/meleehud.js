@@ -46,19 +46,20 @@ export function meleeHalo(g,f,t){if(!(f.hover>0))return;const col=f.char.glow||'
 // Bildschirm-Raum: Prozent-Plaketten unten, Stocks, Pfeile für Kämpfer außerhalb des Bildes
 export function drawMeleeHud(g,hud,game,t){const cam=game.camera,mx=game.melee&&game.melee.stocks||MELEE.stocks;
  hud._mp=hud._mp||[0,0];hud._ms=hud._ms||[0,0];
- game.fighters.forEach((f,i)=>{const cx=i?W*.75:W*.25,col=MC[i],pc=pctColor(f.pct),dead=f.dead>0;
+ game.fighters.forEach((f,i)=>{const col=MC[i],pc=pctColor(f.pct),dead=f.dead>0;
   if(f.pct>hud._mp[i])hud._ms[i]=14;hud._mp[i]=f.pct;if(hud._ms[i]>0)hud._ms[i]--;
   const sh=hud._ms[i]>0?(Math.random()-.5)*hud._ms[i]*.7:0;
   g.save();g.translate(sh,Math.abs(sh)*.4);
   // Plakette
-  const px=cx-128,py=H-134,pw=256,ph=84;g.fillStyle='rgba(3,13,21,.94)';g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=14;g.lineWidth=1.5;g.beginPath();g.moveTo(px+12,py);g.lineTo(px+pw,py);g.lineTo(px+pw-12,py+ph);g.lineTo(px,py+ph);g.closePath();g.fill();g.stroke();g.shadowBlur=0;g.strokeStyle='rgba(210,255,255,.18)';g.lineWidth=1;g.beginPath();g.moveTo(px+18,py+5);g.lineTo(px+pw-8,py+5);g.stroke();
-  const gr=g.createLinearGradient(px,py,px+pw,py);gr.addColorStop(0,col+'33');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fill();
-  hud.txt(g,`P${i+1}  ·  ${f.char.name}`,px+16,py+19,12,col,'left');
+  const pw=150,ph=38,px=i?W-10-pw:10,py=8;g.fillStyle='rgba(3,13,21,.42)';g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=6;   // klein + dezent oben in den Ecken, halbtransparent (verdeckt die Arena nicht)
+  g.lineWidth=1.5;g.beginPath();if(i){g.moveTo(px+pw-12,py);g.lineTo(px,py);g.lineTo(px+12,py+ph);g.lineTo(px+pw,py+ph)}else{g.moveTo(px+12,py);g.lineTo(px+pw,py);g.lineTo(px+pw-12,py+ph);g.lineTo(px,py+ph)}g.closePath();g.fill();g.stroke();g.shadowBlur=0;g.strokeStyle='rgba(210,255,255,.18)';g.lineWidth=1;g.beginPath();g.moveTo(i?px+pw-14:px+14,py+3);g.lineTo(i?px+8:px+pw-8,py+3);g.stroke();
+  const gr=g.createLinearGradient(i?px+pw:px,py,i?px:px+pw,py);gr.addColorStop(0,col+'33');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fill();
+  hud.txt(g,`P${i+1}  ·  ${f.char.name}`,i?px+pw-12:px+12,py+13,9,col,i?'right':'left');
   // Prozent (groß, Farbe steigt mit dem Wert)
-  hud.fancy(g,String(Math.round(f.pct)),px+pw-40,py+60,34,['#ffffff',pc],'right',pc,t);hud.txt(g,'%',px+pw-36,py+60,16,pc,'left');
+  hud.fancy(g,String(Math.round(f.pct)),i?px+53:px+pw-22,py+32,20,['#ffffff',pc],'right',pc,t);hud.txt(g,'%',i?px+56:px+pw-19,py+32,10,pc,'left');
   // Stocks
-  for(let k=0;k<mx;k++){const sx=px+22+k*19,sy=py+58,on=k<f.stocks;g.beginPath();g.arc(sx,sy,7,0,7);if(on){g.fillStyle=col;g.shadowColor=col;g.shadowBlur=10;g.fill();g.shadowBlur=0;g.strokeStyle='#ffffffcc';g.lineWidth=1.4;g.stroke()}else{g.strokeStyle=col+'66';g.lineWidth=1.6;g.stroke()}}
-  if(dead&&f.stocks>0)hud.txt(g,'…',px+pw/2,py-6,13,col,'center');
+  for(let k=0;k<mx;k++){const sx=i?px+pw-17-k*12:px+17+k*12,sy=py+27,on=k<f.stocks;g.beginPath();g.arc(sx,sy,4,0,7);if(on){g.fillStyle=col;g.shadowColor=col;g.shadowBlur=6;g.fill();g.shadowBlur=0;g.strokeStyle='#ffffffcc';g.lineWidth=1.2;g.stroke()}else{g.strokeStyle=col+'66';g.lineWidth=1.6;g.stroke()}}
+  if(dead&&f.stocks>0)hud.txt(g,'…',px+pw/2,py+ph+14,13,col,'center');
   g.restore();
   // Pfeil, wenn der Kämpfer außerhalb des Bildes ist
   if(dead)return;const[sx,sy]=cam.toScreen(f.x,f.y-70),m=30;

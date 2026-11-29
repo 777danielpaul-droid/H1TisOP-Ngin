@@ -5,7 +5,6 @@ import{CHARACTERS}from'./characters.js';
 export const OVR_KEY='hitisop.overrides';
 // Änderbare Zahlenwerte mit Grenzen (die Oberfläche zeigt sie als Leben, Tempo = walk, Schaden = dmg, Abwehr = 100/def)
 export const OVR_LIMITS={hp:[50,3000],walk:[.4,2],dmg:[.2,3],def:[.4,2]};
-export const OVR_FIELDS=['name','hp','walk','dmg','def','glow'];
 const ORIG={};   // id -> {Feld: Originalwert} für alle gerade überschriebenen Felder
 let suspended=false;
 const round=(k,v)=>k==='hp'?Math.round(v):Math.round(v*1000)/1000;

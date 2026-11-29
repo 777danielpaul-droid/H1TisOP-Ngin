@@ -1,4 +1,4 @@
-import{AIR,BARRIER,BOUNCE,COMBO_SCALE,EFFECT,GROUND,METER,PHYS,STAMINA}from'./config.js';
+import{AIR,BARRIER,BOUNCE,COMBO_SCALE,EFFECT,METER,PHYS,STAMINA}from'./config.js';
 import{meleeHit}from'./melee.js';
 
 import{hitSounds}from'./sfx.js';
@@ -80,8 +80,7 @@ export function hit(game,a,b,mv,rect,isProj){
   const bn=bounceOf(mv,isProj);
   b.juggle=1;b.pop=true;b.state='airhit';b.sf=0;b.stun=Math.max(mv.hs,34);b.vx=a.facing*bn.vx*1.8;b.vy=bn.vy;b.y=Math.min(b.y,b.floor-1);
   game.fx.ps.ring(b.x,b.floor-8,col,48+bn.vy*-3)}
- let broke=false;
- if(pinned&&b.hp>0){const heavy=launch||mv.hard?BARRIER.heavyMul:1;broke=A.hitWall(game,b,mv.dmg*a.dmgMul()*BARRIER.hitMul*heavy)}     // Wand nimmt Schaden; bricht sie, fliegt b hindurch
+ if(pinned&&b.hp>0){const heavy=launch||mv.hard?BARRIER.heavyMul:1;A.hitWall(game,b,mv.dmg*a.dmgMul()*BARRIER.hitMul*heavy)}     // Wand nimmt Schaden; bricht sie, fliegt b hindurch
  if(launch&&!air&&!game.melee){game.fx.launch(b.x,b.floor,col);game.sfx('heavy_hit_whoosh',{vol:.9,rate:.9})}                       // Launcher-Start: Druckwelle + Lichtsäule
  if(launch&&air&&mv.relaunch){game.fx.launch(b.x,b.y,col);game.sfx('heavy_hit_whoosh',{vol:.8,rate:1.1})}   // Sky-Launcher
  if(slam){game.camera.kick(.05);game.kickY+=6}

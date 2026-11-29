@@ -51,10 +51,6 @@ export class ParticleSystem{
  starburst(x,y,color,count=16){count=qn(count);for(let i=0;i<count;i++){
   const a=(i/count)*6.283+Math.random()*.5,s=2+Math.random()*7,l=(16+Math.random()*24)|0;
   this.p.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:l,max:l,size:2.5,g:.04,streak:1.4,color})}}
- // Schwebenes Konfetti für Wins
- confetti(x,y,color,count=30){const cols=[color,'#ffffff','#ffd23f','#ff4a4a','#3fe0ff','#7dffc8'];
-  for(let i=0;i<count;i++){const a=Math.random()*6.283,s=.8+Math.random()*3,l=(50+Math.random()*90)|0;
-   this.p.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-.6,life:l,max:l,size:2.5+Math.random()*3.5,color:cols[i%cols.length],g:.025,streak:0,confetti:true})}}
  // Lichtblitz mit 4-Zacken-Stern (Impact-Flare)
  flare(x,y,color,size=60,life=10,rot=0){if(GFX.fx<.5&&size<150)return;size*=GLT.flare;this.fl.push({x,y,color,size,life,l0:life,rot})}
  // Klingen-/Schlagstreifen entlang der Schlagrichtung
@@ -70,7 +66,6 @@ export class ParticleSystem{
   for(let i=0;i<n;i++){const a=(o.angle!==undefined?o.angle:Math.random()*6.283)+(Math.random()-.5)*(o.spread!==undefined?o.spread:6.283),s=(o.speed||6)*(.3+Math.random()),l=(o.life||50)*(.7+Math.random()*.6);
    this.sd.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:l,max:l,w:(o.w||5)*(.6+Math.random()),h:(o.h||10)*(.6+Math.random()),col:cols[(Math.random()*cols.length)|0],rot:Math.random()*6.283,vr:(Math.random()-.5)*.4,g:o.gravity!==undefined?o.gravity:.3,drag:o.drag||.985,ph:Math.random()*6.28,age:0})}}
  // Comic-Zackenstern (Treffer-Explosion) + Blitzbogen
- starpop(x,y,color,size=70,life=9){if(GFX.fx<.5&&size<150)return;this.pw.push({x,y,color,size,life,l0:life,rot:Math.random()*6.283,n:9+((Math.random()*5)|0),seed:Math.random()*100})}
  bolt(x,y,color,ang,len=120,life=7){if(GFX.fx<.5||(GFX.fx<1&&Math.random()>.5))return;const pts=[[x,y]];let px=x,py=y,a=ang;const n=6;for(let i=0;i<n;i++){a+=(Math.random()-.5)*1.1;px+=Math.cos(a)*len/n;py+=Math.sin(a)*len/n;pts.push([px,py])}this.bt.push({pts,color,life,l0:life})}
  // Feuerwerk (aus Ghostwriter übernommen): Rakete steigt mit Schweif auf und platzt zu einer Kugel aus blinkenden Sternen.
  // x,y = Start, ty = Höhe der Explosion, color = Grundfarbe der Kugel (Hex)
@@ -136,9 +131,8 @@ export class ParticleSystem{
  drawFw(g){g.save();g.globalCompositeOperation='lighter';this._drawFw(g);g.restore()}
  draw(g,noFw){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';
   for(const p of this.p){const a=p.life/p.max;g.globalAlpha=a;g.strokeStyle=p.color;
-   if(p.confetti){g.fillStyle=p.color;g.fillRect(p.x-1.5,p.y-1.5,p.size*a*2,p.size*a*2)}
-   else{g.lineWidth=Math.max(.8,p.size*a);
-    g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*p.streak*1.6,p.y-p.vy*p.streak*1.6);g.stroke()}}
+   g.lineWidth=Math.max(.8,p.size*a);
+   g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*p.streak*1.6,p.y-p.vy*p.streak*1.6);g.stroke()}
   for(const r of this.rings){const u=r.life/r.l0;g.globalAlpha=u*.34;g.strokeStyle=r.color;g.lineWidth=1+1.6*u;g.beginPath();g.ellipse(r.x,r.y,r.r,r.r*.7,0,0,7);g.stroke();   // dünner Leitring, die Sterne darauf sind der eigentliche Effekt
    if(r.sp){const si=sparkIdx(r.color),n=r.sp.length,sr=(3.2+r.max/42)*GLT.size*(.55+.45*u);for(let i=0;i<n;i++){const an=r.a0+i/n*6.2832,s=.5+.5*Math.sin(this.ft*.5+r.sp[i]),tw=s*s*s;g.globalAlpha=Math.min(1,u*1.7)*(.3+.7*tw);sparkDraw(g,r.x+Math.cos(an)*r.r,r.y+Math.sin(an)*r.r*.7,sr*(.7+.5*tw),si,tw,r.max>150?1:0)}}}
   for(const r of this.sh){const u=r.life/r.l0;g.globalAlpha=u*.55;g.strokeStyle=r.color;g.lineWidth=1+3*u;g.beginPath();g.ellipse(r.x,r.y,r.r,r.r*.16,0,0,7);g.stroke();g.globalAlpha=u*.3;g.strokeStyle='#fff';g.lineWidth=1+1.2*u;g.beginPath();g.ellipse(r.x,r.y,r.r*.96,r.r*.15,0,0,7);g.stroke();

@@ -221,19 +221,81 @@ export const CUS_PROMPT_CELLS={
  "win": "Victory poses. Cell 2: roaring with the head thrown back, fist raised. Cell 3: flexing both arms, muscles tensed. Cell 4: fist pump. Cell 5: arms crossed, proud stance. Cell 6: confident pose with a slight smile, hold."
 };
 // Gemeinsamer Prompt-Text: Raster c x r, cells = Beschreibung der Zellen 2..n (Zelle 1 = neutrale Haltung zur Kalibrierung)
-export function cusPromptBase(c,r,cells,desc){const n=c*r,d=(desc||'').trim()||'the character shown in the attached reference image';
- return`Reference: the attached image shows the exact character – ${d}. Keep face, proportions, colors and outfit identical in every cell. Ignore the background of the reference.
+const cusPromptDesc=desc=>(desc||'').trim()||'the character shown in the attached reference image';
+// Bausteine des Sheet-Prompts (cusPromptBase setzt sie zusammen; der Master-Prompt nutzt dieselben Bausteine, damit es keine abweichenden Standards gibt)
+export const cusPromptIntro=desc=>`Reference: the attached image shows the exact character – ${cusPromptDesc(desc)}. Keep face, proportions, colors and outfit identical in every cell. Ignore the background of the reference.
 
-Create a SPRITE SHEET for a 2D fighting game (Marvel vs. Capcom 2 style, hand-painted, crisp clean dark outlines, high detail – same character and rendering style as the reference, but sharper and more detailed).
-
-LAYOUT: exactly ${c} columns x ${r} rows = ${n} equally sized cells, reading order left to right, top to bottom, with clear empty space between all cells. No numbers, no text, no labels, no grid lines, no borders.
-BACKGROUND: one perfectly flat, solid pure green (#00FF00) across the entire image. No gradient, no floor, no ground shadow, no vignette.
+Create a SPRITE SHEET for a 2D fighting game (Marvel vs. Capcom 2 style, hand-painted, crisp clean dark outlines, high detail – same character and rendering style as the reference, but sharper and more detailed).`;
+export const cusPromptLayout=(c,r)=>`LAYOUT: exactly ${c} columns x ${r} rows = ${c*r} equally sized cells, reading order left to right, top to bottom, with clear empty space between all cells. No numbers, no text, no labels, no grid lines, no borders.`;
+export const CUS_PROMPT_RULES=`BACKGROUND: one perfectly flat, solid pure green (#00FF00) across the entire image. No gradient, no floor, no ground shadow, no vignette.
 CHARACTER: side view, facing RIGHT (3/4 view like in fighting games). In EVERY cell the character has the same scale (the neutral stance is about 65% of the cell height) and the lowest foot rests on the same invisible ground line near the bottom of the cell. The whole character including tail, hair, cape and glow effects stays completely inside its own cell and never touches the cell edge or a neighbouring cell.
-CELL 1 = the neutral fight stance exactly like in the reference (it is only used to calibrate the size).
-CELLS 2-${n}: ${cells}
-
-Output in the highest resolution available.`}
+CELL 1 = the neutral fight stance exactly like in the reference (it is only used to calibrate the size).`;
+export const CUS_PROMPT_TAIL=`Output in the highest resolution available.`;
+export function cusPromptBase(c,r,cells,desc){return`${cusPromptIntro(desc)}\n\n${cusPromptLayout(c,r)}\n${CUS_PROMPT_RULES}\nCELLS 2-${c*r}: ${cells}\n\n${CUS_PROMPT_TAIL}`}
 export function cusPrompt(key,desc){const sh=CUS_SHEETS.find(x=>x.key===key);return sh?cusPromptBase(sh.c,sh.r,CUS_PROMPT_CELLS[key],desc):''}
+
+// ---------- Master-Prompt: ein Text für einen externen KI-Agenten, der ALLE Sheets einer Figur erzeugt, benennt und prüft ----------
+// Dateiname -> Sheet-Key (so ordnet der Editor abgelegte Dateien zu): Name ohne Endung, klein, Nicht-a-z0-9 -> „_“; gleich dem Key oder Key zwischen „_“ enthalten, längster Key gewinnt. null = nicht erkannt.
+export function cusSheetKeyFromName(name){const stem=String(name).replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');let best=null;
+ for(const sh of CUS_SHEETS){const k=sh.key;if(stem===k||new RegExp('(^|_)'+k+'(_|$)').test(stem))if(!best||k.length>best.length)best=k}return best}
+export const cusSheetFile=key=>key+'.png';
+export const cusSlug=t=>String(t||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'custom-fighter';
+export function cusMasterPrompt(o){o=o||{};const name=String(o.name||'').trim()||'Custom Fighter',slug=cusSlug(name),dir=slug+'_sheets',hasDesc=!!String(o.desc||'').trim(),N=CUS_SHEETS.length,core=CUS_SHEETS.filter(s=>s.core).length;
+ const anims=key=>Object.entries(CUS_ANIMS).filter(([,v])=>v.parts.some(p=>p[0]===key)).map(([a])=>a);
+ const blocks=CUS_SHEETS.map((s,i)=>`### Sheet ${i+1} of ${N}: ${cusSheetFile(s.key)} – ${s.label}${s.core?' (recommended minimum)':''}
+Used for game animations: ${anims(s.key).join(', ')||'-'}
+${cusPromptLayout(s.c,s.r)}
+CELLS 2-${s.c*s.r}: ${CUS_PROMPT_CELLS[s.key]}`).join('\n\n');
+ const files=CUS_SHEETS.map(s=>`- ${cusSheetFile(s.key)}  (${s.c} columns x ${s.r} rows)`).join('\n');
+ return`# MASTER TASK: create the complete sprite-sheet set for the fighter "${name}" (2D fighting game "H!TisOP", custom-character editor)
+
+You are an autonomous AI agent. Create ALL graphics this new character needs, save them under exactly the file names the character editor expects, check them and fix what is wrong – without asking the user between steps. The user will only drag the finished files into the editor ("Sheets" tab). No manual renaming or post-processing may be necessary.
+
+## 0. Before you start
+- If you have access to the project repository, first read src/core/custom.js (CUS_SHEETS, CUS_ANIMS, CUS_PROMPT_CELLS, cusPromptBase, cusSheetKeyFromName) and src/render/customstudio.js (addFiles) and compare them with this specification. If the code differs from this text, THE CODE WINS: use its sheet list, grids, file names and cell descriptions, and tell the user about the difference.
+- Without repository access this text is the complete specification (it was generated from the editor's code). Do not invent other technical standards.
+- You need a tool that creates real raster images (image-generation tool or API), and the user must have attached a reference image of the character. If you cannot generate images, or no reference image is attached, STOP and tell the user exactly that. Never replace the sheets with code-drawn placeholders, stock images or other characters.
+
+## 1. The character
+Name: ${name}
+Description: ${hasDesc?String(o.desc).trim():'(none given – the attached reference image is the only source; describe the character to yourself first and keep that description identical in every prompt)'}
+Face, proportions, colors, outfit and rendering style must be identical in all ${N} sheets.
+
+## 2. Output folder and file names (mandatory)
+Create ONE flat folder "${dir}/" and save exactly these ${N} PNG files in it, with exactly these names (lower case, no prefix, no suffix, no spaces):
+${files}
+
+Rules for these files:
+- The editor assigns a file by its name: name without extension, lower case, every run of characters other than a-z and 0-9 replaced by "_", leading/trailing "_" removed; it is the sheet whose key equals that name or is contained in it between "_" (the longest key wins). Because of this the names above must not be changed, and the folder must contain no other images, previews, backups or sub-folders.
+- All ${N} sheets are required, not only the ${core} recommended ones; together they cover every game animation. Highest resolution available.
+
+## 3. Rules that apply to EVERY sheet
+${cusPromptIntro(o.desc)}
+
+${CUS_PROMPT_RULES}
+
+${CUS_PROMPT_TAIL}
+
+## 4. The ${N} sheets
+Image prompt for a sheet = the first two paragraphs of section 3 (reference + style) + that sheet's LAYOUT line + the BACKGROUND/CHARACTER/CELL 1 rules of section 3 + that sheet's CELLS line + the last line of section 3. Use the wording verbatim.
+
+${blocks}
+
+## 5. Workflow
+1. Generate the sheets one after another. Attach the reference image to every generation; from the second sheet on also attach the best finished sheet (for example idle_1.png) as an additional consistency reference.
+2. Save each result immediately as ${dir}/<file name> (PNG). Do not merge, split, rename or crop sheets; do not add text, numbers or grid lines.
+3. Do not stop early and do not ask the user to run single prompts. Continue until all ${N} sheets exist.
+
+## 6. Quality control after the last sheet (do all steps, fix, then repeat the checks)
+1. Completeness: the folder contains exactly the ${N} files listed in section 2 – nothing missing, nothing extra.
+2. Names: apply the matching rule of section 2 to every file name; each file must map to exactly its own sheet key (for example "crouch_atk.png" must resolve to crouch_atk, not to crouch).
+3. Folder structure: flat, folder name "${dir}", only PNG sheets inside.
+4. Each image: opens as a valid PNG; flat pure green (#00FF00) background without gradient, floor, shadow, text or lines; exactly the columns x rows of figures listed for that sheet, clearly separated by empty green gaps (verify by counting clusters or projections with a small script and also look at the image); cell 1 is the neutral fighting stance; the character has the same scale in all cells, faces right, and never touches a cell edge; the character matches the reference and the other sheets.
+5. Regenerate every missing or failed sheet (up to 3 attempts each, then continue and report it) and repeat steps 1-4.
+6. Assignment in the editor: if you can run the project (npm run dev), drag all files into the "Sheets" area of the editor and confirm that every one of the ${N} slots is filled and the report shows no problems. If you cannot, state clearly that this step is for the user: open the editor, drag the folder's files into "Sheets", and check the slots and the report.
+
+## 7. Final report
+Give a table: file name | grid | result of the checks | attempts | open problems. Mention every deviation between this text and the code, and every sheet that is still not perfect.`}
 
 // ---------- Sheets je Move (Move-Editor): empfohlenes Raster + fertiger Prompt für jeden der 24 Moves ----------
 // c x r = empfohlenes Raster (Zelle 1 = neutrale Haltung = Kalibrierung, danach die Frames des Moves); cells = Beschreibung der Zellen 2..n für die Bild-KI; air = Luft-Pose (Körpermitte verankert).

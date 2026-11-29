@@ -21,13 +21,6 @@ function drawLedges(g,game,t,L){const T=game.story&&game.story.terrain;if(!T)ret
   g.fillStyle=L.line;g.globalAlpha=.95;g.fillRect(l.x0-3,y,w+6,4);g.globalAlpha=.3;g.fillRect(l.x0-3,y+4,w+6,8);   // leuchtende Oberkante
   g.globalAlpha=.8;g.fillStyle=L.acc;g.fillRect(l.x0-3,y,3,bot-y);g.fillRect(l.x1,y,3,bot-y);g.globalAlpha=1}   // Seitenkanten
  g.restore()}
-// Ausschmückung (Kisten, Fässer, Neonschilder; Kapitel-Config: props) – Dinge im Bereich einer Kante entfallen
-function drawProps(g,game,t,L){const c=game.story&&game.story.cfg,T=game.story&&game.story.terrain;if(!c)return;const pp=c.parkour&&c.parkour.platforms,pz=pp?[Math.min(...pp.map(q=>q.x0))-80,Math.max(...pp.map(q=>q.x1))+80]:null;g.save();
- for(const o of c.props||[]){const x=o.x;if(T&&T.ledges.some(l=>x>l.x0-50&&x<l.x1+50))continue;if(pz&&x>pz[0]&&x<pz[1])continue;
-  if(o.k==='crate'){g.fillStyle='#1b1428';g.fillRect(x-34,GROUND-52,68,52);g.fillRect(x-22,GROUND-92,46,40);g.strokeStyle=L.line;g.globalAlpha=.7;g.lineWidth=2;g.strokeRect(x-34,GROUND-52,68,52);g.strokeRect(x-22,GROUND-92,46,40);g.beginPath();g.moveTo(x-34,GROUND-52);g.lineTo(x+34,GROUND);g.moveTo(x+34,GROUND-52);g.lineTo(x-34,GROUND);g.stroke();g.globalAlpha=1}
-  else if(o.k==='barrel'){g.fillStyle='#211832';g.beginPath();g.ellipse(x,GROUND-5,24,6,0,0,7);g.fill();g.fillRect(x-24,GROUND-62,48,58);g.fillStyle=L.line;g.globalAlpha=.55;g.fillRect(x-24,GROUND-48,48,4);g.fillRect(x-24,GROUND-20,48,4);g.globalAlpha=1;g.strokeStyle='#3a2f58';g.lineWidth=2;g.strokeRect(x-24,GROUND-62,48,58)}
-  else if(o.k==='sign'){g.fillStyle='#1a1426';g.fillRect(x-2,GROUND-150,4,150);const fl=.75+.25*Math.sin(t*3+x),w=90;g.fillStyle='rgba(10,6,20,.9)';g.fillRect(x-w/2,GROUND-190,w,40);g.strokeStyle=L.acc;g.globalAlpha=fl;g.lineWidth=2;g.strokeRect(x-w/2,GROUND-190,w,40);g.fillStyle=L.acc;g.fillRect(x-30,GROUND-176,60,5);g.fillRect(x-20,GROUND-164,40,5);g.globalAlpha=1}}
- g.restore()}
 // ---------- Schwarzmarkthändler KORVUS (NPC): Marktstand + Rabe in der Welt, Dialog-Panel im HUD ----------
 // Welt (unter der Kamera, vor den Kämpfern gezeichnet): Kisten, violette Laterne, Tuch mit Raben-Auge; Rabe mit Sprech-Gesten (Frames aus assets/rabe: Dealer.frame()).
 export function drawDealer(g,game,t){const d=game.story&&game.story.dealer;if(!d||d.alpha<=.01)return;const x=d.x,a=d.alpha,y0=d.y,sc=y0<GROUND?.6:1;   // oben auf dem Parkour: kleinerer Stand (die Plattform ist nur 3 m breit)

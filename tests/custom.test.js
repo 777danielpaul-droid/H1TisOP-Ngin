@@ -1,6 +1,6 @@
 // Eigene Figur (Sprite-Upload): Hintergrund, Raster, Maßstab/Anker, Animationen, Figurenwerte. node tests/custom.test.js
 import assert from'node:assert/strict';
-import{CUS_SHEETS,CUS_ANIM_LABELS,CUS_STAND_H,cusKeyOut,cusSliceCells,cusPlanSheet,cusBuildAnims,cusCompleteAnims,cusClean,cusMakeChar,cusPrompt,CUS_PROMPT_CELLS,cusNeededCells}from'../src/core/custom.js';
+import{CUS_SHEETS,CUS_ANIM_LABELS,CUS_STAND_H,cusKeyOut,cusSliceCells,cusPlanSheet,cusBuildAnims,cusCompleteAnims,cusClean,cusMakeChar,cusPrompt,CUS_PROMPT_CELLS,cusNeededCells,cusMasterPrompt,cusSheetKeyFromName,cusSheetFile,cusPromptLayout,CUS_ANIMS}from'../src/core/custom.js';
 import{Game}from'../src/core/game.js';import{Fighter}from'../src/core/fighter.js';import{InputBuffer}from'../src/core/input.js';import{AIController}from'../src/core/ai.js';
 import{CHARACTERS}from'../src/core/characters.js';
 
@@ -72,4 +72,18 @@ for(const s of CUS_SHEETS){assert.ok(CUS_PROMPT_CELLS[s.key],'Prompt-Text '+s.ke
  const p1=new Fighter({char:CHARACTERS.custom,x:340,facing:1,input:ai1}),p2=new Fighter({char:CHARACTERS.wolf,x:620,facing:-1,input:ai});
  const g=new Game(p1,p2);const states=new Set();for(let k=0;k<4000;k++){g.step();states.add(p1.anim);if(g.phase==='over'||p1.hp<=0||p2.hp<=0){p1.hp=p1.maxHp;p2.hp=p2.maxHp}}
  assert.ok(states.size>=5,'verschiedene Zustände: '+[...states].join(','));delete CHARACTERS.custom}
+
+// 10) Master-Prompt: bündelt die Einzel-Prompts, Dateinamen stimmen mit der Zuordnung des Editors überein
+{const mp=cusMasterPrompt({name:'Red Panda',desc:'a red panda monk'}),names=CUS_SHEETS.map(s=>cusSheetFile(s.key));
+ assert.equal(new Set(names).size,CUS_SHEETS.length,'Dateinamen eindeutig');
+ for(const s of CUS_SHEETS){const f=cusSheetFile(s.key);
+  assert.equal(cusSheetKeyFromName(f),s.key,'Zuordnung '+f);                                  // Editor erkennt genau dieses Sheet
+  assert.ok(mp.includes(f),'Master nennt '+f);assert.ok(mp.includes(cusPromptLayout(s.c,s.r)),'Layout '+s.key);assert.ok(mp.includes('CELLS 2-'+s.c*s.r+': '+CUS_PROMPT_CELLS[s.key]),'Zellen '+s.key)}
+ assert.ok(mp.includes('red-panda_sheets/')&&mp.includes('"Red Panda"')&&mp.includes('a red panda monk')&&mp.includes('#00FF00'),'Name, Ordner, Beschreibung, Hintergrund');
+ assert.ok(mp.includes('Quality control')&&mp.includes('Completeness')&&mp.includes('Names')&&mp.includes('Folder structure')&&mp.includes('Assignment in the editor'),'Qualitätskontrolle');
+ for(const a of Object.values(CUS_ANIMS))for(const[sh]of a.parts)assert.ok(CUS_SHEETS.some(s=>s.key===sh),'jede Animation hat ein Sheet im Master: '+sh);
+ assert.ok(!/undefined|\[object/.test(mp)&&!/undefined/.test(cusMasterPrompt({})),'keine leeren Platzhalter, auch ohne Name/Beschreibung');
+ assert.equal(cusSheetKeyFromName('crouch_atk.png'),'crouch_atk');assert.equal(cusSheetKeyFromName('Foo_Idle_2.PNG'),'idle_2');assert.equal(cusSheetKeyFromName('zzz.png'),null);
+ // Einzel-Prompts bleiben unverändert aufgebaut
+ assert.ok(cusPrompt('punch','x').includes(cusPromptLayout(3,2)))}
 console.log('Eigene-Figur-Tests bestanden');

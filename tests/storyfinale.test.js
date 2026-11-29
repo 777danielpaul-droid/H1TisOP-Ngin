@@ -35,17 +35,6 @@ function W_HALF(zoom){return 960/2/zoom}
  assert.ok(broke,'Wand durch Kampf gebrochen');assert.equal(A.r,s.finale.x+BARRIER.width);ok('Echter Kampf: Gegner an der Wand verprügelt -> Wand bricht, Grenze rückt ins Gebäude')}
 // ---- Neustart des Kapitels: Wand wieder heil ----
 {const{game,s,A}=mk(1);s.engage(s.encs.at(-1));const m=mob(game,s,A.r);A.hitWall(game,m,9999);assert.ok(s.finale.broken);s.begin&&s.begin();assert.equal(s.finale.broken,false);assert.equal(A.sw,false);ok('Neustart: Gebäude wieder heil')}
-// ---- Zeichnen: Gebäude im Story-Level (heil / offen), ohne Fehler ----
-{const calls=[];const mkG=()=>new Proxy({},{get:(t,k)=>k in t?t[k]:(...a)=>{calls.push([k,a]);return/^create/.test(k)?{addColorStop(){}}:undefined},set(t,k,v){t[k]=v;return true}});
- globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>mkG()})};const{Renderer}=await import('../src/render/renderer.js');
- for(const c of CHAPTERS){const{game,s,A}=mk(c.id);const R=Renderer.prototype,self={houseLayers:Renderer.prototype.houseLayers,houseSide:Renderer.prototype.houseSide,stage:{theme:{name:'t'+c.id,sky:['#001','#012'],style:'city'}},_hl:null};
-  // houseLayers baut Bilder aus der Theme-Beschreibung: hier nur prüfen, dass storyHouse die Ebenen mit Verschiebung dx zeichnet
-  const drawn=[],fakeSide=(g,gm,side)=>{drawn.push({side,wall:gm.arena.R,oT:gm.arena.openT.R,tx:calls.filter(x=>x[0]==='translate').at(-1)[1][0]})};
-  const g=mkG();R.storyHouse.call({houseSide:fakeSide},g,game);assert.equal(drawn.length,1);assert.equal(drawn[0].tx,s.finale.x-WALL_R,'um dx verschoben');assert.equal(drawn[0].wall.step,0);assert.equal(drawn[0].wall.final,false);assert.equal(drawn[0].oT,-1);
-  s.engage(s.encs.at(-1));A.hitWall(game,mob(game,s,A.r),9999);drawn.length=0;R.storyHouse.call({houseSide:fakeSide},g,game);assert.equal(drawn[0].wall.final,true);assert.ok(drawn[0].oT>=0,'offen');
-  s.setBounds(LV.x0,LV.x1);drawn.length=0;R.storyHouse.call({houseSide:fakeSide},g,game);assert.equal(drawn[0].wall.final,true,'bleibt offen, auch wenn die Arena danach wieder offen ist');
-  const g2=mkG();const noF=Object.assign({},game,{story:{finale:null}});R.storyHouse.call({houseSide:fakeSide},g2,noF);}
- ok('Zeichnen: Gebäude um dx verschoben, Wandzustand heil / durchbrochen / bleibt offen')}
 // ---- Kamera: in der Endgegner-Arena sieht man das Gebäude hinter der Außenwand (nicht nur bis zur Wand) ----
 {const{W:VW}=await import('../src/core/config.js');
  for(const ch of[1,2,3,4,5]){const{game,s,p1}=mk(ch),hw=VW/2/.88;s.engage(s.encs.at(-1));p1.x=s.finale.x-100;p1.facing=1;p1.y=GROUND;

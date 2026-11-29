@@ -92,7 +92,7 @@ export class Stage{
    ring(300,36,'#ff9a3f',3,16);ring(230,27,'#ffb347',1.5,8);for(let k=0;k<12;k++){const a=k/12*6.283;g.fillStyle='#ffb347aa';g.fillRect(cx+Math.cos(a)*265-3,fl+20+Math.sin(a)*31-2,6,4)}}
   else{g.strokeStyle=T.grid;g.globalAlpha=.35;g.lineWidth=1;for(let i=-34;i<=34;i++){g.beginPath();g.moveTo(cx+i*30,y0);g.lineTo(cx+i*110,H);g.stroke()}hor(7,T.grid,.35,1)}}
  // ---- Tempel: Berge im Nebel, Pagoden, Torii-Tore, Laternenketten, Steinlaternen ----
- buildTemple(g,R,D){const{W,H,floor:fl,world:w}=this,X0=w.x0,X1=w.x1;
+ buildTemple(g,R,D){const{H,world:w}=this,X0=w.x0,X1=w.x1;
   const ridge=(base,amp,col,sd)=>{g.fillStyle=col;g.beginPath();g.moveTo(X0,H);for(let x=X0;x<=X1;x+=16)g.lineTo(x,base-amp*(.55+.3*Math.sin(x*.0041+sd)+.25*Math.sin(x*.0113+sd*2.3)+.12*Math.sin(x*.031+sd*3)));g.lineTo(X1,H);g.fill()};
   const mist=(y,h,col)=>{const mg=g.createLinearGradient(0,y,0,y+h);mg.addColorStop(0,'#0000');mg.addColorStop(.5,col);mg.addColorStop(1,'#0000');g.fillStyle=mg;g.fillRect(X0,y,X1-X0,h)};
   const pagoda=(x,by,sc,n,col,lit)=>{let y=by,wd=130*sc;for(let i=0;i<n;i++){const h=44*sc,rw=wd*(1-i*.13);g.fillStyle=col;g.fillRect(x-rw*.36,y-h,rw*.72,h+2);
@@ -113,7 +113,7 @@ export class Stage{
   for(let x=X0+80;x<X1;x+=230){const y=432;g.fillStyle='#1a1216';g.fillRect(x-14,y-8,28,8);g.fillRect(x-5,y-44,10,38);g.fillRect(x-14,y-70,28,26);g.beginPath();g.moveTo(x-22,y-70);g.lineTo(x+22,y-70);g.lineTo(x+10,y-84);g.lineTo(x-10,y-84);g.fill();g.fillStyle='#ffb347';g.globalAlpha=.9;g.fillRect(x-6,y-64,12,14);g.globalAlpha=1;D.lant.push([x,y-57,'#ffb347'])}
   function hashT(k){const q=Math.sin(k*12.9898)*43758.5453;return q-Math.floor(q)}}
  // ---- Docks: Fabrikskyline, Wasser, Frachter, Containerkräne, Containerstapel, Fässer ----
- buildDocks(g,R,D){const{W,H,floor:fl,world:w}=this,X0=w.x0,X1=w.x1,WY=396,PY=432;
+ buildDocks(g,R,D){const{world:w}=this,X0=w.x0,X1=w.x1,WY=396,PY=432;
   for(let x=X0;x<X1;){const bw=50+R()*110,bh=26+R()*84;g.fillStyle='#04130f';g.fillRect(x,WY-bh,bw,bh+4);
    if(R()<.5){const sx=x+bw*.3;g.fillRect(sx,WY-bh-44,12,46);g.fillStyle='#ff4a3a';g.globalAlpha=.9;g.fillRect(sx,WY-bh-46,12,3);g.globalAlpha=1;D.blink.push([sx+6,WY-bh-46,'#ff4a3a',R()*6]);g.fillStyle='#04130f'}
    for(let wy=WY-bh+8;wy<WY-6;wy+=10)for(let wx=x+5;wx<x+bw-6;wx+=9)if(R()<.2){g.fillStyle=R()<.3?'#e6ff5a':'#52ffa8';g.globalAlpha=.3+R()*.5;g.fillRect(wx,wy,3,4)}g.globalAlpha=1;x+=bw+2}
@@ -130,7 +130,7 @@ export class Stage{
   for(let x=X0+30;x<X1-60;){const cw=62+R()*30,mid=x>-40&&x<1000,lv=1+((R()*(mid?1.4:3.2))|0);for(let k=0;k<lv;k++){const y=PY-26*(k+1);g.fillStyle=pal2[(R()*pal2.length)|0];g.fillRect(x,y,cw,25);g.fillStyle='#00000050';for(let q=4;q<cw-3;q+=5)g.fillRect(x+q,y+2,2,21);g.fillStyle='#00000099';g.fillRect(x,y,cw,2);g.fillStyle='#ffffff10';g.fillRect(x,y+23,cw,2)}x+=cw+4+R()*70}
   for(let x=X0+120;x<X1;x+=300+R()*160){g.fillStyle='#1f6a44';g.fillRect(x-12,PY-34,24,34);g.fillStyle='#00000055';g.fillRect(x-12,PY-24,24,3);g.fillRect(x-12,PY-12,24,3);g.fillStyle='#e6ff5a';g.beginPath();g.moveTo(x,PY-30);g.lineTo(x+6,PY-20);g.lineTo(x-6,PY-20);g.fill();g.save();g.globalCompositeOperation='lighter';const gl=g.createRadialGradient(x,PY-20,2,x,PY-20,46);gl.addColorStop(0,'#52ffa855');gl.addColorStop(1,'#0000');g.fillStyle=gl;g.fillRect(x-46,PY-66,92,92);g.restore()}
   g.strokeStyle='#6affd0';g.globalAlpha=.16;g.lineWidth=1;for(let i=0;i<260;i++){const x=X0+R()*(X1-X0),y=WY+4+R()*(PY-WY-8),l=10+R()*40;g.beginPath();g.moveTo(x,y);g.lineTo(x+l,y);g.stroke()}g.globalAlpha=1}
- skyFx(g,t){const{world:w,theme:T}=this,X0=w.x0,X1=w.x1,Y0=w.y0,[MX,MY]=this.moonPos,MR=T.moonR||70,lab=T.style==='labyrinth';
+ skyFx(g,t){const{world:w,theme:T}=this,X0=w.x0,X1=w.x1,[MX,MY]=this.moonPos,MR=T.moonR||70,lab=T.style==='labyrinth';
   const hh=k=>{const q=Math.sin(k*12.9898+4.1)*43758.5453;return q-Math.floor(q)};
   if(!this.stars){const PAL=lab?['#ffe3b0','#ffcf8a','#fff3d6']:['#ffffff','#cfe8ff','#ffeec2','#e6d4ff'],N=Math.round((X1-X0)/960*170),a=[];
    for(let i=0;i<N;i++){const x=X0+hh(i*1.7)*(X1-X0),y=-70+hh(i*2.9)*400;if(Math.hypot(x-MX,y-MY)<MR+12)continue;a.push({x,y,k:hh(i*5.3),ph:hh(i*8.1)*40,sp:1+hh(i*3.7)*2.6,c:PAL[Math.floor(hh(i*6.1)*PAL.length)],f:1-Math.max(0,(y-170)/160)*.8})}this.stars=a}
@@ -147,10 +147,6 @@ export class Stage{
    g.globalAlpha=1;g.strokeStyle=gr;g.lineWidth=2.2;g.lineCap='round';g.beginPath();g.moveTo(hx,hy);g.lineTo(hx-dx*tl,hy-dy*tl);g.stroke();
    g.fillStyle='#fff';g.globalAlpha=fd;g.beginPath();g.arc(hx,hy,2,0,7);g.fill();g.globalAlpha=fd*.3;g.beginPath();g.arc(hx,hy,6,0,7);g.fill()}
   g.restore()}
- // Story-Parkour: der Himmel reicht über die Welt (y0) hinaus nach oben – oberste Himmelsfarbe + funkelnde Sterne (Kamera folgt der Figur bis ~30 m hoch)
- skyAbove(g,t,topY){const w=this.world,T=this.theme;if(topY>=w.y0||!T.sky)return;const W0=w.x1-w.x0;g.fillStyle=T.sky[0];g.fillRect(w.x0,topY,W0,w.y0-topY+2);
-  const cell=90,r=(i,j)=>{const x=Math.sin(i*127.1+j*311.7)*43758.5453;return x-Math.floor(x)};g.fillStyle='#fff';
-  for(let j=Math.floor(topY/cell);j<Math.ceil(w.y0/cell);j++)for(let i=Math.floor(w.x0/cell);i<Math.ceil((w.x0+W0)/cell);i++){const a=r(i,j);if(a>.36)continue;const px=i*cell+r(j,i)*cell,py=j*cell+r(i+9,j)*cell,sz=a>.2?2.2:1.5;g.globalAlpha=(.3+.7*Math.abs(Math.sin(t*(.6+a*2)+a*30)))*.85;g.fillRect(px,py,sz,sz)}g.globalAlpha=1}
  draw(g,t,noSky,noCrowd,noFloor){const key=cacheField(noSky,noCrowd,noFloor);if(!this[key])this.build(noSky,noCrowd,noFloor);const w=this.world,T=this.theme,ST=T.style,D=this.dyn,hh=k=>{const q=Math.sin(k*12.9898)*43758.5453;return q-Math.floor(q)},W0=w.x1-w.x0;if(!noSky&&this.sky){g.drawImage(this.sky,w.x0,w.y0,W0,this.sky.height);const ox=((this.camX==null?this.W/2:this.camX)-this.W/2)*.88;g.save();g.translate(ox,0);   // Parallaxe: Mond & Sterne laufen (fast) mit der Kamera, auch im langen Story-Level
   g.drawImage(this.moonImg,this.moonPos[0]-this.moonHR,this.moonPos[1]-this.moonHR,this.moonHR*2,this.moonHR*2);this.skyFx(g,t);g.restore()}
   g.drawImage(this[key],w.x0,w.y0,W0,w.y1-w.y0);

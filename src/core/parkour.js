@@ -1,4 +1,3 @@
-import{GROUND}from'./config.js';
 // Parkour-Generator: aus einer Kürzel-Folge (segs) wird die Plattform-Strecke eines Kapitels. Rein rechnerisch, ohne Zufall -> jedes Kapitel sieht immer gleich aus und ist testbar
 // (tests/parkour.test.js prüft jede Stufe mit der echten Physik: Einfachsprung bzw. Doppelsprung).
 // Maßstab: Figuren sind ~180 px groß (≈ 1,8 m, also ~100 px pro Meter). Ein Einfachsprung trägt ≈ 300 px hoch und ≈ 270 px weit, mit Doppelsprung ≈ 480 px weit.
@@ -35,4 +34,3 @@ export function buildParkour(spec){
   P.push({x0:pl.x0,x1:pl.x1,h,kind:d.kind||'solid',amp,per:d.per||240,ph:d.kind==='move'?(mv++)*1.9:0,need:d.need||'single',seg:c})}
  const top=P[P.length-1],rest=top.seg==='B';
  return{platforms:P,relic:{x:rest?top.x0+55:Math.round((top.x0+top.x1)/2),h:top.h,name:spec.name||'SCHATZ'},dealer:rest?{x:top.x1-90,h:top.h}:null,height:top.h,issues}}   // issues > 0: eine Plattform musste notgedrungen an eine unpassende Stelle (die Tests schlagen dann an)
-export const pkTopY=p=>GROUND-p.h;

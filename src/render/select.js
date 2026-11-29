@@ -217,7 +217,7 @@ export class SelectScreen{
   g.save();hud.kChamfer(g,x,y,w,h,corner,flip);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
   g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4),flip);g.strokeStyle=`${col}55`;g.stroke();
   g.fillStyle='rgba(255,255,255,.32)';if(accent)g.fillRect(x+corner+8,y+2,Math.max(24,w*.18),1.5);g.restore()}
- consoleFrame(g,r,flip,fill){const hud=this.hud,{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
+ consoleFrame(g,r,flip,fill){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
   this.glassPanel(g,r,'#7fe8ff',1,18,flip,false);g.save();
   g.fillStyle='rgba(83,222,239,.65)';g.fillRect(ax(18,82),y+2,82,2);g.fillStyle='rgba(132,112,255,.55)';g.fillRect(ax(w-100,82),y+2,82,2);   // oben: cyan außen/violett innen (Bay) bzw. gespiegelt (Konsole)
   g.fillStyle='rgba(107,226,240,.45)';g.fillRect(ax(18,58),y+h-16,58,2);g.fillStyle='rgba(107,226,240,.14)';g.fillRect(ax(82,w-100),y+h-16,w-100,1);   // unten: Akzent + Haarlinie

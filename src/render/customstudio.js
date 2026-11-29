@@ -1,6 +1,6 @@
 import{CHARACTERS}from'../core/characters.js';
 import{CUS_SHEETS,CUS_ANIMS,CUS_ANIM_LABELS,CUS_ATLAS_W,CUS_STAND_H,CUS_AIR_CENTER,CUS_TEMPLATES,CUS_LIMITS,CUS_DEFAULT,CUS_MOVE_GROUPS,CUS_MOVE_KEYS,CUS_MAX_MOVE_FRAMES,CUS_ADJ_LIMITS,CUS_ADJ_DEFAULT,CUS_MOVE_SPECS,cusMovePrompt,cusDetectGrid,cusMoveKeyFromName,cusKeyOut,cusPlanSheet,cusBuildAnims,cusCompleteAnims,cusClean,cusMakeChar,cusPrompt,
- cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace}from'../core/custom.js';
+ cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace,cusMasterPrompt,cusSheetKeyFromName}from'../core/custom.js';
 import{registerSpriteChar,SPRITE_CHARS,sheet}from'./sprites.js';
 import{ovrAll,ovrSet,ovrReset,ovrHas,ovrSpriteAnims}from'../core/overrides.js';
 // Eigene Figur: Editor-Fenster (Upload der Sprite-Sheets, Vorschau, Werte, Speichern). Die Bildverarbeitung läuft komplett im Browser, gespeichert wird in IndexedDB.
@@ -110,8 +110,7 @@ const STUDIO=(()=>{
   const cv=mk(CUS_ATLAS_W,Math.max(1,y+rh+2)),g=cv.getContext('2d'),frames={};
   for(const[f,px,py]of pos){g.drawImage(f.canvas,px,py);frames[f.name]={x:px,y:py,w:f.canvas.width,h:f.canvas.height,ox:f.ox,oy:f.oy}}
   return{canvas:cv,frames}}
- const keyFromName=name=>{const stem=name.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');let best=null;
-  for(const sh of CUS_SHEETS){const k=sh.key;if(stem===k||new RegExp('(^|_)'+k+'(_|$)').test(stem))if(!best||k.length>best.length)best=k}return best};
+ const keyFromName=cusSheetKeyFromName;   // Dateiname -> Sheet (Logik in core/custom.js)
  // ---- Aufbau der Figur ----
  async function rebuild(){const my=++S.gen;setStatus('Verarbeite Bilder …');await decodeImgs();if(my!==S.gen)return;
   for(const sh of CUS_SHEETS){const f=S.files[sh.key];if(!f){delete S.cache[sh.key];continue}
@@ -337,6 +336,7 @@ const STUDIO=(()=>{
   <p class="st-lead">Lade deine Sprite-Sheets hoch und kämpfe mit deinem eigenen Charakter. Nötig ist nur <b>Idle – Teil 1</b>; alles andere kannst du nach und nach nachliefern, bis dahin übernehmen Behelfe. Im Reiter <b>Einzelne Moves</b> bekommt jede Attacke und Bewegung eigene Bilder – einzelne Frames lassen sich dort austauschen, löschen und umsortieren.</p>
   <div class="st-cols"><div class="st-l"><div class="st-tabs tabs"><button id="st-tab-sheets" class="on">Sheets</button><button id="st-tab-moves">Einzelne Moves</button></div><div id="st-pane-sheets">
    <div class="st-drop" id="st-drop"><b>Sheets hier hineinziehen</b><br>oder <button id="st-pick">Dateien wählen</button><div class="st-sm">Dateinamen wie <code>idle_1.png</code>, <code>punch.png</code> … werden automatisch zugeordnet.</div></div>
+   <div class="st-master" style="display:flex;gap:8px;align-items:center;margin:8px 0"><button id="st-master" title="Ein Text für einen KI-Agenten (Claude, Codex …): erzeugt alle ${CUS_SHEETS.length} Sheets mit den richtigen Dateinamen, legt sie in einem Ordner ab und prüft sie selbst">Master-Prompt kopieren</button><span class="st-sm">Ein Prompt für einen KI-Agenten: alle ${CUS_SHEETS.length} Sheets, fertig benannt.</span></div>
    <input type="file" id="st-files" multiple accept="image/*" hidden><div id="st-slots" class="st-slots"></div></div><div id="st-pane-moves" class="hidden"></div></div>
   <div class="st-r"><canvas id="st-prev" width="360" height="300"></canvas><select id="st-anim"></select>
    <div class="st-form">
@@ -350,6 +350,7 @@ const STUDIO=(()=>{
    <div id="st-report" class="st-report"></div></div></div>
   <details class="st-help"><summary>So entstehen gute Sheets (mit Gemini)</summary>
    <p>Pro Sheet gibt es bei jeder Zeile den Knopf <b>Prompt</b>: Er kopiert einen fertigen Text für Gemini. Hänge dazu ein Bild deiner Figur an und lass es das Sheet erzeugen. Wichtig: <b>grüner Hintergrund (#00FF00)</b>, feste Zellenzahl (3×2 bzw. 4×2), <b>Zelle 1 = neutrale Kampfhaltung</b> (daraus wird die Größe berechnet), Figur blickt nach rechts, in jeder Zelle gleich groß und mit Abstand zum Rand. Höchste Auflösung wählen.</p>
+   <p>Statt jedes Sheet einzeln zu erzeugen, kannst du über <b>Master-Prompt kopieren</b> (unter der Ablagefläche) einen einzigen Text an einen KI-Agenten geben (Referenzbild anhängen): Er erzeugt alle Sheets, benennt sie passend (<code>idle_1.png</code> …), legt sie in einen Ordner und prüft sie. Die Figurenbeschreibung unten und der Name oben werden eingesetzt.</p>
    <label class="st-desc">Beschreibung deiner Figur (Englisch, wird in den Prompt eingesetzt)<textarea id="st-desc" rows="2" placeholder="a muscular red panda martial artist with a white-striped tail, black gi and orange belt"></textarea></label></details>
   <div class="foot st-foot"><span id="st-status" class="st-status"></span><span class="st-btns"><button id="st-del" class="warn">Figur löschen</button><button id="st-close">Schließen</button><button id="st-save">Speichern</button><button id="st-fight" class="primary">Speichern &amp; kämpfen!</button></span></div></div>`;
   document.body.appendChild(m);
@@ -362,6 +363,9 @@ const STUDIO=(()=>{
   u.drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
   m.addEventListener('dragover',e=>e.preventDefault());m.addEventListener('drop',e=>{e.preventDefault();if(!u.drop.contains(e.target))addFiles([...e.dataTransfer.files])});
   for(const k of['hp','tempo','dmg','abwehr'])u[k].oninput=()=>{m.querySelector('#v-'+k).textContent=u[k].value+(k==='hp'?'':' %')};
+  q('st-master').onclick=async e=>{const t=cusMasterPrompt({name:u.name.value,desc:u.desc.value});let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(x){const a=el('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(y){}a.remove()}
+   const b=e.target;b.textContent=ok?'Kopiert ✓':'Fehler';setTimeout(()=>b.textContent='Master-Prompt kopieren',1600);
+   setStatus(ok?`Master-Prompt kopiert – an einen KI-Agenten übergeben (Referenzbild der Figur anhängen). Danach alle erzeugten Dateien aus dem Ordner hier hineinziehen.`:'Kopieren nicht möglich – Zwischenablage blockiert.')};
   const groups=[['Zum Start empfohlen',CUS_SHEETS.filter(s=>s.core)],['Weitere Bewegungen',CUS_SHEETS.filter(s=>!s.core)]];
   groups.forEach(([title,list],gi)=>{const box=gi?el('details','st-more'):el('div'),head=gi?el('summary',null,title):el('div','st-h',title);box.appendChild(head);
    for(const sh of list){const row=el('div','st-row'),inp=el('input');inp.type='file';inp.accept='image/*';inp.hidden=true;
@@ -420,4 +424,3 @@ const STUDIO=(()=>{
 export const studioOpen=cb=>STUDIO.open(cb);
 export const studioIsOpen=()=>STUDIO.isOpen();
 export const studioLoadSaved=()=>STUDIO.loadSaved();
-export const studioHas=()=>STUDIO.has();
