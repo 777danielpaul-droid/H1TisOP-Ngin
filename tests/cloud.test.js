@@ -100,4 +100,7 @@ console.log('  ✓ Google-Anmeldung: PKCE-Weiterleitung, Code-Tausch, Abbruch/Fe
  const off=[[1,50,0,9,2,200,90,2,0]],os=verifyRun(off,2).score;assert.ok(os>bs);net=false;r=await cloudSubmitScore({...e,score:os,log:off});assert.equal(r.state,'offline');net=true;assert.equal((await cloudFlushScore([{...e,score:os,log:off},{...e,score:bs,log:better}])).state,'ok','nach dem Offline-Fehler beim nächsten Start nachgereicht');
  await cloudSignOut();assert.equal((await cloudFlushScore(e)),null)}
 console.log('  ✓ Bestenliste: Server rechnet nach, erfundene Werte abgelehnt, Nachreichen, Spielername, Offline');
+// 14) Server-Ablehnung (Prüfung in der Datenbank, Code P0001) bekommt einen verständlichen Text statt „Fehler (P0001)“
+assert.match(cloudMessage('P0001'),/abgelehnt/);assert.ok(!cloudMessage('P0001').includes('P0001'));
+console.log('  ✓ Ablehnung durch die Datenbank wird verständlich angezeigt');
 console.log('Cloud-Tests bestanden');process.exit(0);

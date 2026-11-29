@@ -51,7 +51,7 @@ const STAGE_IMG={};
 export function stagePreview(i){if(STAGE_IMG[i])return STAGE_IMG[i];const key=STD_BG[i%STD_BG.length];if(!key)return null;const im=new Image(),src=typeof window!=='undefined'&&window.__BGS__&&window.__BGS__[key]?window.__BGS__[key]:'assets/bg/'+key+'.webp';im.src=src;return STAGE_IMG[i]=im}
 export const P1C='#6fe3ff',P2C='#b98bff';
 // DSEG14 kennt keine Umlaute -> auf Segment-Schreibweise umschreiben (Ä→AE, ß→ss, ·→/)
-const dig=s=>String(s==null?'':s).replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/·/g,'/').replace(/!/g,'I').toUpperCase();
+const dig=s=>String(s==null?'':s).replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/·/g,'/').replace(/[–—]/g,'-').replace(/!/g,'I').replace(/[◀▶▲▼]/g,'').toUpperCase();
 // 2-Spieler-Kämpferwahl: eigene Karten (4 Kämpfer + Platz für die eigene Figur), unabhängig von der Kämpferliste des Arcade-Menüs
 // 2-Spieler/Melee: je Spieler ein Rondell (P1 oben, P2 unten, auf Höhe seines Profil-Blocks)
 export const VCAR={cx:246,spacing:150,sc:.6,scSide:.38};   // cx = Mitte der Bay (wie CAR.cx)
@@ -128,7 +128,7 @@ export class SelectScreen{
  fake(id,t){const ch=CHARACTERS[id],f=this.fakes[id]||(this.fakes[id]={x:0,y:0,facing:1,char:ch,anim:'idle',animU:0,sf:0,mf:0,move:null,state:'idle',trail:[],vx:0,vy:0,menu:true});f.sf=t;f.char=ch;return f}
  // Text in Zeilen umbrechen (Breite in Logik-Pixeln)
  // Lesefläche: abgedunkelte, halbtransparente Platte (rgba(10, 10, 18, 0.72)) mit dezentem Neon-Rahmen. Liegt hinter Balken, Texten und Hinweisen, damit sie auch vor dem hellen Grid lesbar bleiben.
- plate(g,x,y,w,h,col='#6fdeeb',r=7,accent=true){this.glassPanel(g,{x,y,w,h},col,.92,r,false,true,accent)}
+ plate(g,x,y,w,h,col='#6fdeeb',r=7,accent=true){this.glassPanel(g,{x,y,w,h},col,.92,r,x+w/2>W/2,true,accent)}   // Karten in der rechten Bildhälfte: Form gespiegelt (Schräge), Inhalt unverändert
  // Platte hinter einer einzelnen Textzeile (Breite aus dem Text gemessen); x bezieht sich auf die Ausrichtung des Textes (left | right | center)
  tagPlate(g,txt,x,y,size,align='left',col,pad=8,sp=2){const w=this.hud.mw(g,txt,size)+txt.length*sp+pad*2,x0=align==='right'?x-w+pad:align==='center'?x-w/2:x-pad;this.plate(g,x0,y-size-3,w,size+9,col,5)}
  wrap(g,s,size,maxW){const out=[];let line='';for(const w of String(s).split(' ')){const tr=line?line+' '+w:w;if(line&&this.hud.mw(g,tr,size)>maxW){out.push(line);line=w}else line=tr}if(line)out.push(line);return out}
@@ -270,8 +270,10 @@ export class SelectScreen{
   block('+',ch.pros,'#9fe8ff');block('–',ch.cons,'#c9b8ff');
   // Arcade-Gegner
   if(arcade.mode==='story'){y=Math.max(y+8,440);const c=CHAPTERS[arcade.chapter-1];this.plate(g,bx-10,y-16,lw+bw+80,68,col);   // Story: Kapitelinfo statt Arcade-Gegnerliste
-   hud.lab(g,'STORY – KAPITEL '+c.id,bx,y,11,DIM,'left',2,null,'700');hud.txt(g,c.name,bx,y+24,16,'#ffffff','left',c.look.acc);
-   hud.txt(g,c.enc.length-1+' Wellen · Boss: '+CHARACTERS[c.enc[c.enc.length-1].boss===1?'mantisAlpha':c.enc[c.enc.length-1].boss].name,bx,y+44,12,'#c9d0ff','left')}
+   hud.fam(F_DIG,()=>{const mx=lw+bw+56,fit=(s,sz)=>{while(sz>7&&hud.mw(g,s,sz)>mx)sz-=.5;return sz},
+    s1=dig('STORY – KAPITEL '+c.id),s2=dig(c.name),s3=dig(c.enc.length-1+' Wellen · Boss: '+CHARACTERS[c.enc[c.enc.length-1].boss===1?'mantisAlpha':c.enc[c.enc.length-1].boss].name);
+    hud.lab(g,s1,bx,y,fit(s1,11),DIM,'left',2,null,'700');hud.txt(g,s2,bx,y+24,fit(s2,16),'#7dff9a','left','#7dff9a');
+    hud.txt(g,s3,bx,y+44,fit(s3,12),'#c9d0ff','left')})}
   else{const lad=Arcade.ladderFor(ch.id);y=Math.max(y+8,440);this.plate(g,bx-10,y-16,lw+bw+80,48,col);
    hud.lab(g,'ARCADE – DEINE GEGNER',bx,y,11,DIM,'left',2,null,'700');
    const cw=(PW-16-6*(lad.length-1))/lad.length;
@@ -286,12 +288,12 @@ export class SelectScreen{
  foot(g,arcade,t,W,label,hasCustom){const hud=this.hud,d=arcade.difficulty;
   this.plate(g,26,480,326,60,'#8f7bff',9);   // Start-Hinweis + Bedienhinweise links
   {const id=[...ROSTER,'custom'][arcade.cursor],ch=CHARACTERS[id];if(ch&&skinCount(ch.sprites)>1){const ft='C = FARBE: '+skinName(ch.sprites,arcade.skinOf(id));this.tagPlate(g,ft,W-24,516,10,'right','#b98bff');hud.lab(g,ft,W-24,516,10,'#d6c8ff','right',2,null,'700')}}
-  if(!this.ln&&Math.sin(t*.14)>-.4)hud.fam(F_DISP,()=>hud.fancy(g,label,38,503,15,['#ffffff','#9fe8ff'],'left','#8f7bff',t,false,false,400,1));
+  if(!this.ln&&Math.sin(t*.14)>-.4)hud.fam(F_DIG,()=>{const lb=dig(label);let sz=15;while(sz>8&&hud.mw(g,lb,sz)>270)sz-=.5;hud.fancy(g,lb,38,503,sz,['#ffffff','#9fe8ff'],'left','#8f7bff',t,false,false,400,1)});
   hud.lab(g,'◀ ▶  KÄMPFER',38,520,10,DIM,'left',2,null,'700');hud.lab(g,'▲ ▼  SCHWIERIGKEIT',38,535,10,DIM,'left',2,null,'700');hud.lab(g,DIFF[d],190,535,10,DCOL[d],'left',2,DCOL[d],'800');
   if(hasCustom){const ft='E = EIGENE FIGUR BEARBEITEN';this.tagPlate(g,ft,W-24,532,10,'right','#8f7bff');hud.lab(g,ft,W-24,532,10,'#a899e0','right',2,null,'600')}
   if(arcade.mode==='story'){const c=CHAPTERS[arcade.chapter-1],nx=CHAPTERS[arcade.chapter],lock=nx&&!arcade.chapterOpen(arcade.chapter+1);   // Kapitelwahl (K / Klick): Kapitel 2+ erst nach Abschluss des Vorgängers
-   {const ft='K = KAPITEL '+arcade.chapter+':  '+c.name;this.tagPlate(g,ft,W-24,500,12,'right','#7dff9a');hud.lab(g,ft,W-24,500,12,'#7dff9a','right',2,'#7dff9a','800')}
-   if(lock){const ft='KAPITEL '+(arcade.chapter+1)+' GESPERRT – schließe Kapitel '+arcade.chapter+' ab';this.tagPlate(g,ft,W-24,480,10,'right','#8f7bff');hud.lab(g,ft,W-24,480,10,'#a899e0','right',2,null,'600')}}}
+   hud.fam(F_DIG,()=>{
+   if(lock){const ft=dig('KAPITEL '+(arcade.chapter+1)+' GESPERRT – schließe Kapitel '+arcade.chapter+' ab');this.tagPlate(g,ft,W-24,480,10,'right','#8f7bff');hud.lab(g,ft,W-24,480,10,'#a899e0','right',2,null,'600')}})}}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true})});
   this.tagPlate(g,'TAB = Modus wechseln',m.x+6,m.y+m.h+14,10,'left','#6fdeeb',6,0);hud.txt(g,'TAB = Modus wechseln',m.x+6,m.y+m.h+14,10,'#a9b4f0','left')}

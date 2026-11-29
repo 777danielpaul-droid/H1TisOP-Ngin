@@ -68,6 +68,10 @@ if(!google){
    const r=await fetch('https://api.supabase.com/v1/projects/'+ref+'/config/auth',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({external_google_enabled:true,external_google_client_id:cid,external_google_secret:sec,site_url:site,uri_allow_list:[site+'/**','http://localhost:3000/**','http://localhost:*/**','http://127.0.0.1:*/**'].join(',')})});
    if(r.ok){google=true;log('→ Google-Anmeldung aktiviert')}else log('  (Supabase lehnte die Google-Einstellung ab: HTTP '+r.status+')')}catch(e){log('  (Supabase-API nicht erreichbar)')}}
  else log('→ Google übersprungen (später einfach ./supabase-setup.sh erneut ausführen).')}
+// 8) Anmelde-Sicherheit (bei jedem Lauf, gefahrlos wiederholbar): Passwortwechsel nur mit frischer Anmeldung; Schutz vor bekannten geleakten Passwörtern, falls der Tarif es erlaubt (Pro). Fehlschläge sind nicht schlimm.
+{const tok=cliToken();if(tok)for(const body of[{security_update_password_require_reauthentication:true},{password_hibp_enabled:true}])try{
+  const r=await fetch('https://api.supabase.com/v1/projects/'+ref+'/config/auth',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.ok)log('→ Anmelde-Sicherheit: '+Object.keys(body)[0]+' ein');else if(r.status!==402)log('  (Anmelde-Sicherheit '+Object.keys(body)[0]+': HTTP '+r.status+')')}catch(e){}}
 fs.writeFileSync(cfgPath,JSON.stringify({url:'https://'+ref+'.supabase.co',key,google},null,2)+'\n');
 log('\n✔ Fertig. supabase.config.json wurde geschrieben (öffentlicher Schlüssel – darf im Spiel stehen).');
 log('  Jetzt wie gewohnt bauen (npm run build / VS Code) – im Titelmenü erscheint oben rechts „☁ ANMELDEN“ (Taste L).');
