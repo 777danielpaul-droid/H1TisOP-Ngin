@@ -21,19 +21,10 @@ function drawLedges(g,game,t,L){const T=game.story&&game.story.terrain;if(!T)ret
   g.fillStyle=L.line;g.globalAlpha=.95;g.fillRect(l.x0-3,y,w+6,4);g.globalAlpha=.3;g.fillRect(l.x0-3,y+4,w+6,8);   // leuchtende Oberkante
   g.globalAlpha=.8;g.fillStyle=L.acc;g.fillRect(l.x0-3,y,3,bot-y);g.fillRect(l.x1,y,3,bot-y);g.globalAlpha=1}   // Seitenkanten
  g.restore()}
-// ---------- Schwarzmarkthändler KORVUS (NPC): Marktstand + Rabe in der Welt, Dialog-Panel im HUD ----------
-// Welt (unter der Kamera, vor den Kämpfern gezeichnet): Kisten, violette Laterne, Tuch mit Raben-Auge; Rabe mit Sprech-Gesten (Frames aus assets/rabe: Dealer.frame()).
-export function drawDealer(g,game,t){const d=game.story&&game.story.dealer;if(!d||d.alpha<=.01)return;const x=d.x,a=d.alpha,y0=d.y,sc=y0<GROUND?.6:1;   // oben auf dem Parkour: kleinerer Stand (die Plattform ist nur 3 m breit)
- g.save();g.globalAlpha=a;g.save();g.translate(x,y0);g.scale(sc,sc);g.translate(-x,-GROUND);
- // Stand: Kisten + Tuch + Laterne (hinter dem Händler)
- g.fillStyle='#1b1428';g.fillRect(x-150,GROUND-46,64,46);g.fillRect(x-136,GROUND-84,46,38);g.fillStyle='#2a1f40';g.fillRect(x-150,GROUND-46,64,5);g.fillRect(x-136,GROUND-84,46,5);
- g.strokeStyle='#4a3b78';g.lineWidth=2;g.strokeRect(x-150,GROUND-46,64,46);g.strokeRect(x-136,GROUND-84,46,38);
- g.fillStyle='#3a2658';g.beginPath();g.moveTo(x+70,GROUND-168);g.lineTo(x+150,GROUND-168);g.lineTo(x+142,GROUND-96);g.lineTo(x+110,GROUND-108);g.lineTo(x+78,GROUND-96);g.closePath();g.fill();   // Tuch
- g.fillStyle='#b98bff';g.beginPath();g.moveTo(x+110,GROUND-150);g.lineTo(x+120,GROUND-136);g.lineTo(x+110,GROUND-122);g.lineTo(x+100,GROUND-136);g.closePath();g.fill();   // Raben-Auge
- g.fillStyle='#14101f';g.fillRect(x+108,GROUND-168,4,-16);
- {const fl=.8+.2*Math.sin(t*5+1);g.save();g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(x-60,GROUND-120,2,x-60,GROUND-120,130);rg.addColorStop(0,`rgba(176,110,255,${.5*fl})`);rg.addColorStop(1,'rgba(176,110,255,0)');g.fillStyle=rg;g.fillRect(x-200,GROUND-260,280,260);g.restore();
-  g.fillStyle='#d6b8ff';g.fillRect(x-66,GROUND-132,12,16)}   // Laterne
- g.restore();
+// ---------- Schwarzmarkthändler KORVUS (NPC): Rabe in der Welt, Dialog-Panel im HUD ----------
+// Welt (unter der Kamera, vor den Kämpfern gezeichnet): nur der Rabe mit Sprech-Gesten (Frames aus assets/rabe: Dealer.frame()).
+export function drawDealer(g,game,t){const d=game.story&&game.story.dealer;if(!d||d.alpha<=.01)return;const x=d.x,a=d.alpha,y0=d.y;
+ g.save();g.globalAlpha=a;   // nur Corvus selbst – kein Marktstand (Kisten, Tuch, Laterne) mehr
  drawSpriteFrame(g,DEALER.id,d.frame(game.frame),x,y0,d.facing,.96,a);
  // Hinweis: E – ansprechen
  if(d.near&&!d.active&&a>.9){const bob=Math.sin(t*4)*3,bx=x,by=y0-262+bob;g.fillStyle='rgba(10,6,20,.82)';g.strokeStyle='#b98bff';g.lineWidth=2;g.beginPath();g.roundRect?g.roundRect(bx-74,by-16,148,28,8):g.rect(bx-74,by-16,148,28);g.fill();g.stroke();
