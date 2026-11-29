@@ -90,7 +90,7 @@ export class Effects{
  }
  // Sieger-Finale: Lichtsäule (Renderer), Feuerwerk, Glitzerregen, aufsteigende Funkelsterne, Glanzsterne am Körper, Funkelringe. t = Frames seit Rundenende, cam = Kamera
  celebrate(f,t,cam){const ps=this.ps,col=f.char.glow||'#fff',cols=[col,'#ffd23f','#3fe0ff','#ff4fd8','#7dffc8'],sz=f.char.size||1,pal=[col,col,'#ffffff',FX_GOLD],by=f.y-100*sz;
-  if(t<240?t%32===2:t%90===2){const x=f.x+(Math.random()-.5)*620,ty=86+Math.random()*140;ps.rocket(x,GROUND,ty,cols[(Math.random()*cols.length)|0])}
+  if(t<240?t%32===2:t%90===2){const x=f.x+(Math.random()-.5)*620,ty=-50+Math.random()*130;ps.rocket(x,GROUND,ty,cols[(Math.random()*cols.length)|0])}
   // aufsteigende Funkelsterne in der Aura
   if(t%5===0)ps.sparkle(f.x+(Math.random()-.5)*130*sz,GROUND-4-Math.random()*90*sz,{count:1,speed:1.5,life:90,size:9,colors:pal,gravity:-.035,dr:.985,angle:-Math.PI/2,spread:.7});
   // Sterne kreisen spiralförmig um den Körper
