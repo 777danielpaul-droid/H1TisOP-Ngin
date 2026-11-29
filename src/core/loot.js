@@ -47,8 +47,8 @@ export const CARD_ORDER=[
 export const SKIN_POOL=[];for(const id of['tiger','st3g0','kitsune','leon'])for(const k of[1,2,3])SKIN_POOL.push([id,k]);   // Zu Beginn hat jede Figur nur Farbe 0; alle weiteren Farben kommen nur aus Boostern
 export const STAGE_NAMES=['NEON CITY','CRIMSON TEMPLE','TOXIC DOCKS','LABYRINTH','START'];   // Reihenfolge wie THEMES in render/stage.js; Stage 0 ist frei, alle weiteren kommen nur aus Boostern
 export const STAGE_POOL=[1,2,3];
-export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,chatDay:''};   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js)
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,chatDay:typeof d.chatDay==='string'?d.chatDay:''});
+export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,codes:[],chatDay:''};   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js); codes = Rabattmarken für kawaii clothes
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,codes:Array.isArray(d.codes)?d.codes:[],chatDay:typeof d.chatDay==='string'?d.chatDay:''});
  if(d.items&&typeof d.items==='object')LOOT.items=d.items;else for(const id of Object.keys(LOOT.cards))if(isItem(id))LOOT.items[id]=LOOT.cards[id]|0}}catch(e){}   // alter Spielstand ohne Beutel: schon gesammelte Item-Karten werden zu benutzbaren Items
 export const saveLoot=()=>{try{localStorage.setItem(KEY,JSON.stringify(LOOT))}catch(e){}};
 export const ownsSkin=(id,k)=>k<1||(LOOT.skins[id]||[]).includes(k);   // nur Skin 0 ist frei
@@ -76,7 +76,34 @@ export function rollDailyChat(rnd=Math.random,now=new Date()){if(!dailyAvailable
 export const DIE=20;
 export const dieWins=()=>Math.max(1,Math.min(DIE-1,Math.round(DAILY.chance*DIE)));
 export const dieValue=(won,rnd=Math.random)=>{const w=dieWins(),lo=DIE-w+1;return won?lo+Math.floor(rnd()*w):1+Math.floor(rnd()*(lo-1))};
-export const spendTickets=(n=1)=>{if(!(n>=1)||LOOT.tickets<n)return false;LOOT.tickets-=n;saveLoot();return true};   // für spätere Verlosungen: Tickets abgeben (false = nicht genug, nichts passiert)
+export const spendTickets=(n=1)=>{if(!(n>=1)||LOOT.tickets<n)return false;LOOT.tickets-=n;saveLoot();return true};   // für Slotmaschine und Verlosungen: Tickets abgeben (false = nicht genug, nichts passiert)
+
+// ---- Ticket-Slotmaschine (Reward Vault): Kämpferbilder als Symbole, H!T = Jackpot, KORVUS = Bonusspiel ----
+export const SLOT_SYMBOLS=['tiger','st3g0','kitsune','anubis','rabe'];   // rabe = KORVUS
+export const SLOT_COST=1;
+export const SLOT_WEIGHTS=[.08,.24,.24,.22,.22];   // H!T selten, KORVUS bonus
+export const SLOT_BONUS=[
+ {label:'5 BOOSTER',packs:5,coins:0,percent:0},
+ {label:'400 COINS',packs:0,coins:400,percent:0},
+ {label:'20 % RABATT',packs:1,coins:100,percent:20},
+];
+export const slotCode=percent=>'KAWAII'+percent+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const slotGrant=(r)=>{if(!r)return;if(r.packs)addPack(r.packs);if(r.coins)LOOT.coins+=r.coins;if(r.percent)LOOT.codes.push({code:slotCode(r.percent),percent:r.percent,at:Date.now()});saveLoot()};
+export function slotReel(rnd=Math.random){const x=rnd();let a=0;for(let i=0;i<SLOT_WEIGHTS.length;i++){a+=SLOT_WEIGHTS[i];if(x<a)return SLOT_SYMBOLS[i]}return SLOT_SYMBOLS[SLOT_SYMBOLS.length-1]}
+// Ein Spin kostet 1 Ticket. Gibt {reels,kind,prize,bonus} zurück; null = zu wenig Tickets. Gewinne werden sofort gutgeschrieben.
+export function spinSlots(rnd=Math.random){if(!spendTickets(SLOT_COST))return null;const reels=[slotReel(rnd),slotReel(rnd),slotReel(rnd)],tri=reels[0]===reels[1]&&reels[1]===reels[2];
+ let kind,prize,bonus=false;
+ const counts={};for(const s of reels)counts[s]=(counts[s]||0)+1;const pair=Math.max(...Object.values(counts));
+ if(tri&&reels[0]==='tiger'){kind='jackpot';prize={packs:5,coins:600,percent:30}}
+ else if(tri&&reels[0]==='rabe'){kind='bonus';bonus=true;prize=null}
+ else if(tri){kind='triple';prize={packs:1,coins:150,percent:10}}
+ else if(reels.filter(s=>s==='tiger').length===2){kind='near';prize={packs:1,coins:60}}
+ else if(reels.filter(s=>s==='rabe').length===2){kind='near';prize={coins:40,percent:5}}
+ else if(pair>=2){kind='pair';prize={coins:25}}
+ else{kind='miss';prize={coins:5}}
+ if(prize)slotGrant(prize);saveLoot();return{reels,kind,prize,bonus}}
+// KORVUS-Bonusspiel: eine der drei Karten wählen, Gewinn sofort gutschreiben.
+export function slotClaimBonus(i,rnd=Math.random){const p=SLOT_BONUS[i|0];if(!p)return null;slotGrant(p);saveLoot();return p}
 function openSpecial(rnd){const out=[];for(let i=0;i<DAILY.slots;i++)out.push(rnd()<DAILY.ticketChance?{type:'ticket',n:1}:{type:'coins',n:DAILY.coinMin+Math.floor(rnd()*(DAILY.coinMax-DAILY.coinMin+1)),big:true});
  for(const r of out){if(r.type==='coins')LOOT.coins+=r.n;else LOOT.tickets+=r.n}out.special=true;return out}
 // Shop: Booster für Coins. Preise hier anpassen (Coins gibt es nur aus Boostern: ca. 35-40 pro Pack, daher kostet 1 Booster 100).

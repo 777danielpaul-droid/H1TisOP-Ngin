@@ -23,6 +23,7 @@ import{THEMES}from'./render/stage.js';
 import{hitDealerOpt}from'./render/storyhud.js';
 import{ITEMS}from'./core/items.js';
 import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
+import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRect,slotBackRect,slotBonusRect,slotBegin,slotPickBonus}from'./render/slotui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{TitleFx}from'./render/titlefx.js';
@@ -239,8 +240,9 @@ const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t
 function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||startOpen||intro.active||renderer.sel.launching||document.body.classList.contains('nocur'))return null;
  const u=renderer.lootUi,a=arcade,st=a.state;
  if(u.open){if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
+  if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0)return slotBonusRect(b)}if(hitSlotSpin(...L))return slotSpinRect();return hitSlotBack(...L)?slotBackRect():null}
   if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)return cardGridRect(ci);if(hitShopBtn(...L))return shopBtnRect();if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
-  if(u.mode==='main'){if(hitSellBtn(...L))return sellBtnRect();if(hitShopBtn(...L))return shopBtnRect();if(LOOT.packs>0&&inR(lootOpenRect(),...L))return lootOpenRect();if(inR(lootCloseRect(),...L))return lootCloseRect()}return null}
+  if(u.mode==='main'){if(hitSellBtn(...L))return sellBtnRect();if(hitSlotOpen(...L))return slotOpenRect();if(hitShopBtn(...L))return shopBtnRect();if(LOOT.packs>0&&inR(lootOpenRect(),...L))return lootOpenRect();if(inR(lootCloseRect(),...L))return lootCloseRect()}return null}
  if(st!=='select'){const bs=endBtns();for(let i=0;i<bs.length;i++){const r=endBtnRect(i,bs.length);if(inR(r,...L)){endHot=i;return r}}return null}
  if(start&&hitStartSel(...L))return startSelRect();
  if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect();if(inR(boosterRect(),...L))return boosterRect()}
@@ -259,9 +261,10 @@ canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;i
 canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
   if(u.zoom){u.zoom=null;return}   // große Kartenansicht offen: Klick schließt sie
+  if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.mode='main';u.slot=null;u.t=0}return}
   if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.mode='main';u.t=0}}
   else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0;u.sell=null}}
-  else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootReveal(openPack());else if(inR(lootCloseRect(),...L))u.open=false}
+  else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitSlotOpen(...L)){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootReveal(openPack());else if(inR(lootCloseRect(),...L))u.open=false}
   else if(u.mode==='reveal'){const f=u.po&&u.po.hitSum(...L);if(f){u.zoom=f;u.zt=0}else lootNext()}
   return}}
  if(arcade.state==='select'&&canvasMenu()&&start&&hitStartSel(...logical(e))){toStart();return}
@@ -389,14 +392,20 @@ addEventListener('keydown',e=>{
   if(sty&&arcade.state==='fight'&&!menuOpen&&game.phase==='fight'){const di={Digit1:0,Digit2:1,Digit3:2}[e.code];
    if(di!==undefined||e.code==='Digit0'||e.code==='KeyQ'){e.preventDefault();if(e.repeat)return;if(e.code==='KeyQ')sty.cycleItem();else sty.useItem(ITEMS[di===undefined?sty.isel:di].id);return}}}
  {const u=renderer.lootUi,can=lootCan();   // Booster-Overlay (B) mit Shop (P)
-  if(u.open||(can&&(e.code==='KeyB'||e.code==='KeyP'))){e.preventDefault();
-   if(!u.open){lootOpen(e.code==='KeyP'?'shop':'main');return}
+  if(u.open||(can&&(e.code==='KeyB'||e.code==='KeyP'||e.code==='KeyS'))){e.preventDefault();
+   if(!u.open){lootOpen(e.code==='KeyP'?'shop':e.code==='KeyS'?'slots':'main');return}
    if(u.zoom){if(e.code==='Escape'||e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'||e.code==='KeyB')u.zoom=null;return}   // große Kartenansicht: Taste schließt sie
    if(u.mode==='sell'){   // Tausch-Modus: Cursor mit Pfeilen, ENTER/Leertaste +1, Backspace/X −1, A alle Doppelten, V verkaufen
     const k=e.code;if(k==='Escape'||k==='KeyB'||k==='KeyT'){u.mode='main';u.t=0;u.sell=null}
     else if(k==='ArrowLeft')sellMove(-1,0);else if(k==='ArrowRight')sellMove(1,0);else if(k==='ArrowUp')sellMove(0,-1);else if(k==='ArrowDown')sellMove(0,1);
     else if(k==='Enter'||k==='Space'||k==='KeyJ')sellStep(u.sel|0,1);else if(k==='Backspace'||k==='Delete'||k==='KeyX')sellStep(u.sel|0,-1);
     else if(k==='KeyA')sellAll();else if(k==='KeyV')sellDo();
+    return}
+   if(u.mode==='slots'){
+    const k=e.code,ph=u.slot&&u.slot.phase;
+    if(k==='Escape'||k==='KeyB'||k==='KeyS'){u.mode='main';u.slot=null;u.t=0;return}
+    if(ph==='bonus'){if(k==='ArrowLeft'||k==='KeyA')u.slot.bonusSel=(u.slot.bonusSel+2)%3;else if(k==='ArrowRight'||k==='KeyD')u.slot.bonusSel=(u.slot.bonusSel+1)%3;else if(k==='Enter'||k==='Space'||k==='KeyJ')slotPickBonus(u,u.slot.bonusSel);return}
+    if(k==='Enter'||k==='Space'||k==='KeyJ')slotBegin(u);
     return}
    if(u.mode==='shop'){
     if(e.code==='Escape'||e.code==='KeyB'||e.code==='KeyP'){u.mode='main';u.t=0}
@@ -406,6 +415,7 @@ addEventListener('keydown',e=>{
     return}
    if(e.code==='Escape'||e.code==='KeyB'){if(u.mode==='reveal'){u.mode='main';u.t=0;u.po=null}else u.open=false}
    else if(e.code==='KeyT'&&u.mode==='main')lootSell();
+   else if(e.code==='KeyS'&&u.mode==='main'){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}
    else if(e.code==='KeyP'&&u.mode==='main'){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}
    else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'){if(u.mode==='reveal')lootNext();else if(LOOT.packs>0)lootReveal(openPack())}
    return}}

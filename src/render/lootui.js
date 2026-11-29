@@ -8,6 +8,7 @@ import{drawFrameScaled,drawFullFrame,groupScale}from'./sprites.js';
 
 import{skinName}from'./skins.js';
 import{F_TECH}from'./fonts.js';
+import{drawSlots,slotOpenRect}from'./slotui.js';
 // Booster-Overlay (Taste B im Startmenü bzw. nach Story-Ende): Übersicht mit Sammlung, Booster öffnen mit Karten-Aufdeckung, Shop (Taste P / Button) zum Kaufen von Boostern für Coins.
 // u = {open, mode:'main'|'reveal'|'shop'|'sell' (Karten gegen Coins tauschen; u.sell = {kartenId:anzahl}), rewards, t, sel, msg, msgAt}  (Zustand liegt in renderer.lootUi, Tasten in main.js)
 export const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -174,10 +175,11 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
    g.beginPath();g.moveTo(-34,-18);g.lineTo(-14,-30);g.lineTo(0,-18);g.lineTo(14,-30);g.lineTo(34,-18);g.lineTo(24,-2);g.lineTo(16,-6);g.lineTo(16,38);g.lineTo(-16,38);g.lineTo(-16,-6);g.lineTo(-24,-2);g.closePath();g.fill();g.restore()}
   const gr=g.createLinearGradient(0,r.y+r.h*.30,0,r.y+r.h);gr.addColorStop(0,'rgba(4,2,12,0)');gr.addColorStop(.55,'rgba(4,2,12,.62)');gr.addColorStop(1,'rgba(4,2,12,.95)');g.fillStyle=gr;g.fillRect(r.x,r.y,r.w,r.h);
   g.textAlign='center';g.font=`italic 900 20px ${F_TECH}`;g.shadowColor='#ff4fd8';g.shadowBlur=18;g.fillStyle='#ff8ae6';g.fillText('kawaii clothes',cx,r.y+r.h-106);g.shadowColor='#7fe8ff';g.shadowBlur=8;g.fillStyle='#eafcff';g.fillText('kawaii clothes',cx,r.y+r.h-106);g.shadowBlur=0;
-  hud.txt(g,'COLLECT TICKETS',cx,r.y+r.h-78,13,'#ffffff','center');
-  hud.txt(g,'AND WIN A SHIRT',cx,r.y+r.h-58,13,'#ffffff','center');
-  hud.txt(g,'TICKETS  '+LOOT.tickets,cx,r.y+r.h-36,12,'#ffd23f','center');
-  hud.txt(g,'kawaii-clothes.onrender.com',cx,r.y+r.h-16,8,'#b79bc9','center');
+  hud.txt(g,'GIVEAWAY STARTET 2027',cx,r.y+r.h-89,11,'#ffb3ec','center','#ff4fd8');
+  hud.txt(g,'COLLECT TICKETS',cx,r.y+r.h-70,13,'#ffffff','center');
+  hud.txt(g,'AND WIN A SHIRT',cx,r.y+r.h-51,13,'#ffffff','center');
+  hud.txt(g,'TICKETS  '+LOOT.tickets,cx,r.y+r.h-32,12,'#ffd23f','center');
+  hud.txt(g,'kawaii-clothes.onrender.com',cx,r.y+r.h-14,8,'#b79bc9','center');
   g.restore();
   g.save();hud.kChamfer(g,r.x+1,r.y+1,r.w-2,r.h-2,14);g.strokeStyle=on?'#ffffff':'rgba(255,255,255,.45)';g.lineWidth=on?1.8:1;g.stroke();g.restore();
   g.restore()}
@@ -205,9 +207,10 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
+ hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'TICKET SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
  hud.txt(g,`SEALED PACKS  ${LOOT.packs}${LOOT.specials>0?' (davon '+LOOT.specials+' SPEZIAL)':''}   /   CREDITS  ${LOOT.coins}   /   TICKETS  ${LOOT.tickets}   /   DATA CARDS  ${cardsOwned()}/${CARDS.length}`,W/2,96,13,'#9cebf2','center');
  if(u.mode==='shop')drawShop(g,hud,u);
+ else if(u.mode==='slots')drawSlots(g,hud,u);
  else if(u.mode==='reveal'&&u.rewards){const R=u.rewards,cw=210,ch=290,gap=34,x0=W/2-(cw*3+gap*2)/2;
   R.forEach((r,i)=>{const fl=Math.cos(cl((u.t-i*18)/20,0,1)*Math.PI),x=x0+i*(cw+gap),y=130;
    if(r.type==='coins')card(g,hud,x,y,cw,ch,'#ffd23f','COINS','+'+r.n,'für den Shop',fl);
@@ -240,9 +243,10 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
    else hud.txt(g,sp.n?`AUSGEWÄHLT: ${sp.n} ${sp.n===1?'Karte':'Karten'}   ·   mindestens ${sp.min} Coins  +  Zufallsbonus 0–${sp.bonus}`:'Doppelte Karten und Beutel-Items gegen Coins tauschen – eine Karte pro Sorte bleibt in der Sammlung',W/2,H-76,14,sp.n?'#ffd23f':'#9cebf2','center');
    hud.txt(g,'Klick: +1   ·   Rechtsklick / Backspace: −1   ·   ◀ ▶ ▲ ▼ + ENTER   ·   ESC – zurück',W/2,H-16,12,'#ffffff','center')}
   else{{const b=sellBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'T – TAUSCHEN',{col:'#7fe8ff',t:u.t})}
+  {const b=slotOpenRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'S – SLOTS',{col:'#ff7ae6',on:true,t:u.t})}
   {const b=shopBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'P – SHOP',{col:'#b98bff',on:true,t:u.t})}
   {const o=lootOpenRect(),c=lootCloseRect(),pk=LOOT.packs>0;
    hud.kBtn(g,o.x,o.y,o.w,o.h,'BOOSTER ÖFFNEN',{col:'#7fe8ff',on:pk,dim:!pk,t:u.t});
    hud.kBtn(g,c.x,c.y,c.w,c.h,'SCHLIESSEN',{col:'#b98bff',t:u.t})}
-  hud.txt(g,LOOT.packs>0?'Karte anklicken – groß ansehen   ·   ENTER – Booster öffnen   ·   P – Shop   ·   B / ESC – schließen':'Karte anklicken – groß ansehen   ·   Keine Booster – Story-Modus oder Shop (P)   ·   B / ESC – schließen',W/2,H-16,12,'#ffffff','center')}}
+  hud.txt(g,LOOT.packs>0?'Karte anklicken – groß ansehen   ·   ENTER – Booster öffnen   ·   S – Slots   ·   P – Shop   ·   B / ESC – schließen':'Karte anklicken – groß ansehen   ·   Keine Booster – Story-Modus oder Shop (P)   ·   S – Slots   ·   B / ESC – schließen',W/2,H-16,12,'#ffffff','center')}}
  g.restore();drawZoom(g,hud,u)}
