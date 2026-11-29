@@ -336,7 +336,7 @@ export class Hud {
   }
   txt(g, s, x, y, size, col, align = "center", glow) {
     const o = this._fam;
-    this._fam = F_UI;
+    if (!o) this._fam = F_UI;
     this.fancy(g, s, x, y, size, [col, col], align, glow, 0, false, false, 600);
     this._fam = o;
   }
@@ -579,7 +579,7 @@ export class Hud {
     weight = "500",
   ) {
     g.save();
-    g.font = `${weight} ${size}px ${F_UI}`;
+    g.font = `${weight} ${size}px ${this._fam || F_UI}`;
     g.textAlign = align;
     if ("letterSpacing" in g) g.letterSpacing = sp + "px";
     if (glow) {

@@ -25,6 +25,7 @@ import{ITEMS}from'./core/items.js';
 import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect}from'./render/lootui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
+import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
 import{hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,CHAPTER_RECT}from'./render/select.js';
@@ -46,7 +47,8 @@ const kb=new KeyboardInput(window),ai=new AIController(saved),aiCpu1=new AIContr
 const kbV1=new KeyboardInput(window,VS1_BUTTONS,VS1_DIRS),kbV2=new KeyboardInput(window,VS2_BUTTONS,VS2_DIRS);   // 2-Spieler-Modus: getrennte Tastaturhälften
 const clearInputs=()=>{for(const k of[kb,kbV1,kbV2]){k.keys.clear();k.pend.length=0;k.clear();k.syncPad()}};   // syncPad: gehaltene Controller-Tasten (z. B. ✕ zum Bestätigen) lösen nach dem Menü keinen Schlag aus
 const p1=new Fighter({char:CHARACTERS[ROSTER[0]],x:340,facing:1,input:kb}),p2=new Fighter({char:CHARACTERS.tiger,x:620,facing:-1,input:ai});
-const game=new Game(p1,p2),canvas=$('screen'),renderer=new Renderer(canvas),arcade=new Arcade(game,p1,p2,ai,aiCpu1);arcade.difficulty=saved;
+const game=new Game(p1,p2),canvas=$('screen'),renderer=new Renderer(canvas),titleFx=new TitleFx($('titlefx')),arcade=new Arcade(game,p1,p2,ai,aiCpu1);arcade.difficulty=saved;
+const replayTitle=()=>{titleFx.cv.classList.add('on');titleFx.start()};   // Titelanimation (neu) abspielen – bei Cursorbewegung, sobald sie verschwunden war
 let menuOpen=false,speed=SPEED;
 // ---- Eigener Hintergrund (Bild/Video): Drag & Drop ins Fenster, Upload-Panel (Knopf links unten, Taste H, Pausenmenü → Optionen). Zeichnen: render/backdrop.js, Einhängepunkte im Renderer. ----
 const bgUi=new BgPanel(renderer.bd,{blocked:()=>studioIsOpen()||musicUi.isOpen,onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()}});bgUi.mount();renderer.bd.init();
@@ -474,6 +476,8 @@ function padMenu(now){
   const k=menuKey(e.name,{screen,who,ask:netLeaveAsk||arcade.state==='vsover'});
   if(k)for(const t of['keydown','keyup'])dispatchEvent(new KeyboardEvent(t,{code:k,key:k,bubbles:true,cancelable:true}))}}
 function loop(now){if(intro.active){last=now;padMenu(now);sound.music('menu');requestAnimationFrame(loop);return}   // Intro: Spiel steht still, aber die Menümusik läuft schon
+ const titleOn=startOpen&&start&&start.classList.contains('go')&&!start.classList.contains('min');
+ if(titleOn){if(!titleFx.running)replayTitle();titleFx.draw(now)}else if(titleFx.running){titleFx.stop();titleFx.cv.classList.remove('on')}
  assignPads();padMenu(now);const dt=now-last;
  {const showBtns=(startOpen||arcade.state==='select')&&!menuOpen&&!studioIsOpen()&&!bgUi.isOpen&&!musicUi.isOpen&&!renderer.sel.launching&&!renderer.lootUi.open;bgUi.setBtn(showBtns);musicUi.setBtn(showBtns)}   // Hintergrund-Knopf nur im Titelmenü + in den Auswahlbildschirmen
  {const mn=menuish();if(mn&&!curWas)curShow();curWas=mn;   // Menü betreten: Zeiger zeigen, nach 2 s Ruhe weg

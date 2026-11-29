@@ -6,7 +6,7 @@ import{ownsSkin}from'../core/loot.js';
 import{ParticleSystem}from'../core/particles.js';
 import{CHAPTERS}from'../core/story.js';
 
-import{F_DISP,F_TECH}from'./fonts.js';
+import{F_DISP,F_DIG,F_TECH}from'./fonts.js';
 
 import{drawFighter}from'./rig.js';
 import{SKINS,skinCount,skinName}from'./skins.js';
@@ -50,6 +50,8 @@ export function hitStage(lx,ly,n=5){for(let i=0;i<n;i++){const r=stageRect(i,n);
 const STAGE_IMG={};
 export function stagePreview(i){if(STAGE_IMG[i])return STAGE_IMG[i];const key=STD_BG[i%STD_BG.length];if(!key)return null;const im=new Image(),src=typeof window!=='undefined'&&window.__BGS__&&window.__BGS__[key]?window.__BGS__[key]:'assets/bg/'+key+'.webp';im.src=src;return STAGE_IMG[i]=im}
 export const P1C='#6fe3ff',P2C='#b98bff';
+// DSEG14 kennt keine Umlaute -> auf Segment-Schreibweise umschreiben (Ä→AE, ß→ss, ·→/)
+const dig=s=>String(s==null?'':s).replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/·/g,'/').replace(/!/g,'I').toUpperCase();
 // 2-Spieler-Kämpferwahl: eigene Karten (4 Kämpfer + Platz für die eigene Figur), unabhängig von der Kämpferliste des Arcade-Menüs
 // 2-Spieler/Melee: je Spieler ein Rondell (P1 oben, P2 unten, auf Höhe seines Profil-Blocks)
 export const VCAR={cx:246,spacing:150,sc:.6,scSide:.38};   // cx = Mitte der Bay (wie CAR.cx)
@@ -193,7 +195,7 @@ export class SelectScreen{
    if(part!=='body'){
     const nm=ch?ch.name:'EIGENE FIGUR',nsz=28*k;
     if(!sel){const nw=nm.length*nsz*.52+26;this.plate(g,cx-nw/2,base+34*k-nsz*.82,nw,nsz*1.08+4,col,6)}   // Lesefläche hinter dem Namen (vor dem hellen Grid)
-    hud.fam(F_DISP,()=>hud.fancy(g,nm,cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1));
+    hud.fam(F_DIG,()=>hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1));
     if(ch&&sel)this.skinDots(g,ch,arcade.skinOf(id),cx,base+52,true);
     if(ch&&ch.custom&&sel){const e=editRect();hud.kBtn(g,e.x,e.y,e.w-6,e.h,'EDIT',{col,on:true,t,size:10})}}
    g.restore()};
@@ -237,7 +239,7 @@ export class SelectScreen{
   this.consoleFrame(g,PNL,PNL_FLIP,panelGrad);g.save();
   hud.lab(g,'SUBJECT DATA  /  LIVE ANALYSIS',PNL.x+PNL.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();
   if(!ch){   // leerer Slot
-   hud.fam(F_DISP,()=>hud.fancy(g,'EIGENE FIGUR',PX+16,162,40,['#ffffff',col],'left',col,t,false,false,400,2));
+   hud.fam(F_DIG,()=>hud.fancy(g,'EIGENE FIGUR',PX+16,162,40,['#ffffff',col],'left',col,t,false,false,400,2));
    this.wrap(g,'Lade deine Sprite-Sheets hoch, stelle Name, Moves und Werte ein und kämpfe mit deinem eigenen Charakter.',14,PW-30).forEach((l,k)=>hud.txt(g,l,PX+16,198+k*20,14,TXT,'left'));
    hud.txt(g,'Es reicht ein einziges Sheet (Idle); alles andere kannst du nach und nach ergänzen.',PX+16,262,12,DIM,'left');g.restore();return}
   // Porträt
@@ -249,10 +251,9 @@ export class SelectScreen{
   // Name + Beschreibung
   const tx=PX+16+ps+20;
   this.plate(g,tx-10,py+13,PX+PW-tx+10,89,col);   // Name + Beschreibung (unter der Kopfzeile SUBJECT DATA)
-  hud.fam(F_DISP,()=>hud.fancy(g,ch.name,tx,py+44,40,['#ffffff',col],'left',col,t,false,false,400,2));
+  hud.fam(F_DIG,()=>hud.fancy(g,dig(ch.name),tx,py+44,40,['#ffffff',col],'left',col,t,false,false,400,2));
   const parts=ch.desc.split(' · ');
-  hud.lab(g,parts[0].toUpperCase(),tx,py+70,12,TXT,'left',2,null,'700');
-  if(parts[1])hud.lab(g,parts[1].toUpperCase(),tx,py+90,12,col,'left',2,null,'700');
+  hud.fam(F_DIG,()=>{hud.lab(g,dig(parts[0]),tx,py+70,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,py+90,10,col,'left',1,null,'700')});
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
   // Werte als Balken
   const bars=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
@@ -264,8 +265,8 @@ export class SelectScreen{
    hud.lab(g,String(val),bx+lw+bw+10,y+4,12,'#fff','left',1,null,'700')});
   // Stärken / Schwächen
   let y=by+4*22+10;
-  {const hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,13,PW-16-30).length*17+6,0);if(hb)this.plate(g,bx-10,y-17,lw+bw+80,hb+9,col)}   // Stärken / Schwächen
-  const block=(sign,txt,c)=>{if(!txt)return;const lines=this.wrap(g,txt,13,PW-16-30);hud.lab(g,sign,bx,y,14,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,l,bx+22,y+k*17,13,c,'left'));y+=lines.length*17+6};
+  {let hb=0;hud.fam(F_DIG,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,11,PW-16-30).length*15+6,0)});if(hb)this.plate(g,bx-10,y-17,lw+bw+80,hb+9,col)}   // Stärken / Schwächen
+  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_DIG,()=>{const lines=this.wrap(g,txt,11,PW-16-30);n=lines.length;hud.lab(g,sign,bx,y,14,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+22,y+k*15,11,c,'left'))});y+=n*15+6};
   block('+',ch.pros,'#9fe8ff');block('–',ch.cons,'#c9b8ff');
   // Arcade-Gegner
   if(arcade.mode==='story'){y=Math.max(y+8,440);const c=CHAPTERS[arcade.chapter-1];this.plate(g,bx-10,y-16,lw+bw+80,68,col);   // Story: Kapitelinfo statt Arcade-Gegnerliste
@@ -276,7 +277,7 @@ export class SelectScreen{
    const cw=(PW-16-6*(lad.length-1))/lad.length;
    lad.forEach((gid,k)=>{const gc=CHARACTERS[gid],x=bx+k*(cw+6);
     hud.lab(g,`${k+1}`,x,y+22,11,DIM,'left',0,null,'800');
-    hud.fam(F_DISP,()=>hud.fancy(g,gid===BOSS&&!ROSTER.includes(BOSS)?'???':gc.name,x+14,y+23,15,['#ffffff','#bfb0ff'],'left',null,t,false,true,400,.5))})}
+    hud.fam(F_DIG,()=>hud.fancy(g,dig(gid===BOSS&&!ROSTER.includes(BOSS)?'???':gc.name),x+14,y+23,15,['#ffffff','#bfb0ff'],'left',null,t,false,true,400,.5))})}
   g.restore()}
 
  skinDots(g,ch,cur,cx,y,sel){const n=skinCount(ch.sprites);if(n<2)return;   // kleine Farbpunkte unter dem Namen, aktive Farbe mit Ring
@@ -341,7 +342,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    if(sel){g.shadowColor=pc;g.shadowBlur=15;g.strokeStyle=pc;g.lineWidth=1;hud.kChamfer(g,dx-2,dy-2,dw+4,dh+4,14);g.stroke();g.shadowBlur=0}
    const rw=lerp(66,34,ad),gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
    const f=this.fake(id,t/2),sc=lerp(VCAR.sc,VCAR.scSide,ad)*(FIG[id]||1);f.skin=sel?A.vsSkinOf(pl):0;f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(sc,sc);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore();
-   hud.fam(F_DISP,()=>hud.fancy(g,ch.name,cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1));
+   hud.fam(F_DIG,()=>hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1));
    if(sel)this.skinDots(g,ch,A.vsSkinOf(pl),cx,base+42,true);
    g.restore()}
   // Kleiner Spieler-Marker oberhalb des Rondells; sitzt bewusst außerhalb der Kämpfer-Silhouette.
@@ -358,19 +359,19 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   const tx=px+ps+16,rw=PX+PW-8;
   hud.lab(g,(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():''),tx,y0+20,11,pc,'left',2,pc,'800');
   hud.txt(g,lk?'✔ BEREIT':'wählt …',rw,y0+20,12,lk?'#9fe8ff':DIM,'right');
-  hud.fam(F_DISP,()=>hud.fancy(g,ch.name,tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2));
-  const parts=ch.desc.split(' · ');hud.lab(g,parts[0].toUpperCase(),tx,y0+74,11,TXT,'left',2,null,'700');if(parts[1])hud.lab(g,parts[1].toUpperCase(),tx,y0+90,11,col,'left',2,null,'700');
+  hud.fam(F_DIG,()=>hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2));
+  const parts=ch.desc.split(' · ');hud.fam(F_DIG,()=>{hud.lab(g,dig(parts[0]),tx,y0+74,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,y0+90,10,col,'left',1,null,'700')});
   const all=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
   const bars=M?all.slice(1):all,by=y0+(M?112:106),lw=72,bw=PW-(tx-PX)-lw-56,st=M?18:15;
   this.plate(g,tx-8,by-13,rw-tx+8,bars.length*st+6,col,6);   // Stats-Balken
   bars.forEach(([lab,val,vv],k)=>{const y=by+k*st;vv=Math.max(.04,Math.min(1,vv));
    hud.lab(g,lab,tx,y+4,10,DIM,'left',2,null,'700');hud.kBar(g,tx+lw,y-4,bw,7,vv,col,t,4);
    hud.lab(g,String(val),tx+lw+bw+8,y+4,11,'#fff','left',1,null,'700')});
-  const fit=(txt)=>{let q=String(txt||'');while(q.length>3&&hud.mw(g,q,11)>PW-16-24)q=q.slice(0,-2);return q===String(txt||'')?q:q.trimEnd()+'…'};
+  const fit=txt=>{let q=String(txt||'');hud.fam(F_DIG,()=>{while(q.length>3&&hud.mw(g,q,10)>PW-16-40)q=q.slice(0,-2)});return q};
   const sy=y0+174;
   if(ch.pros||ch.cons)this.plate(g,px-8,sy-13,rw-px+8,(ch.pros?18:0)+(ch.cons?15:0)+(ch.pros&&ch.cons?0:0)+6,col,6);   // Stärken / Schwächen
-  if(ch.pros){hud.lab(g,'+',px,sy,13,'#9fe8ff','left',0,null,'800');hud.txt(g,fit(ch.pros),px+16,sy,11,'#9fe8ff','left')}
-  if(ch.cons){hud.lab(g,'–',px,sy+15,13,'#c9b8ff','left',0,null,'800');hud.txt(g,fit(ch.cons),px+16,sy+15,11,'#c9b8ff','left')}}
+  if(ch.pros){hud.lab(g,'+',px,sy,13,'#9fe8ff','left',0,null,'800');hud.fam(F_DIG,()=>hud.txt(g,dig(fit(ch.pros)),px+16,sy,10,'#9fe8ff','left'))}
+  if(ch.cons){hud.lab(g,'–',px,sy+15,13,'#c9b8ff','left',0,null,'800');hud.fam(F_DIG,()=>hud.txt(g,dig(fit(ch.cons)),px+16,sy+15,10,'#c9b8ff','left'))}}
  // Melee-Optionen (rechts oben, klickbar): Spieler 2 = Mensch/CPU (B), CPU-Stärke (▲▼ bzw. Klick), Stocks (T)
  meleeOpts(g,A,t,W){const hud=this.hud,c='#bfe9ff',on='#9fe8ff';
   const row=(i,txt,col,hot)=>{const r=MELEE_OPTS[i];hud.kBtn(g,r.x,r.y,r.w,r.h,txt,{col,on:hot,dim:i===0&&!hot,t,size:i?10:12,flip:true,blur:true})};   // flip: rechte Leiste = Spiegelbild der linken
@@ -398,8 +399,8 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    g.restore();
    g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.strokeStyle=col;g.globalAlpha=sel?1:.62;g.lineWidth=sel?1.6:1;g.shadowColor=col;g.shadowBlur=sel?14:0;g.stroke();g.shadowBlur=0;g.restore();   // Rahmen exakt auf der Kartenkante, kein Außenabstand
    if(lk){g.save();g.globalAlpha=.66;g.fillStyle='#04020a';hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.fill();g.restore();hud.fancy(g,'GESPERRT',cx,r.y+r.h/2+8,20,['#ffffff','#8f7bff'],'center','#8f7bff',t)}
-   hud.fancy(g,T?T.name:'ZUFALL',cx,r.y+r.h-30,T?17:20,['#ffffff',col],'center',col,t,true);hud.txt(g,lk?'per Booster freischalten':T?T.desc:'neu bei jeder Revanche',cx,r.y+r.h-12,11,lk?'#ffd23f':'#d6c8ff','center');g.restore()}
-  hud.fancy(g,`${CHARACTERS[slots[v.c1]].name}`,W*.25,372,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,372,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,`${CHARACTERS[slots[v.c2]].name}`,W*.75,372,22,['#ffffff',P2C],'center',P2C,t);
+   hud.fam(F_DIG,()=>{hud.fancy(g,dig(T?T.name:'ZUFALL'),cx,r.y+r.h-30,T?17:20,['#ffffff',col],'center',col,t,true);hud.txt(g,dig(lk?'per Booster freischalten':T?T.desc:'neu bei jeder Revanche'),cx,r.y+r.h-12,11,lk?'#ffd23f':'#d6c8ff','center')});g.restore()}
+  hud.fam(F_DIG,()=>{hud.fancy(g,dig(CHARACTERS[slots[v.c1]].name),W*.25,372,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,372,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,dig(CHARACTERS[slots[v.c2]].name),W*.75,372,22,['#ffffff',P2C],'center',P2C,t)});
   hud.txt(g,A.mode==='aivsai'?'KI 1':'SPIELER 1',W*.25,390,11,'#9fe8ff','center');hud.txt(g,A.mode==='aivsai'?'KI 2':'SPIELER 2',W*.75,390,11,'#c9a0ff','center');
   hud.txt(g,'A / D  oder  ◀ / ▶  Stage wählen',W/2,452,14,'#d6c8ff','center');
   if(Math.sin(t*.14)>-.4)hud.fancy(g,'ENTER / G / KLICK – KAMPF STARTEN',W/2,488,22,['#ffffff','#9fe8ff'],'center','#8f7bff',t);

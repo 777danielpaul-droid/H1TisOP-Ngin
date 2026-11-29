@@ -177,22 +177,9 @@ code,.st-sm code,.st-help code,.st-help summary{}
 input[type=range]{accent-color:var(--cy);height:8px}
 .row,td{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.2) 10%,rgba(255,255,255,.2) 90%,transparent)}
 
-/* ---- Titelbildschirm: Graffiti-Tag „H!TisOP“ schreibt sich beim Laden selbst hin (nur die Schrift, kein Künstler) ---- */
-#start h1.tag{margin:0;font-size:0;line-height:0;width:min(430px,38vw);pointer-events:none;filter:drop-shadow(0 0 8px rgba(127,232,255,.45)) drop-shadow(0 0 22px rgba(143,123,255,.35));transform:rotate(-4deg);transform-origin:left center}
-#start h1.tag svg{display:block;width:100%;height:auto;overflow:visible}
-#start h1.tag path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#start h1.tag .sh{stroke:#04051a;stroke-width:29;stroke-opacity:.85;transform:translate(3px,4px)}
-#start h1.tag .ma{stroke:url(#tagG);stroke-width:18}
-#start h1.tag .hi{stroke:#fff;stroke-width:3.2;stroke-opacity:.85;transform:translate(-1.5px,-2px)}
-#start h1.tag .sh,#start h1.tag .ma,#start h1.tag .hi{stroke-dasharray:1 1.001;stroke-dashoffset:1;animation:tagw var(--l) cubic-bezier(.45,.05,.4,1) var(--d) forwards}
-@keyframes tagw{to{stroke-dashoffset:0}}
-#start h1.tag .drip{stroke:#c3ecff;stroke-width:3.4;stroke-dasharray:1 1.001;stroke-dashoffset:1;animation:tagw 1.3s ease-in var(--d) forwards}
-#start h1.tag .gl{opacity:0;animation:tagt var(--r) ease-in-out var(--d) infinite}
-#start h1.tag .gl path{stroke:#eaf8ff;stroke-width:1.1}#start h1.tag .gl rect{fill:#fff}
-@keyframes tagt{0%,100%{opacity:0;transform-box:fill-box}45%{opacity:1}55%{opacity:.9}}
-/* Schriftzug schreibt sich erst, wenn das Intro vorbei/übersprungen ist (main.js setzt #start.go) */
-#start:not(.go) h1.tag *{animation-play-state:paused!important}
-@media (prefers-reduced-motion:reduce){#start h1.tag .sh,#start h1.tag .ma,#start h1.tag .hi,#start h1.tag .drip{animation:none;stroke-dashoffset:0}}
+/* ---- Titelanimation: transparentes Canvas-Overlay (nur Blitze + Schriftzug) ---- */
+#titlefx{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--app-w),calc(var(--app-h)*1.7778));aspect-ratio:16/9;pointer-events:none;z-index:39;display:none}
+#titlefx.on{display:block}
 
 /* ---- Intro-Video (Spielstart) ---- */
 #intro{position:fixed;inset:0;z-index:300;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease}
@@ -653,7 +640,8 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
 .cl-form input{width:100%;box-sizing:border-box;padding:12px 14px;background:#07082a;color:#eaf6ff;border:1px solid var(--ice-dim);border-radius:0;font:600 17px var(--f-ui,system-ui)}
 .cl-form input:focus{outline:2px solid var(--cy);outline-offset:1px}
 .cl-form button{padding:14px 20px;font-size:18px;min-height:44px}
-#start #acct{position:fixed;top:18px;right:22px;pointer-events:auto;cursor:pointer;padding:9px 18px;font:700 14px var(--f-ui,system-ui);letter-spacing:.14em;color:#f6fbff;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 55%,rgba(10,16,50,.2));backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.4),0 4px 14px rgba(0,0,20,.3);clip-path:none;transition:box-shadow .2s,color .2s}
+#start #acct{position:fixed;top:18px;right:22px;pointer-events:auto;cursor:pointer;padding:9px 18px;font:700 14px var(--f-ui,system-ui);letter-spacing:.14em;color:#f6fbff;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 55%,rgba(10,16,50,.2));backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);border:1px solid rgba(255,255,255,.42);border-radius:0;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.4),0 4px 14px rgba(0,0,20,.3);transition:box-shadow .2s,color .2s,opacity .3s ease,transform .3s ease,visibility 0s}
+#start.min #acct{opacity:0;transform:translateY(-10px);pointer-events:none;visibility:hidden;transition:opacity .28s ease,transform .3s ease,visibility 0s .3s}
 #start #acct:hover,#start #acct:focus-visible{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px #fff,0 0 16px rgba(127,232,255,.5);outline:none}
 #start #acct.in{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px var(--cy),0 0 12px rgba(127,232,255,.35)}
 #start #acct.hidden{display:none}
@@ -692,3 +680,28 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
 }
 ::-webkit-scrollbar-thumb:active{filter:brightness(1.15)}
 ::-webkit-scrollbar-corner{background:transparent}
+
+/* ==== Letzter Glas-Durchgang: verbliebene Graphit-/Dunkelteilchen in Menüs und Hinweisen ==== */
+#hint,#musicbtn,#bgbtn,#intro-skip,#intro-snd,#padtoast{
+ color:#f6fbff!important;
+ border:1px solid rgba(255,255,255,.42)!important;
+ border-radius:14px!important;
+ background:
+  radial-gradient(120% 90% at 10% -10%,rgba(255,255,255,.32),rgba(255,255,255,0) 55%),
+  linear-gradient(180deg,rgba(255,255,255,.20),rgba(120,160,255,.08) 55%,rgba(8,12,40,.28))!important;
+ backdrop-filter:blur(18px) saturate(1.6) brightness(1.06);
+ -webkit-backdrop-filter:blur(18px) saturate(1.6) brightness(1.06);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.12),0 8px 26px rgba(0,0,20,.35),0 0 20px rgba(127,232,255,.18)!important;
+ text-shadow:0 1px 2px rgba(0,0,20,.45)
+}
+:is(#menu,#studio,#bgpanel,#musicpanel,#net,#cloud) kbd,#bgbtn kbd,#musicbtn kbd{
+ color:#f6fbff!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(150,170,255,.08))!important;
+ border:1px solid rgba(255,255,255,.42)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 8px rgba(127,232,255,.25)!important
+}
+#devcon .dcrow,.mv-box,.mv-th,.mv-strip{
+ background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03))!important;
+ border-color:rgba(255,255,255,.28)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,16,.3)!important
+}
