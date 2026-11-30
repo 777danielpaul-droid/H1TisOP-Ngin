@@ -62,6 +62,16 @@ export function drawSlots(g,hud,u){
   const hit=Math.max(0,1-(el-stop)/280);if(hit>0){g.save();g.globalAlpha=hit*.9;g.strokeStyle=SYM[final].col;g.lineWidth=2.5;g.shadowColor=SYM[final].col;g.shadowBlur=24;hud.kChamfer(g,r.x,r.y,r.w,r.h,12);g.stroke();g.restore()}}
  // Jackpot-Strahlen
  if(s.phase==='result'&&s.outcome&&s.outcome.kind==='jackpot'){g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(W/2,ry+rh/2,10,W/2,ry+rh/2,320);q.addColorStop(0,'rgba(127,232,255,.55)');q.addColorStop(.5,'rgba(185,139,255,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(W/2-320,ry-160,640,500);g.restore()}
+ if(s.phase==='result'&&s.outcome&&(s.outcome.kind==='jackpot'||s.outcome.kind==='triple')){
+  if(!s.fx){const big=s.outcome.kind==='jackpot',pal=big?['#ffe27a','#7fe8ff','#b98bff','#ff7fc8','#7dffd0','#ffffff']:[SYM[s.outcome.reels[0]].col,'#ffffff','#ffe27a'],N=big?16:3,bursts=[];
+   for(let k=0;k<N;k++)bursts.push({d:k*(big?230:260)+Math.random()*120,x:W/2+(Math.random()-.5)*(big?620:300),y:150+Math.random()*(big?150:90),col:pal[k%pal.length],n:big?46:24,sp:big?2.3+Math.random()*.9:1.6+Math.random()*.5,seed:Math.random()*6.28});
+   s.fx={t0:now,bursts}}
+  const fxT=now-s.fx.t0;g.save();g.globalCompositeOperation='lighter';
+  for(const b of s.fx.bursts){const t=fxT-b.d;if(t<0||t>1500)continue;const life=t/1500,fade=Math.pow(1-life,1.4);
+   for(let i=0;i<b.n;i++){const an=b.seed+i*6.2832/b.n,v=b.sp*(.65+.35*((i*7)%5)/4),dist=v*Math.sqrt(t)*15,px=b.x+Math.cos(an)*dist,py=b.y+Math.sin(an)*dist+t*t*.00013;
+    g.globalAlpha=fade;g.fillStyle=b.col;g.shadowColor=b.col;g.shadowBlur=8;g.beginPath();g.arc(px,py,1.2+2*(1-life),0,6.2832);g.fill()}
+   if(t<160){g.globalAlpha=(1-t/160)*.7;g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,16*(1-t/160)+4,0,6.2832);g.fill()}}
+  g.restore()}
  if(s.phase==='result'&&s.outcome){const o=s.outcome,col=o.kind==='jackpot'?'#ffe27a':o.kind==='miss'?'#9bbcc2':'#7dffd0',txt=o.kind==='jackpot'?'JACKPOT  ·  H!T x3':o.kind==='triple'?'DRILLING  ·  '+SYM[o.reels[0]].n:o.kind==='near'?'FAST JACKPOT  ·  H!T/KORVUS x2':o.kind==='pair'?'PAAR GEWONNEN':o.kind==='bonus'?'KORVUS BONUS  ·  WÄHLE EINE KARTE':'TROSTPREIS';
   hud.txt(g,txt,W/2,382,22,col,'center',col);
   if(o.prize){const p=o.prize,parts=[];if(p.packs)parts.push(p.packs+' BOOSTER');if(p.coins)parts.push(p.coins+' COINS');if(p.percent)parts.push(p.percent+' % KAWAII-RABATT');hud.txt(g,parts.join('   ·   '),W/2,408,13,'#ffffff','center')}

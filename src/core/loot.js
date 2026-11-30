@@ -87,6 +87,8 @@ export const spendTickets=(n=1)=>{if(!(n>=1)||LOOT.tickets<n)return false;LOOT.t
 export const SLOT_SYMBOLS=['tiger','st3g0','kitsune','anubis','rabe'];   // rabe = KORVUS
 export const SLOT_COST=1;
 export const SLOT_WEIGHTS=[.08,.24,.24,.22,.22];   // H!T selten, KORVUS bonus
+export const SLOT_JACKPOT_PERCENT=25;   // H!T x3
+export const SLOT_TRIPLE_PERCENT={st3g0:10,kitsune:10,anubis:15,rabe:15};   // Rabattmarke für den Shop bei 3 gleichen Figuren (ohne H!T)
 export const SLOT_BONUS=[
  {label:'5 BOOSTER',packs:5,coins:0,percent:0},
  {label:'400 COINS',packs:0,coins:400,percent:0},
@@ -99,9 +101,8 @@ export function slotReel(rnd=Math.random){const x=rnd();let a=0;for(let i=0;i<SL
 export function spinSlots(rnd=Math.random){if(!spendTickets(SLOT_COST))return null;const reels=[slotReel(rnd),slotReel(rnd),slotReel(rnd)],tri=reels[0]===reels[1]&&reels[1]===reels[2];
  let kind,prize,bonus=false;
  const counts={};for(const s of reels)counts[s]=(counts[s]||0)+1;const pair=Math.max(...Object.values(counts));
- if(tri&&reels[0]==='tiger'){kind='jackpot';prize={packs:5,coins:600,percent:30}}
- else if(tri&&reels[0]==='rabe'){kind='bonus';bonus=true;prize=null}
- else if(tri){kind='triple';prize={packs:1,coins:150,percent:10}}
+ if(tri&&reels[0]==='tiger'){kind='jackpot';prize={packs:5,coins:600,percent:SLOT_JACKPOT_PERCENT}}   // H!T x3 = Hauptpreis (25 %, großes Feuerwerk)
+ else if(tri){kind='triple';prize={packs:1,coins:150,percent:SLOT_TRIPLE_PERCENT[reels[0]]||10}}   // jede andere Figur x3: echter Gewinn + kleines Feuerwerk
  else if(reels.filter(s=>s==='tiger').length===2){kind='near';prize={packs:1,coins:60}}
  else if(reels.filter(s=>s==='rabe').length===2){kind='near';prize={coins:40,percent:5}}
  else if(pair>=2){kind='pair';prize={coins:25}}
