@@ -267,7 +267,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  box-shadow:inset 0 0 22px rgba(var(--h),.30),inset 0 0 0 1px rgba(255,255,255,.10),0 0 22px rgba(var(--h),.38);
  backdrop-filter:blur(2px) saturate(1.4);-webkit-backdrop-filter:blur(2px) saturate(1.4);
  animation:holoFlick 6s linear infinite;animation-delay:calc(var(--i,0)*-1.3s);cursor:pointer}
-#start .modes button:nth-child(1){--i:0}#start .modes button:nth-child(2){--i:1}#start .modes button:nth-child(3){--i:2}#start .modes button:nth-child(4){--i:3}#start .modes button:nth-child(5){--i:4}
+#start .modes button:nth-child(1){--i:0}#start .modes button:nth-child(2){--i:1}#start .modes button:nth-child(3){--i:2}#start .modes button:nth-child(4){--i:3}#start .modes button:nth-child(5){--i:4}#start .modes button:nth-child(6){--i:5}
 #start .modes button .mname{position:relative;z-index:1;color:#effcff;
  text-shadow:0 0 8px rgba(var(--h),.95),0 0 18px rgba(var(--h),.55),1.6px 0 rgba(255,60,210,.55),-1.6px 0 rgba(60,255,255,.55)}
 /* Scanlines */

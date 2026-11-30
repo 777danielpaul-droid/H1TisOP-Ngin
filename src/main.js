@@ -118,10 +118,10 @@ on('btn-playlist',()=>musicUi.open());
 on('btn-cloud',()=>cloudOpen());
 // ---- Startseite: Spielmodus vor dem ersten Kampf wählen (Arcade / Story / 2 Spieler / Melee) ----
 const startEl=$('start');const start=startEl&&startEl.nodeType===1?startEl:null;let startOpen=!!start,startI=0;
-const START_MODES=['arcade','story','versus','melee','online'];
+const START_MODES=['arcade','story','versus','melee','online','board'];
 const startPick=d=>{startI=(startI+d+START_MODES.length)%START_MODES.length;start.querySelectorAll('[data-mode]').forEach((b,i)=>b.classList.toggle('on',i===startI))};
 const startGo=()=>{startMode(START_MODES[startI])};
-const startMode=(m)=>{if(m==='online'){netOpen('start');return}arcade.setMode(m);startOpen=false;start.classList.add('hidden');canvas.focus();save('tf_startmode',m)};
+const startMode=(m)=>{if(m==='online'){netOpen('start');return}if(m==='board'){cloudOpen('board');return}arcade.setMode(m);startOpen=false;start.classList.add('hidden');canvas.focus();save('tf_startmode',m)};
 // Titelmenü einklappen (freie Sicht auf den Demokampf): beim Betreten minimiert, nach ~2 s fährt es als Hologramm aus; V / Knopf schaltet um
 // Cursor gekoppelt: 2 s ohne Mausbewegung -> Menü klappt ein, Bewegung -> klappt wieder aus. Manuell eingeklappt (V/Knopf) bleibt es zu, bis man es selbst wieder öffnet.
 let startMinT=0,startIdleT=0,startPinned=false;
