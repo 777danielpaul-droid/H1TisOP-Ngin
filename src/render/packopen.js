@@ -24,7 +24,7 @@ export const poA=(c,a)=>c.length===7?c+a:c;   // '#rrggbb' + Alpha-Hex
 export const PO_TITLES=['','NICE!','STARK!','WOW!','JACKPOT!!'];
 export const PO_GOLD='#72e9f4';
 export class PackOpen{
- constructor(rewards,sfx,style){this.items=rewards.map(r=>({r,tier:prizeTier(r),face:prizeFace(r)}));this.sfx=sfx||null;this.special=!!rewards.special;this.style=style||(this.special?SPECIAL_STYLE:packStyle());this.fw=new ParticleSystem();
+ constructor(rewards,sfx,style,from){this.from=from||null;this.items=rewards.map(r=>({r,tier:prizeTier(r),face:prizeFace(r)}));this.sfx=sfx||null;this.special=!!rewards.special;this.style=style||(this.special?SPECIAL_STYLE:packStyle());this.fw=new ParticleSystem();
   this.ph='idle';this.pt=0;this.a=0;this.acc=0;this.k=0;this.ta=-1;this.flash=0;this.shake=0;this.ray=0;this.q=[];this.col=PO_GOLD;this._n=null;this.title=null;
   this.maxTier=Math.max(0,...this.items.map(i=>i.tier));
   // Feuerwerksraketen: Ring + Glitter in der Preis-Farbe; Riesenblumen (mega) bekommen ihren Effekt selbst
@@ -130,12 +130,12 @@ export class PackOpen{
   // Pack-Art (Sprite-Sheet): Ruhe + Knittern = erste Frames, ab TEAR-10 spielen die Frames des Aufreißens (Streifen hebt sich, löst sich, fliegt davon); ohne Art bleibt das alte Zerschneiden des Sprites
   const K=this.style&&this.style.k,art=K&&packArtReady(K)?packArt(K):null,fi=p=>Math.min(art.n-1,Math.max(0,Math.floor(art.tear-1+p*(art.n-art.tear))));
   if(P==='pop'||P==='show'||P==='out'||P==='sum'){if(this.ta<0||this.ta>(art?110:80))return}
-  if(P==='idle'){const e=poCl(t/38),b=e<1?(1-Math.pow(1-e,3))+Math.sin(e*Math.PI*3)*(1-e)*.12:1;y=PO.cy-(1-b)*340+Math.sin(fa*.05)*6;rot=Math.sin(fa*.04)*.035}
+  if(P==='idle'&&this.from){const k=poCl(t/16),e=1-Math.pow(1-k,3);x=this.from.x+(PO.cx-this.from.x)*e;y=this.from.y+(PO.cy-this.from.y)*e+Math.sin(fa*.05)*6*e;rot=Math.sin(fa*.04)*.035*e;sc=this.from.h/h+(1-this.from.h/h)*e}   // aus der Auswahl (from = {x,y,h} des Packs dort): das große Pack gleitet an seinen Platz, kein neuer Einflug\n  else if(P==='idle'){const e=poCl(t/38),b=e<1?(1-Math.pow(1-e,3))+Math.sin(e*Math.PI*3)*(1-e)*.12:1;y=PO.cy-(1-b)*340+Math.sin(fa*.05)*6;rot=Math.sin(fa*.04)*.035}
   else if(P==='tear'&&t<PO.tearAt){const k=t/PO.tearAt,amp=k*k*8;x+=Math.sin(t*2.3)*amp;y+=Math.cos(t*3.1)*amp*.6;sc=1+k*.07;rot=Math.sin(t*1.7)*amp*.006}
   else sc=1.07;
   g.save();g.translate(x,y);g.rotate(rot);g.scale(sc,sc);
   const pts=this.zig(w,h),ripped=this.ta>=0;
-  if(!ripped){g.save();g.shadowColor=PO_GOLD;g.shadowBlur=22;if(art){const pr=P==='tear'?(t-(PO.tearAt-10))/32:-1;packFrame(g,K,pr>=0?fi(pr):P==='tear'?Math.min(art.tear-1,Math.floor(t/(PO.tearAt-10)*art.tear)):0,0,0,h)}   // Sheet-Frames: Ruhe/Knittern bis zum Aufreißen
+  if(!ripped){g.save();g.shadowColor=PO_GOLD;g.shadowBlur=22;if(art){const pr=P==='tear'?(t-(PO.tearAt-10))/32:-1;{const fr=pr>=0?fi(pr):P==='tear'?Math.min(art.tear-1,Math.floor(t/(PO.tearAt-10)*art.tear)):0;if(fr>0||!packSprite(g,this.style,0,0,h))packFrame(g,K,fr,0,0,h)}}   // Frame 0 (Ruhe, solange nicht aufgerissen) = hochaufgelöste, freigestellte Vollabbildung; erst die Aufreiß-Frames kommen aus dem (weicheren) Sheet   // Sheet-Frames: Ruhe/Knittern bis zum Aufreißen
    else if(!packSprite(g,this.style,0,0,h)){g.fillStyle='#16303a';g.fillRect(-w/2,-h/2,w,h)}g.restore();
    if(P==='idle'||P==='tear'){g.save();g.beginPath();g.rect(-w/2+6,-h/2+6,w-12,h-12);g.clip();g.globalCompositeOperation='lighter';const sx=-w+((fa*(P==='idle'?1.6:4))%(w*3));const gr=g.createLinearGradient(sx,0,sx+60,0);gr.addColorStop(0,'#ffffff00');gr.addColorStop(.5,'#ffffff55');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(-w/2,-h/2,w,h);g.restore()}
    if(P==='tear'&&t>12&&!art){const p=poCl((t-12)/(PO.tearAt-14)),m=Math.max(1,Math.round(pts.length*p));g.save();g.shadowColor='#c9fbff';g.shadowBlur=14;g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();for(let i=0;i<m;i++)i?g.lineTo(pts[i][0],pts[i][1]):g.moveTo(pts[i][0],pts[i][1]);g.stroke();g.restore()}}

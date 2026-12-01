@@ -39,17 +39,13 @@ console.log('  ✓ gültiger Spielstand + unbekannte neue Felder werden angenomm
  await no(u,JSON.stringify({loot:{blob:'x'.repeat(40000)}}),/invalid_save|check|violates/,'Größenlimit');
  assert.equal((await db.query('select count(*)::int as n from public.savegames')).rows[0].n,before,'abgelehnte Spielstände wurden nicht gespeichert')}
 console.log('  ✓ Unmögliches wird abgelehnt (Typen, Grenzen, Codes, Größe, __proto__, Tiefe)');
-// 3) Zuwachs-Grenzen für Tickets und Rabattcodes (24-Stunden-Fenster; die Buchführung liegt außerhalb der Reichweite des Spielers)
+// 3) Zuwachs-Grenze für Rabattcodes (Tickets: seit 20261130000000_tickets_ohne_limit.sql unbegrenzt bis 500) (24-Stunden-Fenster; die Buchführung liegt außerhalb der Reichweite des Spielers)
 {const T=n=>mut(d=>{d.loot.tickets=n;d.loot.codes=[]}),C=n=>mut(d=>{d.loot.tickets=0;d.loot.codes=Array.from({length:n},(_,i)=>({code:'KAWAII5-A'+String(i).padStart(3,'0'),percent:5,at:1}))});
- const u=await user();await ok(u,T(0));await unlock(u);await ok(u,T(15));await unlock(u);await no(u,T(16),/invalid_save: tickets/,'16. neues Ticket am selben Tag');await unlock(u);
- await ok(u,T(5));await unlock(u);await no(u,T(10),/invalid_save: tickets/,'ausgeben und wieder auffüllen zählt im selben Fenster mit (15 + 5 > 15)');await unlock(u);
- await db.exec(`update public.savegame_guard set win_start = now() - interval '25 hours' where user_id='${u}'`);await ok(u,T(10));assert.equal((await guard(u)).tickets_gain,5,'neues Fenster: nur der neue Zuwachs zählt');
- await db.exec(`delete from public.savegames where user_id='${u}'`);await unlock(u);await ok(u,T(10));assert.equal((await guard(u)).tickets_gain,5,'Zeile löschen und neu anlegen setzt die Buchführung nicht zurück (Ausgangsstand bleibt 10)');
- await db.exec(`delete from public.savegames where user_id='${u}'`);await unlock(u);await no(u,T(30),/invalid_save: tickets/,'nach Löschen: 20 neue Tickets sind trotzdem zu viel');
+ const u=await user();await ok(u,T(0));await unlock(u);await ok(u,T(5));await unlock(u);await ok(u,T(30));await unlock(u);await ok(u,T(100));await unlock(u);await ok(u,T(500));await unlock(u);await no(u,T(501),/invalid_save/,'mehr als 500 Tickets bleibt verboten (sg_loot)');await unlock(u);
  const c=await user();await ok(c,C(0));await unlock(c);await ok(c,C(6));await unlock(c);await no(c,C(7),/invalid_save: codes/,'7. Rabattcode am selben Tag');
  const f=await user();await ok(f,T(0));await no(f,T(0),/too fast/,'zwei Speichervorgänge innerhalb einer Sekunde');await unlock(f);await ok(f,T(0));
  const w=await user();await ok(w,T(0));await unlock(w);await ok(w,T(3));assert.equal((await guard(w)).tickets_gain,3,'Upsert zählt den Zuwachs genau einmal (nicht je Trigger-Zweig)')}
-console.log('  ✓ Tickets/Rabattcodes: Zuwachs je 24 h begrenzt, Löschen/Neuanlegen und Upsert umgehen die Grenze nicht, Mindestabstand');
+console.log('  ✓ Tickets: Zuwachs nicht mehr begrenzt (nur Gesamtgrenze 500); Rabattcodes: Zuwachs je 24 h begrenzt, Mindestabstand');
 // 4) Rechte: kein Zugriff auf fremde Zeilen, Buchführung und Hilfsfunktionen; kein DELETE/TRUNCATE
 {const A=await user(),B=await user();await ok(A,good);
  for(const q of['delete from public.savegames','truncate public.savegames','select * from public.savegame_guard','update public.savegame_guard set tickets=0',"insert into public.savegame_guard(user_id) values (gen_random_uuid())",

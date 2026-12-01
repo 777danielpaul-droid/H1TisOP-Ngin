@@ -7,22 +7,22 @@ import{Arcade}from'./core/arcade.js';
 import{CHARACTERS,ROSTER}from'./core/characters.js';
 import{ovrApplyAll,ovrSuspend}from'./core/overrides.js';
 import{MOVE_LIST,charMoves}from'./core/moves.js';
-import{SPEED,GFX,setGfx}from'./core/config.js';
+import{SPEED,GFX,GFX_PRESETS,setGfx}from'./core/config.js';
 import{weatherAmt,weatherMode}from'./core/weather.js';
-import{openPack,buyPack,LOOT,SHOP,CHAR_SHOP,CHAR_REQ,charReqMet,CARDS,shopCount,buyChar,ownsChar,ownsSkin,ownedStages,sellAdjust,sellCards,sellSelectDupes,sellPreview}from'./core/loot.js';
+import{openPack,availablePacks,buyPack,buyTicket,LOOT,SHOP,CHAR_SHOP,CHAR_REQ,charReqMet,CARDS,shopCount,buyChar,ownsChar,ownsSkin,ownedStages,sellAdjust,sellCards,sellSelectDupes,sellPreview}from'./core/loot.js';
 import{NetClient,netServerUrl,connectPatient}from'./core/netclient.js';
 import{NetMatch}from'./core/netmatch.js';
 import{NetInput,NET,encInput}from'./core/netplay.js';
 import{STAMINA,tuneClamp}from'./core/config.js';
 import{NetUi,netMessage}from'./render/netui.js';
 import{CloudUi}from'./render/cloudui.js';import{LegalUi}from'./render/legalui.js';
-import{cloudOn,cloudUser,cloudLast,cloudSignIn,cloudSignUp,cloudSignOut,cloudSync,cloudBoot,cloudMessage,cloudCheck,cloudGoogleOk,cloudGoogleStart,cloudSubmitScore,cloudPushName,cloudFlushScore,cloudBoard,cloudSetName,cloudName}from'./core/cloud.js';
+import{cloudOn,cloudUser,cloudLast,cloudSignIn,cloudSignUp,cloudSignOut,cloudSync,cloudBoot,cloudMessage,cloudCheck,cloudGoogleOk,cloudGoogleStart,cloudSubmitScore,cloudStartRun,cloudPushName,cloudFlushScore,cloudBoard,cloudSetName,cloudName}from'./core/cloud.js';
 import{loadScores}from'./core/score.js';
 import{skinCount,skinName}from'./render/skins.js';
 import{THEMES}from'./render/stage.js';
 import{hitDealerOpt}from'./render/storyhud.js';
 import{ITEMS}from'./core/items.js';
-import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
+import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
 import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRect,slotBackRect,slotBonusRect,slotBegin,slotPickBonus}from'./render/slotui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
@@ -73,7 +73,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)sound.suspe
 const musicFor=()=>arcade.state==='select'?'menu':'fight';   // Auswahlmenüs (Charakter/Stage/Editor) = Menü-Track, alles andere (Kampf, Zwischenscreens) = Kampf-Track
 // ---- Grafik: 'auto' | 0 Niedrig | 1 Mittel | 2 Hoch (gemerkt in localStorage tf_gfx). Auto startet auf Hoch und schaltet bei dauerhaft niedriger Bildrate herunter. ----
 let gfxMode=load('tf_gfx','auto');if(gfxMode!=='auto'&&!(+gfxMode>=0&&+gfxMode<=2))gfxMode='auto';
-const applyGfx=()=>{setGfx(gfxMode==='auto'?GFX.level:+gfxMode);renderer.applyGfx();resize()};
+const keepBloom=()=>{if(gfxMode==='auto')GFX.bloom=GFX_PRESETS[2].bloom};   // Auto-Qualität darf das Bild nicht „abdunkeln“: Bloom (Leuchten) bleibt auf Hoch, nur Auflösung/Effekte sinken
+const applyGfx=()=>{setGfx(gfxMode==='auto'?GFX.level:+gfxMode);keepBloom();renderer.applyGfx();resize()};
 // ---- Canvas immer scharf: interne Auflösung folgt der Fenstergröße (max. 3200 px breit) ----
 // Sichtbare Fläche als CSS-Variablen: auf dem Handy ist 100vh die Höhe OHNE Browserleiste -> Bild wäre bei sichtbarer Leiste zu groß und oben/unten abgeschnitten.
 // innerWidth/innerHeight ist immer genau das, was man sieht (mit oder ohne Leiste, im Vollbild, nach dem Drehen).
@@ -178,6 +179,7 @@ if(mmute)mmute.onclick=()=>{sound.setMusicMuted(!sound.mmuted);save('tf_music_mu
 const gsel=$('gfx');if(gsel){gsel.value=String(gfxMode);gsel.onchange=()=>{gfxMode=gsel.value;save('tf_gfx',gfxMode);if(gfxMode==='auto')setGfx(2);autoT=0;applyGfx()}}
 const wsel=$('weather');{const wm=weatherMode(load('tf_weather','all'));renderer.setWeather(wm);if(wsel){wsel.value=wm;wsel.onchange=()=>{save('tf_weather',weatherMode(wsel.value));renderer.setWeather(wsel.value)}}}   // Wetter: Blätter / Regen / Beides / Zufällig, gemerkt in localStorage tf_weather
 for(const k of['leaves','rain','fog']){const el=$('wx'+k),lb=$(k+'val');if(!el)continue;const v=Math.round(weatherAmt(load('tf_wx_'+k,k==='fog'?'2':'1'))*100);el.value=String(v);if(lb)lb.textContent=v+'%';renderer.setWeatherAmt(k,v/100);el.oninput=()=>{const p=+el.value;if(lb)lb.textContent=p+'%';renderer.setWeatherAmt(k,p/100);save('tf_wx_'+k,String(p/100))}}   // Regler Blättermenge / Regenmenge / Nebeldichte (0–200 %, gemerkt in tf_wx_*)
+{const bb=$('bgbright'),bl=$('bgbrval');if(bb){const v=Math.round((renderer.bd.opts.bright==null?1:renderer.bd.opts.bright)*100);bb.value=String(v);if(bl)bl.textContent=v+'%';bb.oninput=()=>{renderer.bd.setOpt('bright',bb.value/100);if(bl)bl.textContent=bb.value+'%'}}}   // Hintergrundhelligkeit
 const sp=$('speed');if(sp)sp.oninput=()=>{speed=+sp.value;$('speedval').textContent=speed.toFixed(1)+'×'};
 if(sp){sp.value=speed;$('speedval').textContent=speed.toFixed(1)+'×'}
 // ---- Startmenü (Charakterwahl): Tastatur + Maus ----
@@ -202,7 +204,11 @@ const lootCan=()=>{const st=arcade.state;return !menuOpen&&!renderer.sel.launchi
 const shopClip=new ShopClip(on=>{if(on){shopClip._mv=sound.mvol;sound.setMusicVolume(sound.mvol*.2)}else if(shopClip._mv!=null){sound.setMusicVolume(shopClip._mv);shopClip._mv=null}},()=>{clearInputs();canvas.focus()});   // Transfer-Clip beim Betreten des Shops (Musik währenddessen leiser)
 const lootOpen=mode=>{const u=renderer.lootUi;u.open=true;u.zoom=null;u.mode=mode;u.rewards=null;u.t=0;u.sel=0;u.msg=null;u.shopScroll=0;if(mode==='shop'){sound.unlock();shopClip.start()}};
 // Booster aufreißen: Animation (render/packopen.js) mit den schon gezogenen Belohnungen; ENTER/Klick treibt sie voran, ESC überspringt (Belohnungen sind bereits gespeichert)
-const lootReveal=rw=>{const u=renderer.lootUi;u.rewards=rw;u.po=new PackOpen(rw,(n,o)=>game.sfx(n,o));u.mode='reveal';u.t=0};
+const lootReveal=(rw,from)=>{const u=renderer.lootUi;u.rewards=rw;u.po=new PackOpen(rw,(n,o)=>game.sfx(n,o),undefined,from);u.mode='reveal';u.t=0};
+// Booster-Auswahl: erst die Edition wählen (Modus 'packs'), dann ENTER/Klick = dieses Pack öffnen. Nur eine Edition vorhanden -> schon vorgewählt.
+const lootPick=()=>{const u=renderer.lootUi;if(!(LOOT.packs>0)||!availablePacks().length)return;u.mode='packs';u.t=0;u.pi=Math.max(0,Math.min(availablePacks().length-1,u.pi|0))};
+const lootPickMove=dx=>{const u=renderer.lootUi,n=availablePacks().length;if(n>1){u.pi=(((u.pi|0)+dx)%n+n)%n;sound.unlock()}};
+const lootPickOpen=()=>{const u=renderer.lootUi,L=availablePacks(),ed=L[Math.max(0,Math.min(L.length-1,u.pi|0))];if(!ed)return;const b=packPickBox(0),rw=openPack(Math.random,ed.id);if(!rw)return;lootReveal(rw,{x:b.cx,y:b.y+b.h/2+Math.sin((u.t||0)*.05)*4,h:b.h})};
 const lootNext=()=>{const u=renderer.lootUi;if(!u.po||u.po.advance()){u.mode='main';u.t=0;u.po=null}};
 // Karten tauschen (Modus 'sell'): Auswahl liegt in u.sell = {kartenId:anzahl}; Logik/Preise in core/loot.js (sellAdjust, sellCards, SELL_MIN/SELL_BONUS)
 const lootSell=()=>{const u=renderer.lootUi;u.mode='sell';u.sell={};u.sel=Math.max(0,CARDS.findIndex(c=>(LOOT.cards[c.id]|0)>0));u.msg=null;u.t=0;sound.unlock()};
@@ -217,7 +223,9 @@ const sellMove=(dx,dy)=>{const u=renderer.lootUi,G=gridGeom(),n=CARDS.length;let
 const openOnlineShop=()=>{try{window.open(SHOP_ONLINE_URL,'_blank','noopener,noreferrer')}catch(e){const u=renderer.lootUi;u.msg='Link konnte nicht geöffnet werden: '+SHOP_ONLINE_URL;u.msgOk=false;u.msgAt=u.t}};
 const shopBuy=i=>{const u=renderer.lootUi;
  if(i===shopOnlineIndex()){openOnlineShop();return}
- if(i>=SHOP.length){const c=CHAR_SHOP[i-SHOP.length];if(!c)return;u.sel=i;   // Kämpfer-Karte: einmaliger, dauerhafter Kauf
+ if(i===SHOP.length){u.sel=i;   // Ticket-Karte: 1 Ticket für Coins (Slotmaschine)
+  if(buyTicket()){u.msg='+1 TICKET gekauft!';u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t;return}
+ if(i>SHOP.length){const c=CHAR_SHOP[i-SHOP.length-1];if(!c)return;u.sel=i;   // Kämpfer-Karte: einmaliger, dauerhafter Kauf
   if(ownsChar(c.id)){u.msg='Schon freigeschaltet!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}
   else if(!charReqMet(c.id)){u.msg=CHAR_REQ[c.id].txt+'!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}   // z. B. A1LIEN: erst Kapitel 5 abschließen
   else if(buyChar(c.id)){u.msg=CHARACTERS[c.id].name+' FREIGESCHALTET!';u.msgOk=true;game.sfx('fw_finale',{vol:.6})}
@@ -243,6 +251,7 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(u.open){if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
   if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0)return slotBonusRect(b)}if(hitSlotSpin(...L))return slotSpinRect();return hitSlotBack(...L)?slotBackRect():null}
   if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)return cardGridRect(ci);if(hitShopBtn(...L))return shopBtnRect();if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
+  if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0)return packPickBox(pi-(u.pi|0));if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
   if(u.mode==='main'){if(hitSellBtn(...L))return sellBtnRect();if(hitSlotOpen(...L))return slotOpenRect();if(hitShopBtn(...L))return shopBtnRect();if(LOOT.packs>0&&inR(lootOpenRect(),...L))return lootOpenRect();if(inR(lootCloseRect(),...L))return lootCloseRect()}return null}
  if(st!=='select'){const bs=endBtns();for(let i=0;i<bs.length;i++){const r=endBtnRect(i,bs.length);if(inR(r,...L)){endHot=i;return r}}return null}
  if(start&&hitStartSel(...L))return startSelRect();
@@ -265,7 +274,8 @@ canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&
   if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.mode='main';u.slot=null;u.t=0}return}
   if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.mode='main';u.t=0}}
   else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0;u.sell=null}}
-  else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitSlotOpen(...L)){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootReveal(openPack());else if(inR(lootCloseRect(),...L))u.open=false}
+  else if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0){if(pi===(u.pi|0))lootPickOpen();else{u.pi=pi;sound.unlock()}}else if(inR(lootOpenRect(),...L))lootPickOpen();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0}}
+  else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitSlotOpen(...L)){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootPick();else if(inR(lootCloseRect(),...L))u.open=false}
   else if(u.mode==='reveal'){const f=u.po&&u.po.hitSum(...L);if(f){u.zoom=f;u.zt=0}else lootNext()}
   return}}
  if(arcade.state==='select'&&canvasMenu()&&start&&hitStartSel(...logical(e))){toStart();return}
@@ -285,6 +295,9 @@ canvas.addEventListener('contextmenu',e=>{const u=renderer.lootUi;
  if(!canvasMenu()||(netMatch&&netMatch.phase!=='pick'))return;const st=arcade.state;
  if(st==='select'&&arcade.pvp){arcade.vsBack();e.preventDefault()}
  else if(st==='gameover'||st==='victory'||st==='vsover'){arcade.toSelect();e.preventDefault()}});   // Rechtsklick = Zurück: Booster/Shop eine Ebene hoch, 2-Spieler-Auswahl zurück, End-Bildschirm -> Charakterwahl
+// Booster-Auswahl: Mausrad / Trackpad blättert durch die Editionen (unten/rechts = nächste). Ein Schritt pro Rastung bzw. ab ~40 Pixel Trackpad-Weg, mit kurzer Sperre gegen Dauerfeuer.
+let _pkAcc=0,_pkAt=0,_pkEv=0;
+canvas.addEventListener('wheel',e=>{const u=renderer.lootUi;if(!u.open||u.mode!=='packs')return;e.preventDefault();const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY,now=performance.now();if(now-_pkEv>350)_pkAcc=0;_pkEv=now;_pkAcc+=d;if(Math.abs(_pkAcc)>=40&&now-_pkAt>140){lootPickMove(_pkAcc>0?1:-1);_pkAcc=0;_pkAt=now}},{passive:false});
 canvas.addEventListener('wheel',e=>{if(arcade.state!=='select'||arcade.pvp||menuOpen||studioIsOpen()||renderer.sel.launching||renderer.lootUi.open)return;const n=SLOTS().length;arcade.cursor=(arcade.cursor+(e.deltaY>0||e.deltaX>0?1:-1)+n)%n;e.preventDefault()},{passive:false});
 // ---- Online-Kampf (Lockstep: core/netplay.js + netmatch.js, Verbindung: core/netclient.js, Server: server/server.js, Oberfläche: render/netui.js) ----
 let netClient=null,netMatch=null,netBusy=false,netFrom='start',netLeaveAsk=false,netPendingRoom=null;
@@ -298,7 +311,8 @@ const netCat={chars:()=>ROSTER.map(id=>({id,name:CHARACTERS[id].name,desc:CHARAC
 const cloudWho=id=>(CHARACTERS[id]&&CHARACTERS[id].name)||id;   // vor cloudUi definiert: mount() ruft ctx() sofort auf
 const cloudUi=new CloudUi({open:()=>cloudOpen(),ctx:()=>({on:cloudOn(),user:cloudUser(),last:cloudLast,google:cloudGoogleOk(),name:cloudName(),local:loadScores().slice(0,5).map(e=>({...e,who:cloudWho(e.fighter)}))}),act:(a,v)=>cloudAct(a,v)});cloudUi.mount();
 // Arcade-Durchlauf beendet (core/arcade.js onRun): Bestwert in die Cloud, falls angemeldet (lokal ist er schon gespeichert)
-arcade.onRun=e=>{cloudSubmitScore(e).then(r=>{if(r&&r.state==='ok')padToast('☁ Highscore gesichert'+(r.rank?' · Platz '+r.rank:''),true);else if(r&&r.state==='rejected')padToast('☁ Highscore nicht gewertet (Werte nicht plausibel)',false);else if(r&&(r.state==='offline'||r.state==='error'))padToast('☁ Highscore wird später gesichert',false)}).catch(()=>{})};
+arcade.onStart=()=>cloudStartRun();   // Lauf-Marke für den Spielzeit-Abgleich der Bestenliste
+arcade.onRun=e=>{cloudSubmitScore(e).then(r=>{if(r&&r.state==='untracked')padToast('☁ Highscore bleibt lokal (Lauf ohne Cloud-Start)',false);else if(r&&r.state==='ok')padToast('☁ Highscore gesichert'+(r.rank?' · Platz '+r.rank:''),true);else if(r&&r.state==='rejected')padToast('☁ Highscore nicht gewertet (Werte nicht plausibel)',false);else if(r&&(r.state==='offline'||r.state==='error'))padToast('☁ Highscore wird später gesichert',false)}).catch(()=>{})};
 function cloudOpen(view){if(netMatch||intro.active)return;clearInputs();cloudUi.open(view)}
 async function cloudAct(a,v){
  if(a==='close'){cloudUi.close();canvas.focus();return}
@@ -414,11 +428,16 @@ addEventListener('keydown',e=>{
     else if(e.code==='ArrowRight'||e.code==='KeyD'){u.sel=(u.sel+1)%shopTotal();shopEnsureVisible(u)}
     else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ')shopBuy(u.sel);
     return}
+   if(u.mode==='packs'){const k=e.code;   // Booster-Auswahl
+    if(k==='Escape'||k==='KeyB'){u.mode='main';u.t=0}
+    else if(k==='ArrowLeft'||k==='KeyA')lootPickMove(-1);else if(k==='ArrowRight'||k==='KeyD')lootPickMove(1);
+    else if(k==='Enter'||k==='Space'||k==='KeyJ')lootPickOpen();
+    return}
    if(e.code==='Escape'||e.code==='KeyB'){if(u.mode==='reveal'){u.mode='main';u.t=0;u.po=null}else u.open=false}
    else if(e.code==='KeyT'&&u.mode==='main')lootSell();
    else if(e.code==='KeyS'&&u.mode==='main'){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}
    else if(e.code==='KeyP'&&u.mode==='main'){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}
-   else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'){if(u.mode==='reveal')lootNext();else if(LOOT.packs>0)lootReveal(openPack())}
+   else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'){if(u.mode==='reveal')lootNext();else if(LOOT.packs>0)lootPick()}
    return}}
  if(e.code==='KeyM'){setMenu(!menuOpen);return}
  if(e.code==='Escape'&&menuOpen){setMenu(false);return}
@@ -498,7 +517,7 @@ function loop(now){if(intro.active){last=now;padMenu(now);sound.music('menu');re
   if(mn){const hr=hoverTarget();renderer.hov.want=hr;canvas.style.cursor=hr?'pointer':'';renderer.endBtns=arcade.state!=='select'?endBtns():null;renderer.endHot=endHot}
   else{document.body.classList.remove('nocur','curon');canvas.style.cursor='';renderer.hov.want=null;renderer.endBtns=null}}sound.music(startOpen?'menu':musicFor());   // Titelmusik auf der Startseite, sonst Menü- / Kampf-Track
  if(gfxMode==='auto'&&!startOpen&&!menuOpen&&!document.hidden&&dt<500){autoT+=dt;slowAcc=Math.max(0,slowAcc+(dt>26?dt-16:-4));   // dauerhaft unter ~38 FPS => eine Stufe runter (nach 1,5 s Eingewöhnung)
-  if(autoT>1500&&slowAcc>350&&GFX.level>0){setGfx(GFX.level-1);renderer.applyGfx();resize();slowAcc=0;autoT=0}}
+  if(autoT>1500&&slowAcc>350&&GFX.level>0){setGfx(GFX.level-1);keepBloom();renderer.applyGfx();resize();slowAcc=0;autoT=0}}
  acc+=Math.min(100,dt);last=now;const STEP=1000/(60*(netMatch?SPEED:speed)*(startOpen?1:game.timeScale||1));   // Online: festes Tempo (beide Geräte müssen gleich schnell rechnen)
  while(acc>=STEP){if(startOpen){demo.step()}
   else if(netMatch&&netMatch.phase!=='pick'){if(arcade.state!=='select'&&netMatch.step())arcade.update();else{acc=netMatch&&netMatch.phase==='play'?Math.min(acc,STEP*3):0;break}}   // Online: nur rechnen, wenn die Eingabe des Gegners da ist (Lockstep)

@@ -31,3 +31,8 @@ services:
     startCommand: node server/server.js
     healthCheckPath: /healthz
     autoDeploy: true
+    envVars:
+      # Zugang zu /admin/stats (Betriebsübersicht: Spieler, Räume, abgelehnte Nachrichten, Sperren): Authorization: Bearer <Wert>. Render erzeugt den Wert selbst (Dashboard -> Environment). Ohne Wert gibt es die Seite nicht.
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # Optional (im Dashboard setzen, NICHT hier, falls du den Dienstnamen änderst): ALLOWED_ORIGINS=https://hit-isop.onrender.com,https://hitisop-online-server.onrender.com

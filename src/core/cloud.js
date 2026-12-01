@@ -119,10 +119,12 @@ export const cloudName=()=>{const n=cloudCleanName(clRd(CL_NAME));if(n.length>=2
 export function cloudSetName(n){const c=cloudCleanName(n);if(c.length<2)throw clErr('bad_name');clWr(CL_NAME,c);return c}
 const clInt=(v,hi)=>Math.max(0,Math.min(hi,Math.trunc(+v)||0));
 // e = Eintrag aus core/score.js. Gesendet wird NICHT die Punktzahl, sondern das Stage-Protokoll (e.log): der Server rechnet nach und lehnt Unmögliches ab, behält nur den besten Wert je Spieler.
-// Rückgabe {state:'ok'|'out'|'offline'|'error'|'rejected', rank, score (vom Server berechnet)}
-export async function cloudSubmitScore(e){if(!clCfg()||!clSess()||!e||!Array.isArray(e.log)||!e.log.length)return{state:'out'};
+// Spielzeit-Abgleich: beim Start eines Arcade-Durchlaufs eine einmalige Lauf-Marke (Startzeit auf der Server-Uhr) holen; ohne Konto/Netz leer (der Lauf zählt dann nur lokal)
+export async function cloudStartRun(){if(!clCfg()||!clSess())return'';try{const tok=await clToken();if(!tok)return'';const r=await clFetch('/rest/v1/rpc/start_run',{method:'POST',token:tok,body:{}});return typeof r==='string'&&/^[0-9a-f-]{36}$/i.test(r)?r.toLowerCase():''}catch(x){return''}}
+// Rückgabe {state:'ok'|'out'|'untracked'|'offline'|'error'|'rejected', rank, score (vom Server berechnet)}; 'untracked' = Lauf ohne Lauf-Marke (offline/abgemeldet gestartet): kann der Server nicht gegen die Spielzeit prüfen, bleibt lokal
+export async function cloudSubmitScore(e){if(!clCfg()||!clSess()||!e||!Array.isArray(e.log)||!e.log.length)return{state:'out'};if(!e.run)return{state:'untracked'};
  try{const tok=await clToken();if(!tok)return{state:'out'};
-  const r=await clFetch('/rest/v1/rpc/submit_highscore',{method:'POST',token:tok,body:{p_name:cloudName(),p_fighter:String(e.fighter||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,24)||'unknown',p_diff:clInt(e.diff,9),p_log:e.log}});
+  const r=await clFetch('/rest/v1/rpc/submit_highscore',{method:'POST',token:tok,body:{p_name:cloudName(),p_fighter:String(e.fighter||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,24)||'unknown',p_diff:clInt(e.diff,9),p_log:e.log,p_run:e.run}});
   clWr(CL_SENT,String(clInt(e.score,500000)));return{state:'ok',rank:r&&typeof r.rank==='number'?r.rank:0,score:r&&typeof r.score==='number'?r.score:0}}
  catch(x){if(x.code==='P0001'){clWr(CL_REJ,cloudCanon(e.log));return{state:'rejected',code:x.code}}   // vom Server als unmöglich/zu schnell abgelehnt: genau diesen Lauf nicht endlos wiederholen
   return{state:x.code==='network'?'offline':'error',code:x.code}}}
@@ -130,7 +132,7 @@ export async function cloudSubmitScore(e){if(!clCfg()||!clSess()||!e||!Array.isA
 export async function cloudPushName(){if(!clCfg()||!clSess())return false;try{const tok=await clToken();if(!tok)return false;await clFetch('/rest/v1/rpc/set_highscore_name',{method:'POST',token:tok,body:{p_name:cloudName()}});return true}catch(x){return false}}
 // Beim Start / nach dem Anmelden: besten lokalen Wert nachreichen, falls er noch nicht in der Cloud ist (Offline gespielt, vor dem Anmelden gespielt). Eintrag oder Liste (beste zuerst); abgelehnte Läufe werden übersprungen.
 export async function cloudFlushScore(best){if(!clSess())return null;const sent=parseInt(clRd(CL_SENT)||'0',10)||0,rej=clRd(CL_REJ);
- for(const e of Array.isArray(best)?best:[best]){if(!e||!Array.isArray(e.log)||!e.log.length||e.score<=sent||cloudCanon(e.log)===rej)continue;const r=await cloudSubmitScore(e);if(r.state!=='rejected')return r}
+ for(const e of Array.isArray(best)?best:[best]){if(!e||!e.run||!Array.isArray(e.log)||!e.log.length||e.score<=sent||cloudCanon(e.log)===rej)continue;const r=await cloudSubmitScore(e);if(r.state!=='rejected')return r}
  return null}
 export async function cloudBoard(limit=10){const n=clInt(limit,50)||10,j=await clFetch('/rest/v1/highscores?select=name,score,fighter,stages,diff,win&order=score.desc&limit='+n);
  return(Array.isArray(j)?j:[]).slice(0,n).map(r=>({name:cloudCleanName(r&&r.name)||'?',score:clInt(r&&r.score,500000),fighter:String(r&&r.fighter||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,24),stages:clInt(r&&r.stages,40),diff:clInt(r&&r.diff,9),win:!!(r&&r.win)}))}

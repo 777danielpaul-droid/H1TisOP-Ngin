@@ -7,7 +7,7 @@ import{Fighter}from'./fighter.js';
 import{Terrain}from'./terrain.js';
 import{buildParkour}from'./parkour.js';
 import{ITEMS,ITEM_METER_MAX,itemBlock,itemOf}from'./items.js';
-import{addPack,itemCount,takeItem,unlockAbility,abilityBonusAJ}from'./loot.js';
+import{addPack,addTicket,addSpecialPack,BOSS_TICKET_CHANCE,itemCount,takeItem,unlockAbility,abilityBonusAJ}from'./loot.js';
 
 // Story-Modus: Seitenscroller-Level. Der Spieler läuft nach rechts; an festen Punkten (ENC) wird die Kamera gesperrt und Insektenkrieger
 // (Mantis) springen in Gruppen von beiden Seiten herein. Erst wenn alle besiegt sind, geht es weiter (Checkpoint nach jeder Welle).
@@ -129,6 +129,8 @@ export class Story{
   if(v.char.storyBoss){if(BOSS_CINE[v.char.id])this.bossDown=v.char.id;   // Boss besiegt: Zeitlupe, Belohnung (2 Booster + Heilung), der restliche Schwarm bricht zusammen
    this.queue=[];g.slow=g.slowMax=EFFECT.koSlow;g.aberr=1;g.camera.kick(.06);g.shake=Math.max(g.shake,16);g.flash=Math.max(g.flash,10);g.flashColor=v.char.glow;g.fx.ps.ring(v.x,v.y-100,'#ffffff',240);g.sfx('fw_finale',{vol:.8});
    this.drop(v.x-34,.3,'pack');this.drop(v.x+34,.3,'pack');this.drop(v.x,.35,'heal');
+   if(Math.random()<BOSS_TICKET_CHANCE)this.drop(v.x+76,.3,'ticket');   // 50 %: Slot-Ticket
+   if(g.p1.hp>=g.p1.maxHp&&g.p1.state!=='ko'){this.drop(v.x-76,.3,'special');g.pop(g.p1.x,g.p1.y-230,'PERFEKT!','#ffe27a',1.3,{text:true})}   // Boss mit voller HP-Leiste besiegt: garantierter Spezialbooster
    for(const m of this.alive())this.mobDown(m,a,true);return}
   const hurt=g.p1.hp/g.p1.maxHp<.45;if(this.kills%3===0||Math.random()<.35)this.drop(v.x,.25,hurt||Math.random()<.5?'heal':'pack')}   // Gegner lassen Heilung ODER Booster fallen (bei wenig Leben immer Heilung)
  // Heilitem (Energiedrink): fällt aus Gegnern bzw. liegt nach jeder Welle bereit; Drüberlaufen = +25 % Leben
@@ -137,7 +139,9 @@ export class Story{
  drop(x,heal=.25,kind='heal'){x=Math.max(this.l+30,Math.min(this.r-30,x));this.items.push({kind,x,y:this.g.floorAt(x)-120,vy:-6,heal,age:0})}
  pickups(){const g=this.g,p=g.p1;for(const it of this.items){it.age++;const fl=g.floorAt(it.x);it.vy+=.5;it.y=Math.min(fl-14,it.y+it.vy);if(it.y>=fl-14)it.vy=0;
   if(p.hp>0&&Math.abs(p.x-it.x)<42&&p.y>fl-70&&p.y<=fl+30&&it.y>=fl-14){it.got=true;g.sfx('ui_round_start',{vol:.5,rate:1.6});
-   if(it.kind==='pack'){addPack();g.fx.ps.ring(it.x,fl-40,'#ffd23f',110);g.pop(it.x,fl-130,'+1 BOOSTER','#ffd23f',1.1,{text:true})}
+   if(it.kind==='ticket'){addTicket();g.fx.ps.ring(it.x,fl-40,'#ffd23f',130);g.pop(it.x,fl-130,'+1 TICKET','#ffd23f',1.2,{text:true})}
+   else if(it.kind==='special'){addSpecialPack();g.fx.ps.ring(it.x,fl-40,'#7dff9a',140);g.pop(it.x,fl-130,'+1 SPEZIAL-BOOSTER','#7dff9a',1.2,{text:true})}
+   else if(it.kind==='pack'){addPack();g.fx.ps.ring(it.x,fl-40,'#ffd23f',110);g.pop(it.x,fl-130,'+1 BOOSTER','#ffd23f',1.1,{text:true})}
    else{const h=Math.round(p.maxHp*it.heal);p.hp=Math.min(p.maxHp,p.hp+h);g.fx.ps.ring(it.x,fl-40,'#7dff9a',110);g.pop(it.x,fl-130,'+'+h,'#7dff9a',1.2)}}}
   this.items=this.items.filter(i=>!i.got&&i.age<1800)}
  // Fähigkeit freischalten (Kapitel-Config reward): Effekte hier nur über g.fx/g.shake/g.flash, gezeichnet wird in render/questdeco.js

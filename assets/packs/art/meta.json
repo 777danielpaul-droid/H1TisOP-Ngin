@@ -8,8 +8,8 @@
   "bh": 360,
   "by": 8,
   "tear": 9,
-  "fullw": 417,
-  "fullh": 720
+  "fullw": 850,
+  "fullh": 1469
  },
  "premium": {
   "aspect": 0.57756,
@@ -20,7 +20,7 @@
   "bh": 360,
   "by": 8,
   "tear": 8,
-  "fullw": 416,
-  "fullh": 720
+  "fullw": 700,
+  "fullh": 1212
  }
 }

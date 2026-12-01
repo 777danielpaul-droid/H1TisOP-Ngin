@@ -17,7 +17,9 @@ export function stageScore(st,o={}){st=st||freshStats();const S=SCORE,won=!!o.wo
   row:[won?1:0,iv(st.hits,9999),iv(st.taken,9999),iv(st.maxCombo,99),iv(st.perfect,9),iv(hpC,999),iv(tm,999),iv(o.rounds,99),o.boss?1:0]}}
 export const newRun=()=>({total:0,stages:0,hits:0,taken:0,maxCombo:0,log:[]});
 export const addStage=(run,b)=>({total:Math.min(SCORE.cap,run.total+b.total),stages:run.stages+(b.won?1:0),hits:run.hits+b.hits,taken:run.taken+b.taken,maxCombo:Math.max(run.maxCombo,b.maxCombo),log:[...run.log,b.row]});
-export const runEntry=(run,o={})=>({score:run.total,fighter:String(o.char||''),stages:run.stages,diff:o.diff|0,win:!!o.win,hits:run.hits,taken:run.taken,maxCombo:run.maxCombo,at:Date.now(),log:run.log});
+// Lauf-Marke vom Server (start_run): UUID, sonst leer
+export const cleanRun=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''))?String(v).toLowerCase():'';
+export const runEntry=(run,o={})=>({score:run.total,fighter:String(o.char||''),stages:run.stages,diff:o.diff|0,win:!!o.win,hits:run.hits,taken:run.taken,maxCombo:run.maxCombo,at:Date.now(),log:run.log,run:cleanRun(o.token)});
 // Prüfung wie auf dem Server: Rückgabe {ok:true,score,stages,win,hits,taken,maxCombo} oder {ok:false,reason}
 export function verifyRun(log,diff){const S=SCORE,L=LIMITS,bad=reason=>({ok:false,reason});
  if(!Array.isArray(log)||log.length<1||log.length>L.maxStages)return bad('länge');
@@ -31,10 +33,17 @@ export function verifyRun(log,diff){const S=SCORE,L=LIMITS,bad=reason=>({ok:fals
   const sub=Math.max(0,h*S.hit+(c>=2?(Math.min(c,S.comboMax)-1)*S.comboStep:0)+(w?S.clear+p*S.perfectRound+(t===0?S.flawlessMatch:0)+hpC*S.hpPerRound/100+tm*S.timeSec:0)-t*S.taken);
   total=Math.min(S.cap,total+Math.min(S.cap,Math.round(sub*(1+S.diff*d)*(bs?S.boss:1))));if(w)stages++;hits+=h;taken+=t;combo=Math.max(combo,c);last=w}
  return{ok:true,score:total,stages,win:!!last,hits,taken,maxCombo:combo}}
+// Spielzeit-Abgleich (Server: start_run() + submit_highscore(); verifyPace = JS-Zwilling): Beim Start eines Durchlaufs holt das Spiel eine Lauf-Marke mit Startzeit auf der Server-Uhr. Beim Einsenden muss seit dem Start
+// mindestens so viel Zeit vergangen sein, wie das Protokoll braucht: je Runde Intro + K.O. (roundSec) und bei gewonnener Stage die gebrauchte Kampfzeit (99 s − Restzeit je gewonnene Runde) beim schnellsten Spieltempo (maxSpeed, Regler im Menü: 1–2,2×);
+// außerdem höchstens hitsPerSec Treffer je Sekunde (gemessen: KI gegen KI ca. 3 Treffer je Sekunde bei 1×). Zahlen müssen zu supabase/migrations/*_highscores.sql passen (tests/score.test.js prüft das).
+export const PACE={maxSpeed:2.2,roundSec:1.5,hitsPerSec:12,hitsSlack:30,tokenDays:7};
+export function minPlaySeconds(log){let s=0;for(const r of log){const w=r[0],tm=r[6],rd=r[7];s+=rd*PACE.roundSec+(w?Math.max(0,LIMITS.secPerRound*LIMITS.winRounds-tm)/PACE.maxSpeed:0)}return s}
+export function verifyPace(log,elapsedSec){const need=minPlaySeconds(log),hits=Math.min(99999,log.reduce((a,r)=>a+r[1],0));
+ if(!(elapsedSec>=need))return{ok:false,reason:'zu kurz',need};if(hits>PACE.hitsPerSec*elapsedSec+PACE.hitsSlack)return{ok:false,reason:'tempo',need};return{ok:true,need}}
 // ---- lokale Bestenliste (immer, auch ohne Konto) ----
 const SC_KEY='hitisop.scores',SC_MAX=20;
 const cleanLog=l=>Array.isArray(l)?l.slice(0,LIMITS.maxStages).map(r=>Array.isArray(r)?r.slice(0,9).map(x=>iv(x,1e6)):[]):[];
-export const cleanEntry=e=>e&&typeof e==='object'&&/^[a-z0-9_]{1,24}$/i.test(String(e.fighter))?{score:iv(e.score,SCORE.cap),fighter:String(e.fighter),stages:iv(e.stages,40),diff:iv(e.diff,9),win:!!e.win,hits:iv(e.hits,99999),taken:iv(e.taken,99999),maxCombo:iv(e.maxCombo,999),at:iv(e.at,9e15),log:cleanLog(e.log)}:null;
+export const cleanEntry=e=>e&&typeof e==='object'&&/^[a-z0-9_]{1,24}$/i.test(String(e.fighter))?{score:iv(e.score,SCORE.cap),fighter:String(e.fighter),stages:iv(e.stages,40),diff:iv(e.diff,9),win:!!e.win,hits:iv(e.hits,99999),taken:iv(e.taken,99999),maxCombo:iv(e.maxCombo,999),at:iv(e.at,9e15),log:cleanLog(e.log),run:cleanRun(e.run)}:null;
 export function loadScores(){try{const a=JSON.parse(localStorage.getItem(SC_KEY)||'[]');return(Array.isArray(a)?a:[]).map(cleanEntry).filter(Boolean).sort((x,y)=>y.score-x.score).slice(0,SC_MAX)}catch(e){return[]}}
 export const bestScore=()=>{const l=loadScores();return l.length?l[0].score:0};
 // Rückgabe: Platz (1 = neuer Rekord) oder 0 (nicht in der Liste / 0 Punkte)

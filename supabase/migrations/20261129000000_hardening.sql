@@ -166,8 +166,10 @@ declare
   t_new integer; c_new integer; gt integer; gc integer;
   c_gap     constant interval := interval '1 second';    -- Mindestabstand zwischen zwei Speichervorgängen (das Spiel wartet ohnehin ~3,5 s)
   c_window  constant interval := interval '24 hours';
-  c_tickets constant integer := 15;                      -- max. neue Tickets je Fenster (echt: ca. 1 pro Tag; ein Spezialpack bringt höchstens 3)
+  c_tickets constant integer := 5;                       -- max. neue Tickets je Fenster (24 h)
+  c_first_tickets constant integer := 10;                -- beim allerersten Speichern eines Kontos (vorher offline gesammelt, vor dem Anmelden) etwas mehr, sonst käme ein echter Spieler nie in die Cloud
   c_codes   constant integer := 6;                       -- max. neue Rabattcodes je Fenster
+  lim_t integer;
 begin
   perform public.savegame_check(new.data);
   -- Upsert (INSERT ... ON CONFLICT DO UPDATE): der INSERT-Zweig prüft nur die Form, gezählt wird im UPDATE-Zweig (sonst doppelt)
@@ -181,6 +183,7 @@ begin
   if not known then
     insert into public.savegame_guard (user_id) values (new.user_id) returning * into g;
   end if;
+  lim_t := case when known then c_tickets else c_first_tickets end;
   if g.last_write is not null and g.last_write > now() - c_gap then
     raise exception 'invalid_save: too fast' using errcode = 'P0001';
   end if;
@@ -189,7 +192,7 @@ begin
   end if;
   gt := greatest(0, t_new - g.tickets);
   gc := greatest(0, c_new - g.codes);
-  if g.tickets_gain + gt > c_tickets then raise exception 'invalid_save: tickets' using errcode = 'P0001'; end if;
+  if g.tickets_gain + gt > lim_t then raise exception 'invalid_save: tickets' using errcode = 'P0001'; end if;
   if g.codes_gain + gc > c_codes then raise exception 'invalid_save: codes' using errcode = 'P0001'; end if;
   update public.savegame_guard
      set win_start = g.win_start, tickets_gain = g.tickets_gain + gt, codes_gain = g.codes_gain + gc, tickets = t_new, codes = c_new, last_write = now()

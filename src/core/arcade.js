@@ -15,7 +15,7 @@ export const MAX_DIFF=AI_LEVELS.length-1;   // höchste wählbare Schwierigkeit 
 // Zustände: select | fight | clear | gameover | victory. Rein logisch (kein DOM) -> testbar.
 export class Arcade{
  constructor(game,p1,p2,ai,ai1=null){this.game=game;this.p1=p1;this.p2=p2;this.ai=ai;this.ai1=ai1;this.state='select';this.cursor=0;this.difficulty=0;
-  this.opponents=[];this.stage=0;this.t=0;this.player=null;game.arcade=this;this.run=newRun();this.lastScore=null;this.onRun=null;   // Punkte: run = laufender Durchlauf, lastScore = Aufschlüsselung der letzten Stage, onRun(entry) = Durchlauf beendet (Cloud-Highscore)
+  this.opponents=[];this.stage=0;this.t=0;this.player=null;game.arcade=this;this.run=newRun();this.lastScore=null;this.onRun=null;this.onStart=null;this.runToken='';this.runGen=0;   // Punkte: run = laufender Durchlauf, lastScore = Aufschlüsselung der letzten Stage, onRun(entry) = Durchlauf beendet (Cloud-Highscore)
   this.skins={};this.newUnlock=null;this.chapter=1;this.chOpen=new Set([1]);this.refreshChapters();this.mode='arcade';this.cpu=true;this.stocks=MELEE.stocks;   // mode: arcade | versus | aivsai | melee; cpu = Spieler 2 ist die KI (nur Melee); stocks = Leben im Melee
   this.vs={c1:0,c2:1,s1:0,s2:0,locked:[false,false],step:0,stage:0};this.vsStage=0;this.stageCount=5;this.online=false}
  get total(){return this.opponents.length}
@@ -42,7 +42,7 @@ export class Arcade{
  get hasNextChapter(){return this.mode==='story'&&this.chapter<CHAPTERS.length}
  leaveStory(){const g=this.game;g.stamForce=null;g.tuneForce=null;if(!g.story)return;   // lokale Ausdauer-Einstellung gilt wieder (Online setzt sie in startOnline)
   g.story=null;g.camera.story=null;g.fighters=[this.p1,this.p2];this.p2.x=620}
- start(playerId){if(this.mode==='story')return this.startStory(playerId);this.leaveStory();this.newUnlock=null;this.run=newRun();this.lastScore=null;this.player=playerId;this.opponents=Arcade.ladderFor(playerId);this.stage=0;this.p1.setChar(CHARACTERS[playerId],this.skinOf(playerId));this.beginStage()}
+ start(playerId){if(this.mode==='story')return this.startStory(playerId);this.leaveStory();this.newUnlock=null;this.run=newRun();this.openRun();this.lastScore=null;this.player=playerId;this.opponents=Arcade.ladderFor(playerId);this.stage=0;this.p1.setChar(CHARACTERS[playerId],this.skinOf(playerId));this.beginStage()}
  beginStage(){const g=this.game,oid=this.opponents[this.stage];this.p2.setChar(CHARACTERS[oid],this.skinOf(oid));this.applyDifficulty();
   {const own=ownedStages(this.stageCount);g.stageIndex=own[this.stage%own.length]}   // freigeschaltete Arenen der Reihe nach (bei mehr Gegnern als Arenen wiederholen sie sich)
   g.meleeOn=false;g.rematch();this.state='fight';this.t=0}
@@ -50,8 +50,10 @@ export class Arcade{
  setDifficulty(d){this.difficulty=Math.max(0,Math.min(MAX_DIFF,d|0));if(this.state!=='select')this.applyDifficulty()}
  // Punkte einer beendeten Stage (nur Arcade): Sieg -> weiter (clear/victory), Niederlage -> gameover. Ende des Durchlaufs = Highscore (lokal + onRun)
  scoreStage(st){if(this.mode!=='arcade')return;const b=stageScore(this.p1.sc,{won:st!=='gameover',diff:this.difficulty,boss:this.isBoss(),rounds:this.game.round});this.run=addStage(this.run,b);const fin=st!=='clear';this.lastScore={...b,run:this.run.total,final:fin,rank:0,best:0,stage:this.stage};
-  if(fin){const e=runEntry(this.run,{char:this.player,diff:this.difficulty,win:st==='victory'});this.lastScore.best=bestScore();this.lastScore.rank=saveScore(e);this.lastScore.entry=e;this.run=newRun();if(this.onRun)try{this.onRun(e)}catch(x){}}}
- retry(){this.run=newRun();this.lastScore=null;this.game.rematch();this.state='fight';this.t=0}
+  if(fin){const e=runEntry(this.run,{char:this.player,diff:this.difficulty,win:st==='victory',token:this.runToken});this.lastScore.best=bestScore();this.lastScore.rank=saveScore(e);this.lastScore.entry=e;this.run=newRun();this.runToken='';this.runGen++;if(this.onRun)try{this.onRun(e)}catch(x){}}}
+ // Lauf-Marke (Spielzeit-Abgleich der Cloud-Bestenliste): onStart() liefert (async) eine Marke vom Server; ohne Konto/Netz bleibt sie leer und der Lauf zählt nur lokal
+ openRun(){this.runToken='';const g=++this.runGen;if(!this.onStart)return;try{Promise.resolve(this.onStart()).then(t=>{if(g===this.runGen&&typeof t==='string')this.runToken=t}).catch(()=>{})}catch(x){}}
+ retry(){this.run=newRun();this.openRun();this.lastScore=null;this.game.rematch();this.state='fight';this.t=0}
  toSelect(){this.leaveStory();this.online=false;this.state='select';this.game.stageIndex=0;this.t=0;this.vsReset()}
  // ---- 2-Spieler-Modus (PvP): beide wählen einen Kämpfer, danach die Stage ----
  static slotIds(){return[...ROSTER,...(CHARACTERS.custom?['custom']:[])]}

@@ -9,7 +9,7 @@ export const BG_SLOTS=['all','title','select','fight'];
 export const BG_NAMES={all:'Überall',title:'Titelmenü',select:'Auswahlbildschirme',fight:'Kampf'};
 // Eingebaute Standard-Hintergründe (assets/bg/<name>.jpg, vom Build als window.__BGS__ eingebettet). Level-Reihenfolge = THEMES in stage.js.
 export const STD_BG=['neon_city','tempel','hafen','labyrinth','start'];
-export const BG_DEFAULTS={dim:.25,fit:'cover',parallax:true,houses:true};
+export const BG_DEFAULTS={dim:0,bright:1,fit:'cover',parallax:true,houses:true};
 export const BG_IMG_EXT=/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i,BG_VID_EXT=/\.(mp4|m4v|webm|ogv|ogg|mov)$/i;
 // Dateityp bestimmen: MIME zuerst, sonst Endung. -> 'image' | 'video' | null
 export const bgKind=f=>{if(!f)return null;const t=(f.type||'').toLowerCase(),n=f.name||'';
@@ -22,9 +22,10 @@ export const bgClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const bgHasDoc=()=>typeof document!=='undefined'&&!!document.body;
 export class Backdrop{
  constructor(){this.items={};this.media={};this.opts={...BG_DEFAULTS};this.persist=true;this.std={};this.ready=false;this.onchange=null;this.db=null;this._timer=null;this.mem={};
-  try{const o=JSON.parse(localStorage.getItem('hitisop.bg.opts')||'null');if(o&&typeof o==='object'){this.opts.dim=bgClamp(+o.dim,0,.9);if(isNaN(this.opts.dim))this.opts.dim=BG_DEFAULTS.dim;this.opts.fit=o.fit==='contain'?'contain':'cover';this.opts.parallax=o.parallax!==false;this.opts.houses=o.v===2?!!o.houses:true}}catch(e){}}
- saveOpts(){try{localStorage.setItem('hitisop.bg.opts',JSON.stringify({...this.opts,v:2}))}catch(e){}}
- setOpt(k,v){if(k==='dim')v=bgClamp(+v||0,0,.9);if(k==='fit')v=v==='contain'?'contain':'cover';if(k==='parallax'||k==='houses')v=!!v;this.opts[k]=v;this.saveOpts();this.emit()}
+  // Abdunkelung (dim): Standard 0. Gespeicherte Optionen mit v<3 (meist die frühere Standard-Abdunkelung von 25 %) werden einmalig auf 0 gesetzt; bewusst gewählte Werte bleiben ab v3.
+  try{const o=JSON.parse(localStorage.getItem('hitisop.bg.opts')||'null');if(o&&typeof o==='object'){this.opts.dim=o.v>=3?bgClamp(+o.dim,0,.9):0;if(isNaN(this.opts.dim))this.opts.dim=BG_DEFAULTS.dim;this.opts.bright=Number.isFinite(+o.bright)&&o.bright!=null?bgClamp(+o.bright,.5,1.5):1;this.opts.fit=o.fit==='contain'?'contain':'cover';this.opts.parallax=o.parallax!==false;this.opts.houses=o.v===2?!!o.houses:true}}catch(e){}}
+ saveOpts(){try{localStorage.setItem('hitisop.bg.opts',JSON.stringify({...this.opts,v:3}))}catch(e){}}
+ setOpt(k,v){if(k==='dim')v=bgClamp(+v||0,0,.9);if(k==='bright')v=bgClamp(+v||1,.5,1.5);if(k==='fit')v=v==='contain'?'contain':'cover';if(k==='parallax'||k==='houses')v=!!v;this.opts[k]=v;this.saveOpts();this.emit()}
  emit(){if(this.onchange)try{this.onchange()}catch(e){}}
  // ---- IndexedDB (Blob je Slot) ----
  openDb(){return new Promise(res=>{try{const r=indexedDB.open('hitisop-bg',1);r.onupgradeneeded=()=>r.result.createObjectStore('bg');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
@@ -94,7 +95,10 @@ export class Backdrop{
   else{const c=o.cam,par=P.parallax&&c,mul=par?Math.max(1.03,1.25*Math.pow(Math.max(.3,c.z||1),.4)):1.04,k=Math.max(W/sw,H/sh)*mul,dw=sw*k,dh=sh*k;
    let dx=0,dy=0;if(par){dx=bgClamp(-(c.x-W/2)*.04,-(dw-W)/2,(dw-W)/2);dy=bgClamp(-(c.y-H/2)*.04,-(dh-H)/2,(dh-H)/2)}
    g.drawImage(m.src(),(W-dw)/2+dx,(H-dh)/2+dy,dw,dh)}
-  const d=bgClamp(P.dim+(o.dimAdd||0),0,.95);if(d>0){g.fillStyle='rgba(5,2,12,'+d+')';g.fillRect(-60,-60,W+120,H+120)}return true}
+  const d=bgClamp(P.dim+(o.dimAdd||0),0,.95);if(d>0){g.fillStyle='rgba(5,2,12,'+d+')';g.fillRect(-60,-60,W+120,H+120)}
+  const br=P.bright==null?1:P.bright;   // Hintergrundhelligkeit (M-Menü → Optionen): <1 abdunkeln, >1 aufhellen
+  if(br<1){g.fillStyle='rgba(5,2,12,'+(1-br)+')';g.fillRect(-60,-60,W+120,H+120)}else if(br>1){g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,255,255,'+((br-1)*.4)+')';g.fillRect(-60,-60,W+120,H+120);g.restore()}
+  return true}
  // Videos, die gerade nicht gebraucht werden (anderer Bereich aktiv), pausieren: spart GPU/CPU
  startTimer(){if(this._timer||typeof setInterval==='undefined')return;this._timer=setInterval(()=>{const n=performance.now();for(const s in this.media){const m=this.media[s];if(m.kind==='video'&&!m.el.paused&&n-m.use>1500)m.el.pause()}},1000)}
 }

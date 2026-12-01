@@ -60,6 +60,13 @@ export const itemCount=id=>LOOT.items[id]|0;
 export const addItem=(id,n=1)=>{if(!isItem(id))return false;LOOT.items[id]=itemCount(id)+n;saveLoot();return true};
 export const takeItem=id=>{if(itemCount(id)<1)return false;LOOT.items[id]--;saveLoot();return true};   // genau ein Stück verbrauchen; leer -> false, nichts passiert
 export const addPack=(n=1)=>{LOOT.packs+=n;saveLoot()};
+// ---- Tickets (Slotmaschine): im Shop für Coins kaufbar, Bosse lassen sie fallen ----
+export const TICKET_PRICE=500;   // Coins pro Ticket (Shop-Karte direkt hinter den Boostern)
+export const BOSS_TICKET_CHANCE=.5;   // Story-Boss besiegt: Wahrscheinlichkeit auf 1 Ticket
+export const addTicket=(n=1)=>{LOOT.tickets+=n;saveLoot()};
+export const addSpecialPack=(n=1)=>{LOOT.packs+=n;LOOT.specials+=n;saveLoot()};   // Spezialbooster = wie Korvus' Tagespack (wird zuerst geöffnet)
+export const canBuyTicket=()=>LOOT.coins>=TICKET_PRICE;
+export function buyTicket(){if(LOOT.coins<TICKET_PRICE)return false;LOOT.coins-=TICKET_PRICE;LOOT.tickets++;saveLoot();return true}
 // ---- Fähigkeiten (Story-Modus, Metroidvania): werden durch Aufgaben freigeschaltet und bleiben im Spielstand. icon = Datei in assets/tiles (window.__TILES__) ----
 export const ABILITIES={doublejump:{id:'doublejump',name:'DOPPELSPRUNG',txt:'Ein zusätzlicher Luftsprung',icon:'icon_doublejump',bonusAJ:1},dash:{id:'dash',name:'DASH',icon:'icon_dash'},wallclimb:{id:'wallclimb',name:'WANDKLETTERN',icon:'icon_wallclimb'},slam:{id:'slam',name:'BODEN-SLAM',icon:'icon_slam'}};
 export const hasAbility=id=>!!LOOT.abilities[id];
@@ -121,7 +128,7 @@ export const CHAR_PRICE={rabe:10,cyberdemon:150,st3g0:150,leon:150,anubis:200,be
 export const CHAR_REQ={cyberdemon:{flag:'storydone5',txt:'Schließe Kapitel 5 ab'}};
 export const charReqMet=id=>!CHAR_REQ[id]||loadUnlocks().includes(CHAR_REQ[id].flag);
 export const CHAR_SHOP=Object.keys(CHAR_PRICE).map(id=>({id,price:CHAR_PRICE[id]}));
-export const shopCount=()=>SHOP.length+CHAR_SHOP.length;   // Karten im Shop: erst die Booster (Index 0..SHOP.length-1), dann die Kämpfer
+export const shopCount=()=>SHOP.length+1+CHAR_SHOP.length;   // Karten im Shop: erst die Booster (Index 0..SHOP.length-1), dann die Kämpfer
 export const charPrice=id=>CHAR_PRICE[id]|0;
 export const ownsChar=id=>ROSTER.includes(id);   // spielbar = freigeschaltet (Browser-Speicher 'hitisop.unlocks')
 export const canBuyChar=id=>charPrice(id)>0&&!!CHARACTERS[id]&&!ownsChar(id)&&charReqMet(id)&&LOOT.coins>=charPrice(id);
@@ -176,8 +183,14 @@ export function rollGood(rnd){const x=rnd(),card=r=>{let pool=CARDS.filter(c=>c.
 // Booster öffnen: 3 Belohnungen (meist Coins, ab und zu eine gewöhnliche Karte, selten EIN guter Treffer). null, wenn kein Booster da ist.
 // GUARANTEED_CARD: jeder Booster enthält mindestens EINE Sammelkarte (Testmodus; fürs fertige Spiel auf false stellen).
 export const GUARANTEED_CARD=true;
-export function openPack(rnd=Math.random){if(LOOT.packs<1)return null;LOOT.specials=Math.min(LOOT.specials|0,LOOT.packs);LOOT.packs--;
- if(LOOT.specials>0){LOOT.specials--;const sp=openSpecial(rnd);saveLoot();return sp}   // Spezialpacks zuerst (Ergebnis hat .special=true)
+// Booster-Editionen (Reihenfolge = Reihenfolge in der Auswahl). id 'first' = normale Packs, 'premium' = KORVUS-Spezialpacks. Vorrat: LOOT.packs = ALLE versiegelten Packs, LOOT.specials = davon Premium.
+// Neue Edition ergänzen: 1) Eintrag hier (k = Art-Schlüssel in assets/packs/art, siehe tools/make-pack-full.py + import-pack-sheets.py), 2) Zähler in packCount, 3) Zweig in openPack, 4) Speicherfeld in saveLoot/loadLoot.
+export const PACK_EDITIONS=[{id:'first',k:'first',name:'FIRST EDITION',sub:'ULTIMATE PACK'},{id:'premium',k:'premium',name:'FIRST EDITION',sub:'PREMIUM PACK',special:true}];
+export const packCount=id=>{const all=Math.max(0,LOOT.packs|0),sp=Math.min(Math.max(0,LOOT.specials|0),all);return id==='premium'?sp:id==='first'?all-sp:0};
+export const availablePacks=()=>PACK_EDITIONS.filter(e=>packCount(e.id)>0);
+// ed = gewählte Edition ('first' | 'premium'); ohne Angabe wie bisher (Spezialpacks zuerst).
+export function openPack(rnd=Math.random,ed=null){if(LOOT.packs<1)return null;LOOT.specials=Math.min(LOOT.specials|0,LOOT.packs);if(ed&&packCount(ed)<1)return null;LOOT.packs--;
+ if(ed?ed==='premium':LOOT.specials>0){LOOT.specials--;const sp=openSpecial(rnd);saveLoot();return sp}   // Premium-/Spezialpack (Ergebnis hat .special=true)
  const good=rnd()<GOOD_CHANCE,slot=Math.floor(rnd()*3);   // der gute Treffer (falls vorhanden) landet auf einem zufälligen Platz
  const out=[];for(let i=0;i<3;i++)out.push(good&&i===slot?rollGood(rnd):rollFiller(rnd));
  if(GUARANTEED_CARD&&!out.some(r=>r.type==='card')){   // keine Karte dabei -> einen Coin-Platz zur Karte machen (höchstens EINE gute Belohnung bleibt erhalten)
