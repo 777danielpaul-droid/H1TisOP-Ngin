@@ -1,6 +1,6 @@
 // Smoke-Test des gebauten Bundles mit DOM-Stub: Tasten-Mashing + Menü-Toggle + Rendering aller Zustände.
 const fs=require('fs');const L={};
-const P=()=>new Proxy(function(){},{get:(t,k)=>k==='classList'?{toggle(){},add(){},remove(){}}:k==='clientWidth'?1920:k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true},apply:()=>{}});
+const P=()=>new Proxy(function(){},{get:(t,k)=>k==='getContext'?mkctx:k==='getBoundingClientRect'?()=>({width:1920,height:1080,left:0,top:0}):k==='classList'?{toggle(){},add(){},remove(){}}:k==='clientWidth'?1920:k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true},apply:()=>{}});
 const mkctx=()=>new Proxy({},{get:(t,k)=>k in t?t[k]:(k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='createPattern'?()=>({}):()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
 const cvs=()=>({width:1920,height:1080,clientWidth:1920,getContext:mkctx,focus(){},addEventListener(){}});
 global.document={getElementById:id=>id==='screen'?cvs():P(),createElement:()=>cvs(),querySelectorAll:()=>[],documentElement:{},hidden:false,addEventListener(){}};

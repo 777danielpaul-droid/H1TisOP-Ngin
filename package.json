@@ -9,7 +9,7 @@
   "test:e2e-backdrop": "python3 tests/e2e-backdrop.py",
   "test:e2e-booster": "python3 tests/e2e-booster.py",
   "start": "node server/server.js",
-  "test:sql": "npm i --no-save --silent @electric-sql/pglite && node tests/sql-highscores.test.mjs && node tests/sql-savegames.test.mjs",
+  "test:sql": "npm i --no-save --silent @electric-sql/pglite && node tests/sql-highscores.test.mjs && node tests/sql-savegames.test.mjs && node tests/sql-rewards.test.mjs",
   "test:e2e-dealer": "python3 tests/e2e-dealer.py"
  },
  "dependencies": {

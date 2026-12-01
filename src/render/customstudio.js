@@ -1,6 +1,6 @@
 import{CHARACTERS}from'../core/characters.js';
 import{CUS_SHEETS,CUS_ANIMS,CUS_ANIM_LABELS,CUS_ATLAS_W,CUS_STAND_H,CUS_AIR_CENTER,CUS_TEMPLATES,CUS_LIMITS,CUS_DEFAULT,CUS_MOVE_GROUPS,CUS_MOVE_KEYS,CUS_MAX_MOVE_FRAMES,CUS_ADJ_LIMITS,CUS_ADJ_DEFAULT,CUS_MOVE_SPECS,cusMovePrompt,cusDetectGrid,cusMoveKeyFromName,cusKeyOut,cusPlanSheet,cusBuildAnims,cusCompleteAnims,cusClean,cusMakeChar,cusPrompt,
- cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace,cusMasterPrompt,cusSheetKeyFromName}from'../core/custom.js';
+ cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace,cusMasterPrompt,cusSheetKeyFromName,cusGalleryGroups,cusIsAirVariant,cusFrameGroup,CUS_BASE_SHEETS}from'../core/custom.js';
 import{registerSpriteChar,SPRITE_CHARS,sheet}from'./sprites.js';
 import{ovrAll,ovrSet,ovrReset,ovrHas,ovrSpriteAnims}from'../core/overrides.js';
 // Eigene Figur: Editor-Fenster (Upload der Sprite-Sheets, Vorschau, Werte, Speichern). Die Bildverarbeitung läuft komplett im Browser, gespeichert wird in IndexedDB.

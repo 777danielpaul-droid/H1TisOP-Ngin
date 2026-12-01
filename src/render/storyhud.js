@@ -76,15 +76,22 @@ export const bar=(g,x,y,w,h,v,c0,c1)=>{g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x
 export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=game.arcade;if(!s)return;const E=s.encs,L=s.cfg.look,ACC=L.acc;
  g.save();
  hud.storyBase(g,game,game.frame);   // gleiche Leiste wie in den anderen Modi
- const wv=Math.min(s.enc+(s.state==='fight'?1:0),E.length);hud.lab(g,`KAPITEL ${s.ch}  ·  WELLE ${wv}/${E.length}`,W-28,30,12,'#ffffff','right',3,ACC);hud.lab(g,`BESIEGT  ${s.kills}`,W-28,50,10,'#b9c4ff','right',3);hud.lab(g,`BOOSTER ${LOOT.packs}   ·   COINS ${LOOT.coins}`,W-28,68,10,'#ffd23f','right',3);
+ const wv=Math.min(s.enc+(s.state==='fight'?1:0),E.length);g.save();g.globalAlpha=.82;hud.lab(g,`KAPITEL ${s.ch}  ·  WELLE ${wv}/${E.length}`,W-28,26,9,'#d4f6fa','right',2,'#63e5ee');hud.lab(g,`BESIEGT  ${s.kills}`,W-28,40,8,'#8fa6c8','right',2);hud.lab(g,`BOOSTER ${LOOT.packs}  ·  COINS ${LOOT.coins}`,W-28,53,8,'#c9a93a','right',2);g.restore();   // klein + dezent
+
  {const pk=s.cfg.parkour;if(pk&&p.y<GROUND-110){const hgt=Math.max(0,(GROUND-p.y)/100),tot=pk.height/100,bx=W-22,by=140,bh=250,f=Math.min(1,hgt/tot);   // Höhenanzeige beim Klettern
   g.save();g.fillStyle='rgba(185,196,255,.25)';g.fillRect(bx,by,4,bh);g.fillStyle='#ffd23f';g.shadowColor='#ffd23f';g.shadowBlur=8;g.fillRect(bx,by+bh*(1-f),4,bh*f);g.beginPath();g.arc(bx+2,by+bh*(1-f),6,0,7);g.fill();g.restore();
   hud.lab(g,`HÖHE ${hgt.toFixed(0)} m`,W-34,by+bh*(1-f)+4,11,'#ffd23f','right',2,'#ffd23f');hud.lab(g,`SCHATZ ${tot.toFixed(0)} m`,W-34,by-8,9,'#ffd23f','right',2)}}
- const px=W/2-40,pw=260,py=30;g.fillStyle='rgba(185,196,255,.28)';g.fillRect(px,py,pw,2);
- for(let i=0;i<E.length;i++){const x=px+(E[i].x-LV.start)/(LV.x1-LV.start)*pw;g.fillStyle=i<s.cp?'#7dff9a':E[i].boss?'#ff7a3a':'#ffffff';g.save();g.translate(x,py+1);g.rotate(Math.PI/4);g.fillRect(-3.5,-3.5,7,7);g.restore()}
- g.save();g.fillStyle='#63e5ee';g.shadowColor='#6fe3ff';g.shadowBlur=10;g.beginPath();g.arc(px+Math.max(0,Math.min(1,(p.x-LV.start)/(LV.x1-LV.start)))*pw,py+1,4.5,0,7);g.fill();g.restore();
+ {const px=W/2-40,pw=260,py=30,TQ='#63e5ee',pr=Math.max(0,Math.min(1,(p.x-LV.start)/(LV.x1-LV.start))),pxp=px+pr*pw;   // Fortschrittsleiste: schmale Glaskapsel, türkis leuchtende Linie
+  g.save();g.globalAlpha=.78;
+  g.fillStyle='rgba(6,12,30,.4)';g.strokeStyle='rgba(99,229,238,.2)';g.lineWidth=1;hud.kChamfer(g,px-12,py-8,pw+24,18,5);g.fill();g.stroke();
+  g.lineCap='round';g.strokeStyle='rgba(99,229,238,.28)';g.lineWidth=1.2;g.beginPath();g.moveTo(px,py+1);g.lineTo(px+pw,py+1);g.stroke();   // Gesamtstrecke
+  g.save();g.strokeStyle=TQ;g.shadowColor=TQ;g.shadowBlur=7;g.lineWidth=1.6;g.beginPath();g.moveTo(px,py+1);g.lineTo(pxp,py+1);g.stroke();g.restore();   // geschafft
+  for(let i=0;i<E.length;i++){const x=px+(E[i].x-LV.start)/(LV.x1-LV.start)*pw,done=i<s.cp,bs=!!E[i].boss,c=done?'#7dffc8':bs?'#ff9a5a':'#aebfe0',z=bs?3.2:2.5;
+   g.save();g.fillStyle=c;if(done||bs){g.shadowColor=c;g.shadowBlur=6}g.globalAlpha=done||bs?1:.75;g.translate(x,py+1);g.rotate(Math.PI/4);g.fillRect(-z,-z,z*2,z*2);g.restore()}
+  g.save();g.fillStyle='#e4fdff';g.shadowColor=TQ;g.shadowBlur=10;g.beginPath();g.arc(pxp,py+1,3,0,7);g.fill();g.restore();   // Spieler
+  g.restore()}
  if(s.msg){const m=s.msg,a=Math.min(1,m.t/25,(170-Math.min(170,m.t))/12+.2);g.globalAlpha=Math.max(0,Math.min(1,a));hud.txt(g,m.title,W/2,150,38,'#ffffff','center',ACC);hud.txt(g,m.say,W/2,182,16,'#e8ecff','center');g.globalAlpha=1}
- if(s.state==='walk'&&s.goT>70&&s.enc<E.length&&!(s.dealer&&s.dealer.active)&&Math.floor(t*2)%2===0)hud.txt(g,'WEITER  ➜',W-110,250,26,'#ffffff','center',ACC);
+ if(s.state==='walk'&&s.goT>70&&s.enc<E.length&&!(s.dealer&&s.dealer.active)){g.save();g.globalAlpha=.55+.4*Math.sin(t*4);hud.txt(g,'WEITER  ➜',W-96,250,15,'#7ff0f8','center','#63e5ee');g.restore()}
  const bo=s.alive().find(m=>m.char.storyBoss);   // Boss-Leiste (oben Mitte): Name, Lebensbalken, Marke bei 50 % (Wutphase)
  if(bo&&game.phase==='fight'){const bw=480,bx=W/2-bw/2,by=92;hud.lab(g,bo.char.name,W/2,78,14,'#ffffff','center',5,bo.char.glow);hud.kBar(g,bx,by,bw,12,bo.hp/bo.maxHp,'#ff4a5a',game.frame,8);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(bx+bw/2-1,by-3,2,18);if(s.rage&&Math.floor(t*3)%2===0)hud.txt(g,'WUT',bx+bw+34,by+13,12,'#ff6a7a','center')}
  if(game.phase==='fight'&&s.cp===0&&s.ft<420&&s.state==='walk')hud.txt(g,'A / D laufen · W springen · J K L Angriff · U Special · O Dash · 1 2 3 Items',W/2,H-24,13,'#c9d0ff','center');
@@ -104,11 +111,11 @@ export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=gam
  drawItemBar(g,hud,game,t);
  drawDealerUi(g,hud,game,t);
  g.restore()}
-// Item-Leiste unten links: Taste 1/2/3, Name, Anzahl im Beutel (grau = leer, Rahmen = zuletzt gewähltes Item für Q / R3)
+// Item-Leiste unten RECHTS, klein und flach (Hyper-Anzeige sitzt unten links): Taste 1/2/3, Name, Anzahl im Beutel (grau = leer, Rahmen = zuletzt gewähltes Item für Q / R3)
 export function drawItemBar(g,hud,game,t){const s=game.story;if(!s||game.phase!=='fight'||s.state==='done'||(s.dealer&&s.dealer.active))return;
- const w=100,h=42,gap=8,x0=28,y=H-90;
+ const w=88,h=22,gap=5,x0=W-30-(ITEMS.length*w+(ITEMS.length-1)*gap),y=H-38;   // x0 = rechtsbündig (W-30); die Fähigkeiten-Icons in questdeco.js sitzen links daneben
  ITEMS.forEach((it,i)=>{const n=itemCount(it.id),x=x0+i*(w+gap),on=n>0&&i===s.isel;
-  hud.kPlate(g,x,y,w,h,{col:n?it.col:'#6a6a80',on,sk:6,t,al:n?1:.55});
-  hud.txt(g,String(i+1),x+15,y+26,16,n?'#ffffff':'#8a8aa0','center',n?it.col:null);
-  hud.txt(g,it.short,x+w/2+10,y+17,11,n?'#ffffff':'#8a8aa0','center');
-  hud.txt(g,'x'+n,x+w/2+10,y+34,12,n?'#ffd23f':'#8a8aa0','center')})}
+  hud.kPlate(g,x,y,w,h,{col:n?it.col:'#6a6a80',on,sk:4,t,al:n?1:.55});
+  hud.txt(g,String(i+1),x+11,y+16,12,n?'#ffffff':'#8a8aa0','center',n?it.col:null);
+  hud.txt(g,it.short,x+w/2-2,y+15,9,n?'#ffffff':'#8a8aa0','center');
+  hud.txt(g,'x'+n,x+w-12,y+16,11,n?'#ffd23f':'#8a8aa0','center')})}

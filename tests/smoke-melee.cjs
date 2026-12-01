@@ -3,7 +3,7 @@ const fs=require('fs');const L={};
 const P=()=>new Proxy(function(){},{get:(t,k)=>k==='classList'?{toggle(){},add(){},remove(){}}:k==='clientWidth'?1920:k in t?t[k]:()=>{},set:(t,k,v)=>{t[k]=v;return true},apply:()=>{}});
 const mkctx=()=>new Proxy({},{get:(t,k)=>k in t?t[k]:(k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='createPattern'?()=>({}):()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
 const cvs=()=>({querySelector:()=>P(),querySelectorAll:()=>[],appendChild(){},width:1920,height:1080,clientWidth:1920,getContext:mkctx,focus(){},addEventListener(){}});
-const E=()=>new Proxy({width:1920,height:1080,getContext:mkctx,focus(){}},{get:(t,k)=>k in t?t[k]:k==='dataset'||k==='style'?(t[k]={}):k==='classList'?{toggle(){},add(){},remove(){},contains:c=>c==='hidden'}:k==='children'||k==='childNodes'?[]:k==='clientWidth'?1920:()=>E(),set:(t,k,v)=>{t[k]=v;return true}});
+const E=()=>new Proxy({width:1920,height:1080,getContext:mkctx,focus(){}},{get:(t,k)=>k in t?t[k]:k==='dataset'||k==='style'?(t[k]={}):k==='classList'?{toggle(){},add(){},remove(){},contains:c=>c==='hidden'}:k==='children'||k==='childNodes'?[]:k==='parentNode'?E():k==='clientWidth'?1920:()=>E(),set:(t,k,v)=>{t[k]=v;return true}});
 global.document={body:P(),querySelector:()=>null,getElementById:id=>E(),createElement:()=>E(),querySelectorAll:()=>[],documentElement:{},hidden:false,addEventListener(){}};
 global.Image=class{set src(v){this.complete=false}};global.window=global;global.addEventListener=(e,f)=>{(L[e]=L[e]||[]).push(f)};global.performance={now:()=>T};
 let T=0,cb=null;global.requestAnimationFrame=f=>{cb=f};

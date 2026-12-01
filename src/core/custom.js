@@ -179,6 +179,17 @@ export const cusMvMove=(a,i,j)=>{if(i<0||i>=a.length||j<0||j>=a.length||i===j)re
 export const cusMvRemove=(a,i)=>i<0||i>=a.length?a:a.filter((_,k)=>k!==i);
 export const cusMvInsert=(a,i,...items)=>{const b=a.slice();b.splice(Math.max(0,Math.min(a.length,i)),0,...items);return b};
 export const cusMvReplace=(a,i,x)=>i<0||i>=a.length?a:a.map((y,k)=>k===i?x:y);
+// Frames eingebauter Spielfiguren nach Quell-Sheet gruppiert (Editor „Einzelne Moves“, Galerie „Frames aus den Sheets dieser Figur“).
+// Frame-Namen: <Sheet-Kürzel>_<Zelle>, z. B. ai_3 (Rabe, Idle) oder p_1_0 (Leon, Bogen 1, Zelle 0); Luft-Varianten (…_<Zahl>a) teilen die Pixel ihres Basis-Frames und werden nicht einzeln angeboten.
+// Beschriftung je Sprite-Satz (CHARACTERS[id].sprites); unbekannte Kürzel erscheinen unter ihrem Kürzel. Neue Bögen: hier eintragen.
+export const CUS_BASE_SHEETS={rabe:{bd:'Verteidigung',bt:'Trefferreaktion',bu:'Aufstehen',bm:'Deckung / Rückbeuge (Mischbogen)',ai:'Idle',ap:'Schlag',ak:'Tritt',ns:'Stand & Lauf (neu)',na:'Angriff (neu)',nf:'Flug (neu)',nk:'Kick (neu)',nc:'Schlag (neu)',c:'Kampfposen',f:'Fallen',u:'Aufstehen (alt)',j:'Sprung mit Flügeln',i:'Idle (alt)',t:'Sprechen'}};
+export const cusFrameGroup=n=>{const m=/^(.*)_\d+a?$/.exec(n);return m?m[1]:n};
+export const cusIsAirVariant=(n,frames)=>/_\d+a$/.test(n)&&(!frames||!!frames[n.slice(0,-1)]);
+const cusNat=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+export function cusGalleryGroups(frames,sid){const lab=CUS_BASE_SHEETS[sid]||{},by=new Map();
+ for(const n of Object.keys(frames||{}).sort(cusNat)){if(cusIsAirVariant(n,frames))continue;const k=cusFrameGroup(n);if(!by.has(k))by.set(k,[]);by.get(k).push(n)}
+ const known=Object.keys(lab).filter(k=>by.has(k)),rest=[...by.keys()].filter(k=>!(k in lab)).sort(cusNat);
+ return[...known,...rest].map(k=>({key:k,label:lab[k]||k,names:by.get(k)}))}
 
 // ---------- Figur ----------
 export const CUS_TEMPLATES=[['tiger','H!T','schnell: Teleport, Mehrfachtreffer, Dash'],['st3g0','ST3-G0','zäh: Rüstungs-Sprint, Schwanzfeger, Feuer-Atem'],['kitsune','KITSUNE','ausgewogen: Geisterfeuer, Spiral-Tritt, Schwanzpeitsche']];

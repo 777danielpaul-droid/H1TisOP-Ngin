@@ -161,7 +161,9 @@ export const CYBERDEMON_ANIMS={
 //  ai_0-5 Idle | ap_0-5 Schlag (ap_1 Deckung, ap_2/ap_3 Schlag) | ak_0-5 Tritt (ak_1 Knie, ak_2 Tritt, ak_3 High-Kick; ak_5 berührt den Bildrand) – aus den 1Gemini_*.jpeg-Bögen
 //  f_0-f_6 Fallen (f_0-f_2 noch in der Luft, f_3-f_6 schlägt auf / liegt) | u_0-u_7 Aufstehen (hockend -> aufrecht)
 //  j_0-j_16 Sprung mit magischen Flügeln: j_0-j_2 Ausgangshaltung/Hocke (ungenutzt, kein Sprungabdruck-Zustand), j_3-j_5 Absprung, j_5-j_10 Flügel öffnen + gespreizt (Luft-Anim: nur j_8 als gespreizte Pose, lange gehalten – KEIN Flattern), j_11-j_15 Flügel falten, j_16 Landehocke (ungenutzt)
-// NOCH BEHELFE (Bögen fehlen): Treffer (tiefe Deckung geneigt), Duck-Angriffe (geduckte Krallen), Luft-Angriffe (Sprung-Klauen ohne Flügel).
+//  bd_0-5 Verteidigung (bd_1 Arme vor Kopf = block, bd_2 Faustdeckung, bd_3 Rückbeuge, bd_4 Deckung hoch) | bt_0-5 Trefferreaktion (bt_1 Aufschrei, bt_2 Zucken, bt_3 Rückbeuge, bt_4 Ausweichschritt) | bm_0-5 Mischbogen (Deckung + Rückbeuge mit Kralle, ungenutzt/im Editor wählbar) | bu_0-5 Aufstehen (bu_1 liegend … bu_5 stehend)
+//  -> alle vier von tools/add-rabe-sheets.py an den Atlas angehängt (Quellen assets/rabe/sheets/rabe_*.png), Original-Atlas gesichert in assets/rabe/_backup_vor_neuen_bloecken
+// NOCH BEHELFE (Bögen fehlen): Duck-Angriffe (geduckte Krallen), Luft-Angriffe (Sprung-Klauen ohne Flügel).
 // Frame-Maßstab Rabe: Die Kampfposen (c_*) sind im Gemini-Bogen kleiner und geduckt gezeichnet als die aufrechte Idle-Pose (i_*, t_*), dadurch schrumpfte KORVUS beim Gehen/Kämpfen.
 // Wert > 1 vergrößert den Frame (Idle/Sprechen/Liegepose bleiben 1). 'a'-Varianten erben vom Basis-Frame. Feinjustierung hier.
 export const RABE_FRAME_SC={c_0:1.18,c_1:1.26,c_2:1.12,c_3:1.2,c_4:1.24,c_5:1.16,c_6:1.14,c_7:1.14,c_8:1.1,c_9:1.2,c_10:1.18,c_11:1.1};
@@ -177,9 +179,9 @@ export const RABE_ANIMS={
  upper:{frames:['na_0','nk_1','ns_1','na_2','na_3']},
  special:{frames:['na_0','na_1','c_7','na_2','ns_0']},   // Schattensichel: Ausholen mit neuer Pose -> Abschuss -> Sichelschwung
  hyper:{frames:['c_8','c_8','c_9','c_9','c_11','na_2','na_2','c_11','c_11','ns_0']},   // Rabenschwarm: Aura laden -> Dornen -> Brüllen -> mächtiger neuer Sichelschwung
- hit:{frames:['c_1'],lean:-.16,shiftX:-12},airhit:{frames:['f_0a','f_1a','f_2a']},   // Luft-Treffer: nach hinten kippen (Frames f_0-f_2 des Fall-Bogens)
- block:{frames:['c_0']},
- kd:{frames:['f_3','f_4','f_5','f_6']},wakeup:{frames:['u_0','u_1','u_2','u_3','u_4','u_5','u_6','u_7']},   // Aufschlagen -> liegen bleiben | Aufstehen (hockend -> aufrecht)
+ hit:{frames:['bt_1','bt_3','bt_2'],shiftX:-6},airhit:{frames:['f_0a','f_1a','f_2a']},   // Treffer: Aufschrei -> Rückstoß -> Zucken (Bogen rabe_treffer.png, vorher Behelf c_1); Luft-Treffer: nach hinten kippen (Frames f_0-f_2 des Fall-Bogens)
+ block:{frames:['bd_1']},   // Deckung: Arme vor dem Kopf (Bogen rabe_block.png, vorher Behelf c_0)
+ kd:{frames:['f_3','f_4','f_5','f_6']},wakeup:{frames:['bu_1','bu_2','bu_3','bu_4','bu_5']},   // Aufschlagen -> liegen bleiben | Aufstehen: liegend -> aufgestützt -> Hocke -> Aufrichten -> stehend (Bogen rabe_aufstehen.png; vorher u_0-u_7)
  win:{frames:['c_11','c_8'],loop:1,fps:2},defeat:{frames:['f_3','f_4','f_5','f_6']}};
 // LEON (Löwenkrieger): Frames p_<Bogen>_<Zelle> aus assets/leon (6 Posen-Bögen, tools/import-leon-sheets.py). 'a' = an der Körpermitte verankert (Luft).
 //  1: Grundstellung, Jab, gerader Schlag, Rückzug | 2: Vorbereitung, Ausholen, mächtiger Prankenhieb, Schwung

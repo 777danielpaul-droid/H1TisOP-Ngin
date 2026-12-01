@@ -38,11 +38,11 @@ export function drawQuestWorld(g,game,t){const s=game.story,q=s&&s.quest;if(!q)r
   else qSparks(g,sx,sy-sh*.45,34,120,4,t,Q_VIO,.45,5)}}
 // HUD (Bildschirmraum): freigeschaltete Fähigkeiten als Icons + Einblendung „NEUE FÄHIGKEIT“
 export function drawQuestHud(g,hud,game,t){const s=game.story;if(!s)return;
- // Icons links über der Item-Leiste
- {let i=0;for(const id of Object.keys(ABILITIES)){if(!LOOT.abilities[id])continue;const a=ABILITIES[id],im=tileImg(a.icon),x=28+i*52,y=H-150,r=22,cx=x+r,cy=y+r;i++;
-  qGlow(g,cx,cy,r+14,Q_VIO,.35+.1*Math.sin(t*2+i));
+ // Fähigkeiten-Icons: klein, unten rechts, direkt links neben der Item-Leiste (Item-Leiste = 3×88 + 2×5 px, rechtsbündig bei W-30)
+ {let i=0;for(const id of Object.keys(ABILITIES)){if(!LOOT.abilities[id])continue;const a=ABILITIES[id],im=tileImg(a.icon),x=W-30-274-12-22-i*28,y=H-38,r=11,cx=x+r,cy=y+r;i++;
+  qGlow(g,cx,cy,r+7,Q_VIO,.28+.08*Math.sin(t*2+i));
   g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();if(qOk(im))g.drawImage(im,x,y,r*2,r*2);else{g.fillStyle='#3a2468';g.fillRect(x,y,r*2,r*2)}g.restore();
-  g.save();g.strokeStyle=Q_PINK;g.lineWidth=2;g.shadowColor=Q_PINK;g.shadowBlur=10;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();g.restore()}}
+  g.save();g.strokeStyle=Q_PINK;g.lineWidth=1.5;g.shadowColor=Q_PINK;g.shadowBlur=6;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();g.restore()}}
  // Einblendung (ca. 4,5 s)
  const ab=s.abil;if(ab&&ab.t<270){const a=ABILITIES[ab.id],T=ab.t,fi=Math.min(1,T/24),fo=Math.min(1,(270-T)/36),al=Math.max(0,Math.min(fi,fo)),im=tileImg(a.icon),cx=W/2,cy=250,R=64*(1+(1-fi)*.6);
   g.save();g.globalAlpha=al;

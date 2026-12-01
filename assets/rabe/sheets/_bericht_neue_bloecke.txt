@@ -1,0 +1,7 @@
+Sicherung angelegt: assets/rabe/_backup_vor_neuen_bloecken
+Altbestand: 128 Frames, Atlas-Höhe 1901 px
+- rabe_block.png: 6 Posen, Maßstab x0.701 (Zelle 0: 428 px -> 300)
+- rabe_treffer.png: 6 Posen, Maßstab x0.704 (Zelle 0: 426 px -> 300)
+- rabe_deckung_mix.png: 6 Posen, Maßstab x0.703 (Zelle 0: 427 px -> 300)
+- rabe_aufstehen.png: 6 Posen, Maßstab x0.699 (Zelle 0: 429 px -> 300)
+Atlas 4096x2510, 2924 KB, 152 Frames (24 neu)

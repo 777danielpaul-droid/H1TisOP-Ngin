@@ -187,6 +187,15 @@ drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTr
    for(let i=5;i>=0;i--){const cx=-d*i*R*.62,r=R*(1-i*.11)*fl,cy=Math.sin(t*.5+i*1.7)*R*.18*i/3;g.globalAlpha=Math.max(0,1-i*.15);
     const gr=g.createRadialGradient(cx,cy,r*.1,cx,cy,r);gr.addColorStop(0,FP[0]);gr.addColorStop(.35,FP[1]);gr.addColorStop(.7,FP[2]);gr.addColorStop(1,FP[3]);
     g.fillStyle=gr;g.beginPath();g.arc(cx,cy,r,0,7);g.fill()}}
+  else if(L==='fireshock'){const d=Math.sign(p.vx)||1,FP=p.def.pal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],A=1.1,R=p.h*.62*Math.min(1,.55+t/9*.45)*(1+.05*Math.sin(t*.9));   // Feuer-Druckwelle: kleine, nach vorn laufende Feuer-Sichel (Stoßfront) mit Nachbildern + Funken
+   g.scale(d,1);
+   for(let k=3;k>=0;k--){g.save();g.translate(-k*R*.5,0);g.scale(1-k*.1,1-k*.1);g.globalAlpha=k?[0,.4,.22,.1][k]:1;
+    const gr=g.createRadialGradient(0,0,R*.3,0,0,R);gr.addColorStop(0,FP[3]);gr.addColorStop(.5,FP[2]);gr.addColorStop(.82,FP[1]);gr.addColorStop(1,FP[0]);
+    g.fillStyle=gr;g.beginPath();g.arc(0,0,R,-A,A);g.quadraticCurveTo(R*.3,0,R*Math.cos(A),-R*Math.sin(A));g.closePath();g.fill();
+    if(!k){g.strokeStyle=FP[0];g.lineWidth=2.2;g.shadowColor=FP[1];g.shadowBlur=12;g.beginPath();g.arc(0,0,R,-A,A);g.stroke()}
+    g.restore()}
+   for(let i=0;i<7;i++){const s=Math.sin((i+1)*12.9898+Math.floor(t/2)*4.1)*43758.5453,h=s-Math.floor(s),ang=(h*2-1)*A,rr=R*(.95+((s*7)%1+1)%1*.4);   // Funken an der Front, alle 2 Frames neu verteilt
+    g.globalAlpha=.85;g.fillStyle=i%2?FP[0]:FP[1];g.beginPath();g.arc(Math.cos(ang)*rr-h*R*.5,Math.sin(ang)*rr,1.4+h*1.8,0,7);g.fill()}}
   g.restore()}
  projectile(g,p,o){if(p.def.look&&p.def.look!=='ring'){this.look(g,p,o.char.glow||'#fff');return}const col=o.char.glow||'#fff',d=Math.sign(p.vx);g.save();g.globalCompositeOperation='lighter';
   const tr=g.createLinearGradient(p.x,0,p.x-d*120,0);tr.addColorStop(0,col+'aa');tr.addColorStop(1,'#0000');g.fillStyle=tr;g.beginPath();g.ellipse(p.x-d*50,p.y,70,16,0,0,7);g.fill();

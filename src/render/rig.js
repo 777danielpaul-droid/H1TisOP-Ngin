@@ -82,7 +82,7 @@ export function attackFx(g,f,fist,glow){const m=f.move;
    g.fillStyle=bg;g.fillRect(x0,fist[1]-h,BL,h*2);
    const eg=g.createLinearGradient(x0+BL-180,0,x0+BL,0);eg.addColorStop(0,'#fff0');eg.addColorStop(1,'#000f');g.globalCompositeOperation='destination-out';g.fillStyle=eg;g.fillRect(x0+BL-180,fist[1]-h-2,180,h*2+4)}
   g.restore()}
- if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
+ if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
 // Gemeinsamer Hyper-Fallback für Figuren ohne eigenen FX-Zweig (z. B. Leon/Ursus):
 // Die vorhandene Sprite-Pose bleibt sichtbar, bekommt aber dieselbe visuelle Wucht wie die übrigen Hypers.
 function superFx(g,f,m,glow){const t=f.mf,su=m.su,end=su+m.ac;if(t<su-14||t>end+14)return;
@@ -147,6 +147,36 @@ function breathFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)re
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
  g.globalAlpha=fade*AL;const mg=g.createRadialGradient(MX,MY,2,MX,MY,38*SZ);mg.addColorStop(0,'#fff');mg.addColorStop(.4,PAL[1]);mg.addColorStop(1,EDGE);g.fillStyle=mg;g.beginPath();g.arc(MX,MY,38*SZ,0,7);g.fill();   // Leuchten am Maul
  for(let i=0;i<10;i++){const p=((i*.137+t*.03)%1),x=MX+p*L*(.5+.5*((i*7)%3)/2),y=MY+p*L*slope*1.1-(10+(i*13)%40)*p-Math.sin(t*.3+i)*8;g.globalAlpha=fade*(1-p)*AL;g.fillStyle=m.fxPal?PAL[1]:'#ffd27a';g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}   // Funken
+ g.restore()}
+// Flammenfaust (Ursus-Special): nur ein bisschen Feuer an den Pranken, das beim Ausholen aufflammt und im Treffer als Ring/Funken platzt. `fist` = Position der Schlaghand (Figur-Koordinaten, vorn = +x).
+function fistFireFx(g,f,m,fist){const t=f.mf,end=m.su+m.ac,Z=m.fxSize||1;if(t>end+14)return;
+ const PAL=m.fxPal||['#fff0c8','#ff9a30','#d2401acc','#7a1a0a00'],k=t<m.su?Math.min(1,.25+t/(m.su*.8)):1,fade=t>end?Math.max(0,1-(t-end)/14):1,A=k*fade;
+ const flame=(x,y,s)=>{g.globalAlpha=A*.8;const gl=g.createRadialGradient(x,y,1,x,y,26*s);gl.addColorStop(0,PAL[0]);gl.addColorStop(.4,PAL[1]);gl.addColorStop(1,PAL[3]);g.fillStyle=gl;g.beginPath();g.arc(x,y,26*s,0,7);g.fill();   // Glut
+  for(let i=0;i<6;i++){const a=Math.PI+(i-2.5)*.42+Math.sin(t*.8+i*1.9)*.25,L=(28+(i%3)*12)*s*(.65+.35*Math.sin(t*.9+i*2.1)),w=6*s;
+   let dx=Math.cos(a),dy=Math.sin(a)-.45;const d=Math.hypot(dx,dy);dx/=d;dy/=d;const px=-dy,py=dx,tx=x+dx*L,ty=y+dy*L;   // Flammenzunge: weht nach hinten und steigt auf
+   const lg=g.createLinearGradient(x,y,tx,ty);lg.addColorStop(0,PAL[0]);lg.addColorStop(.45,PAL[1]);lg.addColorStop(1,PAL[3]);
+   g.globalAlpha=A*.9;g.fillStyle=lg;g.beginPath();g.moveTo(x+px*w,y+py*w);g.quadraticCurveTo(x+dx*L*.45+px*w*1.3,y+dy*L*.45+py*w*1.3,tx,ty);g.quadraticCurveTo(x+dx*L*.45-px*w*1.3,y+dy*L*.45-py*w*1.3,x-px*w,y-py*w);g.closePath();g.fill()}};
+ g.save();g.globalCompositeOperation='lighter';
+ if(m.super){const ag=g.createRadialGradient(0,-86,8,0,-86,120);ag.addColorStop(0,PAL[1]);ag.addColorStop(1,PAL[3]);g.globalAlpha=A*.35*(.8+.2*Math.sin(t*.7));g.fillStyle=ag;g.beginPath();g.ellipse(0,-86,70,100,0,0,7);g.fill()}   // Hyper: Feuer-Aura um den Körper
+ flame(fist[0],fist[1],1.3*Z*k);flame(10,fist[1]+16,.7*Z*k);   // Schlaghand + Deckungshand
+ if(t>=m.su&&t<end+8){const p=(t-m.su)/(m.ac+8),R=(22+p*78)*Z;   // Einschlag: Feuerring + Funken am Fäustling
+  g.globalAlpha=(1-p)*fade;g.strokeStyle=PAL[0];g.lineWidth=6*(1-p)+1;g.shadowColor=PAL[1];g.shadowBlur=14;g.beginPath();g.arc(fist[0],fist[1],R,0,7);g.stroke();g.shadowBlur=0;
+  for(let i=0;i<9;i++){const ang=i/9*Math.PI*2+i*.7,dd=p*(46+(i%3)*22);g.globalAlpha=(1-p)*fade;g.fillStyle=i%2?PAL[0]:PAL[1];g.beginPath();g.arc(fist[0]+Math.cos(ang)*dd,fist[1]+Math.sin(ang)*dd-p*14,2.4,0,7);g.fill()}}
+ g.restore()}
+// Solar-Inferno (Leon-Hyper): statt Flammenstrom eine Folge kleiner Feuer-Druckwellen. Sicheln aus Feuer lösen sich aus den Pranken, laufen nach vorn, werden dabei größer/dünner und verlöschen. Weltmaß (Länge = m.box[2]*m.fxLen).
+function shockFireFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)return;
+ const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/12):1,L=(m.box?m.box[2]:520)*(m.fxLen||1),MX=m.fxAt?m.fxAt[0]:80,MY=m.fxAt?m.fxAt[1]:-118,SZ=m.fxSize||1,AL=m.fxAlpha||1,N=1,A=1.05,slope=m.fxSlope||0;
+ const PAL=m.fxPal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'];
+ g.save();g.globalCompositeOperation='lighter';
+ for(let j=N-1;j>=0;j--){const p=(j/N+t*.045)%1,R=(20+p*80)*SZ,lead=MX+p*L*grow,x=lead-R,y=MY+p*L*slope+Math.sin(t*.4+j*2.3)*p*6,a=fade*AL*Math.pow(1-p,.7)*(p<.05?p/.05:1);
+  if(a<=.02)continue;
+  for(let k=2;k>=0;k--){g.save();g.translate(x-k*R*.45,y);g.scale(1-k*.12,1-k*.12);g.globalAlpha=Math.min(1,a)*[1,.4,.18][k];   // Sichel + zwei Nachbilder
+   const gr=g.createRadialGradient(0,0,R*.3,0,0,R);gr.addColorStop(0,PAL[3]);gr.addColorStop(.5,PAL[2]);gr.addColorStop(.82,PAL[1]);gr.addColorStop(1,PAL[0]);
+   g.fillStyle=gr;g.beginPath();g.arc(0,0,R,-A,A);g.quadraticCurveTo(R*.3,0,R*Math.cos(A),-R*Math.sin(A));g.closePath();g.fill();
+   if(!k){g.strokeStyle=PAL[0];g.lineWidth=2.4*(1-p*.6);g.shadowColor=PAL[1];g.shadowBlur=12;g.beginPath();g.arc(0,0,R,-A,A);g.stroke()}
+   g.restore()}}
+ g.globalAlpha=fade*AL*(.75+.25*Math.sin(t*.9));const mg=g.createRadialGradient(MX,MY,2,MX,MY,40*SZ);mg.addColorStop(0,'#fff');mg.addColorStop(.4,PAL[1]);mg.addColorStop(1,PAL[2].slice(0,7)+'00');g.fillStyle=mg;g.beginPath();g.arc(MX,MY,40*SZ,0,7);g.fill();   // Leuchten an den Pranken
+ for(let i=0;i<10;i++){const p=((i*.137+t*.03)%1),x=MX+p*L*grow*(.5+.5*((i*7)%3)/2),y=MY-(10+(i*13)%46)*p-Math.sin(t*.3+i)*8;g.globalAlpha=fade*(1-p)*AL;g.fillStyle=i%2?PAL[0]:PAL[1];g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}   // Funken
  g.restore()}
 // Blitz-Kamehameha (H!T-Hyper): 1) Blitz schlägt von oben in den Kopf ein, 2) Körper knistert / lädt sich auf, 3) Blitzkugel zwischen den Händen, 4) breiter Blitzstrahl nach vorn.
 // Weltmaß; Zeitpunkte relativ zu m.su (Startup) und m.ac (aktiv). Zackenlinien sind pro Frame neu gewürfelt (deterministisch) = Flackern.
