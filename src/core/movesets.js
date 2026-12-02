@@ -65,7 +65,8 @@ const anubis={...norm({su:0,rc:0,dmg:1.05,reach:8}),
  airsp:{label:'Sturzklaue',info:'Steiler Sturzangriff, Knockdown',su:6,dmg:82,box:[-10,-70,104,100],dive:{vx:3.2,vy:16},hard:true,land:12,hstop:8,shake:5},
  '6M':{label:'Doppelklaue',info:'Schneller Vorstoß-Poke',anim:'punch',su:7,ac:3,rc:13,dmg:54,lv:'mid',box:[10,-124,112,44],lunge:6,hs:21,bs:12},
  '6H':{label:'Anubis-Hieb',info:'Überkopf-Angriff, trifft hoch',anim:'upper',su:13,ac:4,rc:19,dmg:88,lv:'high',lunge:7,box:[10,-160,120,66],hs:26,bs:16,glow:1},
- super:{label:'Urteil der Maat',info:'HYPER: Ein goldener Seelenstrahl – 10 Treffer + Launcher',anim:'hyper',fx:'breath',beam:0,glow:0,dmg:30,su:20,ac:50,rc:26,multi:5,minScale:.5,box:[40,-200,540,210],launch:{vx:5,vy:-13},inv:[0,34],hstop:2,shake:6}};
+ super:{label:'Urteil der Maat',info:'HYPER: Langsame Energiekugel – verheerender Schaden und Explosion beim Treffer (ausweichbar)',anim:'hyper',fx:'orbcharge',beam:0,glow:0,dmg:320,box:null,multi:0,minScale:0,launch:null,su:20,ac:2,rc:34,inv:[0,34],hstop:2,shake:6,
+  proj:P({frame:20,ox:70,y:-120,vx:3.2,w:150,h:160,dmg:320,hs:34,bs:22,life:260,look:'orb',pal:['#ffffff','#9ff3ff','#3a8cff','#10208a00'],launch:{vx:9,vy:-15},hard:true,hstop:22,shake:18,minScale:1,explode:true})}};   // Anubis-Hyper (I): Kugel statt Flammenstrahl
 
 // ---------- CYBERDÄMON: Story-Boss Kapitel 2 – riesig, zäh, rote Schlagwellen ----------
 // Stärke: sehr viel HP, harte Normals mit großer Reichweite, Klauenwellen (J/L), Rüstungs-Ansturm, Stachelschlag trifft auch hinter ihm, Blutrausch (Hyper).

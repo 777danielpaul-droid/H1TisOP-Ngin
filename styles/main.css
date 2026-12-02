@@ -562,6 +562,11 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
 .mv-th canvas{display:block;width:64px;height:76px}.mv-th small{color:#a99bd8;font-size:11px}
 .mv-th.sel{border-color:var(--cy);box-shadow:0 0 8px #3fe0ff88}.mv-th.play::after{content:'';position:absolute;left:3px;right:3px;bottom:17px;height:3px;background:#6dff9a}
 .mv-empty{color:#8f7fc0;font-size:13px;padding:10px;align-self:center}
+.mv-th small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-gal{margin-top:8px;border:1px solid #3a2a6b;background:#0b0718;padding:4px 8px}.mv-gal summary{cursor:pointer;font-size:12px;color:#cfc4f5;padding:3px 0}
+.mv-galbody{max-height:300px;overflow:auto;margin-top:6px}.mv-gg{margin-bottom:8px}.mv-galrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mv-th canvas,.mv-gth canvas{position:static;left:auto;top:auto;transform:none;aspect-ratio:auto;cursor:inherit;background:#2c2356;border-radius:2px}   /* global gilt canvas{position:fixed…} (Spielfläche) -> zurücksetzen; helleren Grund, damit dunkle Figuren (Corvus) sichtbar bleiben */   /* dunkle Figuren (Corvus) bleiben auf hellerem Grund sichtbar */
+.mv-box .mv-gth{padding:1px;width:52px;height:62px;background:#120a28;border:1px solid #3a2a6b;border-radius:3px;cursor:pointer}.mv-box .mv-gth:hover{border-color:var(--cy)}.mv-gth canvas{display:block;width:48px;height:58px}
 .mv-adj label{display:flex;flex-direction:column;gap:2px;font-size:11px;min-width:104px}.mv-adj label.mv-ck{flex-direction:row;align-items:center;gap:6px;font-size:12px;min-width:0}.mv-adj b{color:var(--cy);margin-left:4px}.mv-adj input[type=range]{width:116px}
 .mv-anim label{display:inline-flex;align-items:center;gap:6px}
 #st-pane-moves.over .mv-box{outline:2px dashed var(--cy);outline-offset:2px}

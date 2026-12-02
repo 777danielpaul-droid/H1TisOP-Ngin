@@ -9,7 +9,7 @@ import{ovrApplyAll,ovrSuspend}from'./core/overrides.js';
 import{MOVE_LIST,charMoves}from'./core/moves.js';
 import{SPEED,GFX,GFX_PRESETS,setGfx}from'./core/config.js';
 import{weatherAmt,weatherMode}from'./core/weather.js';
-import{openPack,availablePacks,buyPack,buyTicket,LOOT,SHOP,CHAR_SHOP,CHAR_REQ,charReqMet,CARDS,shopCount,buyChar,ownsChar,ownsSkin,ownedStages,sellAdjust,sellCards,sellSelectDupes,sellPreview}from'./core/loot.js';
+import{openPack,availablePacks,buyPack,LOOT,SHOP,CHAR_SHOP,CHAR_REQ,charReqMet,CARDS,shopCount,buyChar,ownsChar,ownsSkin,ownedStages,sellAdjust,sellCards,sellSelectDupes,sellPreview}from'./core/loot.js';
 import{NetClient,netServerUrl,connectPatient}from'./core/netclient.js';
 import{NetMatch}from'./core/netmatch.js';
 import{NetInput,NET,encInput}from'./core/netplay.js';
@@ -208,7 +208,7 @@ const lootReveal=(rw,from)=>{const u=renderer.lootUi;u.rewards=rw;u.po=new PackO
 // Booster-Auswahl: erst die Edition wählen (Modus 'packs'), dann ENTER/Klick = dieses Pack öffnen. Nur eine Edition vorhanden -> schon vorgewählt.
 const lootPick=()=>{const u=renderer.lootUi;if(!(LOOT.packs>0)||!availablePacks().length)return;u.mode='packs';u.t=0;u.pi=Math.max(0,Math.min(availablePacks().length-1,u.pi|0))};
 const lootPickMove=dx=>{const u=renderer.lootUi,n=availablePacks().length;if(n>1){u.pi=(((u.pi|0)+dx)%n+n)%n;sound.unlock()}};
-const lootPickOpen=()=>{const u=renderer.lootUi,L=availablePacks(),ed=L[Math.max(0,Math.min(L.length-1,u.pi|0))];if(!ed)return;const b=packPickBox(0),rw=openPack(Math.random,ed.id);if(!rw)return;lootReveal(rw,{x:b.cx,y:b.y+b.h/2+Math.sin((u.t||0)*.05)*4,h:b.h})};
+const lootPickOpen=()=>{const u=renderer.lootUi,L=availablePacks(),ed=L[Math.max(0,Math.min(L.length-1,u.pi|0))];if(!ed)return;const b=packPickBox(0),rw=openPack(Math.random,ed.id,Math.random);if(!rw)return;lootReveal(rw,{x:b.cx,y:b.y+b.h/2+Math.sin((u.t||0)*.05)*4,h:b.h})};
 const lootNext=()=>{const u=renderer.lootUi;if(!u.po||u.po.advance()){u.mode='main';u.t=0;u.po=null}};
 // Karten tauschen (Modus 'sell'): Auswahl liegt in u.sell = {kartenId:anzahl}; Logik/Preise in core/loot.js (sellAdjust, sellCards, SELL_MIN/SELL_BONUS)
 const lootSell=()=>{const u=renderer.lootUi;u.mode='sell';u.sell={};u.sel=Math.max(0,CARDS.findIndex(c=>(LOOT.cards[c.id]|0)>0));u.msg=null;u.t=0;sound.unlock()};
@@ -223,9 +223,7 @@ const sellMove=(dx,dy)=>{const u=renderer.lootUi,G=gridGeom(),n=CARDS.length;let
 const openOnlineShop=()=>{try{window.open(SHOP_ONLINE_URL,'_blank','noopener,noreferrer')}catch(e){const u=renderer.lootUi;u.msg='Link konnte nicht geöffnet werden: '+SHOP_ONLINE_URL;u.msgOk=false;u.msgAt=u.t}};
 const shopBuy=i=>{const u=renderer.lootUi;
  if(i===shopOnlineIndex()){openOnlineShop();return}
- if(i===SHOP.length){u.sel=i;   // Ticket-Karte: 1 Ticket für Coins (Slotmaschine)
-  if(buyTicket()){u.msg='+1 TICKET gekauft!';u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t;return}
- if(i>SHOP.length){const c=CHAR_SHOP[i-SHOP.length-1];if(!c)return;u.sel=i;   // Kämpfer-Karte: einmaliger, dauerhafter Kauf
+ if(i>=SHOP.length){const c=CHAR_SHOP[i-SHOP.length];if(!c)return;u.sel=i;   // Kämpfer-Karte: einmaliger, dauerhafter Kauf
   if(ownsChar(c.id)){u.msg='Schon freigeschaltet!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}
   else if(!charReqMet(c.id)){u.msg=CHAR_REQ[c.id].txt+'!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}   // z. B. A1LIEN: erst Kapitel 5 abschließen
   else if(buyChar(c.id)){u.msg=CHARACTERS[c.id].name+' FREIGESCHALTET!';u.msgOk=true;game.sfx('fw_finale',{vol:.6})}

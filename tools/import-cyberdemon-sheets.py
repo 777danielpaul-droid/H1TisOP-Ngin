@@ -33,6 +33,8 @@ SHEETS = [
     dict(file='fall.png', cols=2, rows=2, flip_rows=set(), prefix='f', ghost=set(), k=1.0, key=True),
     dict(file='aufstehen.png', cols=2, rows=2, flip_rows=set(), prefix='u', ghost=set(), k=.95, key=True),
     dict(file='sieg.png', cols=2, rows=2, flip_rows=set(), prefix='w', ghost=set(), k=1.0, key=True),
+    # Energie-/Spuck-Bogen (Dez 2026): 4x2 auf Neongrün, beide Zeilen schauen nach LINKS -> e_0 .. e_7 (Hyper: rotes Feuer spucken)
+    dict(file='energie.png', cols=4, rows=2, flip_rows={0, 1}, prefix='e', ghost=set(), k=1.14, key=True),
 ]
 AIR = {'i_0', 'i_2', 'a_0', 'a_1', 'a_2', 'a_6', 'f_1', 'f_2'}   # Sprung/Treffer-Posen -> zusätzlich an der Körpermitte verankert
 REF = 'i_0'                                   # neutrale Haltung = Maßstab (Standhöhe T.STAND_H)

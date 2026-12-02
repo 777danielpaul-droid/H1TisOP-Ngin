@@ -1,7 +1,7 @@
 import{H,W}from'../core/config.js';
 import{CHARACTERS}from'../core/characters.js';
 import{isItem}from'../core/items.js';
-import{CARDS,CHAR_REQ,CHAR_SHOP,LOOT,availablePacks,packCount,RARITY,SHOP,SKIN_POOL,STAGE_NAMES,STAGE_POOL,FREE_STAGES,canBuy,canBuyChar,TICKET_PRICE,cardsOwned,charReqMet,ownsChar,ownsSkin,ownsStage,sellPreview,sellable,shopCount}from'../core/loot.js';
+import{CARDS,CHAR_REQ,CHAR_SHOP,LOOT,availablePacks,packCount,RARITY,SHOP,SKIN_POOL,STAGE_NAMES,STAGE_POOL,FREE_STAGES,canBuy,canBuyChar,cardsOwned,charReqMet,ownsChar,ownsSkin,ownsStage,sellPreview,sellable,shopCount}from'../core/loot.js';
 import{drawFrameScaled,drawFullFrame,groupScale}from'./sprites.js';
 
 
@@ -41,6 +41,7 @@ export function card(g,hud,x,y,w,h,col,t1,t2,t3,flip=1,img=null){
 // Inhalt der Preis-Karte: Farbe, drei Textzeilen, id = Sammelkarten-Bild (falls vorhanden)
 export function prizeFace(r){if(r.type==='coins')return{col:'#ffd23f',t1:'COINS',t2:'+'+r.n,t3:r.big?'KORVUS-Spezialpreis':'für den Shop',id:null};
  if(r.type==='ticket')return{col:'#ff7ae6',t1:'LOS-TICKET',t2:'+'+r.n,t3:'für Verlosungen',id:null};
+ if(r.type==='golden')return{col:'#ffd23f',t1:'GOLDEN TICKET',t2:'T-SHIRT',t3:r.demo?'DEMO · ohne Gewinnanspruch':'sofort gewonnen · keine Verlosung',id:null};
  if(r.type==='card')return{col:RARITY[r.r].c,t1:r.name,t2:RARITY[r.r].n,t3:r.isNew?'NEU!':'schon gesammelt',id:r.id};
  if(r.type==='stage')return{col:'#8f7bff',t1:'NEUE STAGE',t2:r.name,t3:'NEU · 2 Spieler / Melee',id:null};
  return{col:r.col,t1:r.char.toUpperCase()+' SKIN',t2:r.name,t3:'NEU · Taste C im Menü',id:null}}
@@ -152,18 +153,8 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
   hud.txt(g,o.price+' CREDITS',cx,r.y+222,r.w<130?16:20,ok?'#a9faff':'#78909a','center',ok&&on?'#65e5ed':null);
   if(!ok)hud.txt(g,'noch '+(o.price-LOOT.coins)+' fehlen',cx,r.y+r.h-8,r.w<130?9:10,'#ff9aa6','center');
   g.restore()});
- {const i=SHOP.length,r=shopCardRect(i),on=i===sel,ok=LOOT.coins>=TICKET_PRICE,col=ok?'#ffd23f':'#78909a',cx=r.x+r.w/2,sm=r.w<130;   // Ticket-Karte (Slotmaschine)
-  g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
-  glassCard(g,hud,r,on,u);
-  g.save();g.translate(cx,r.y+88);g.rotate(-.12);{const w=sm?74:92,h=sm?44:54;g.fillStyle=ok?'rgba(255,210,63,.16)':'rgba(120,140,150,.12)';g.strokeStyle=col;g.lineWidth=2.5;g.shadowColor=col;g.shadowBlur=ok?14:0;hud.kChamfer(g,-w/2,-h/2,w,h,10);g.fill();g.stroke();g.shadowBlur=0;
-   g.lineWidth=1.4;g.setLineDash([4,4]);g.beginPath();g.moveTo(w*.2,-h/2+6);g.lineTo(w*.2,h/2-6);g.stroke();g.setLineDash([]);hud.txt(g,'TICKET',-w*.1,6,sm?13:16,col,'center',ok?col:null)}g.restore();
-  hud.txt(g,'1 TICKET',cx,r.y+170,sm?16:19,'#ffffff','center',on?col:null);
-  hud.txt(g,'FÜR DIE SLOTMASCHINE',cx,r.y+188,sm?8:10,'#9bbcc2','center');
-  hud.txt(g,TICKET_PRICE+' CREDITS',cx,r.y+222,sm?16:20,ok?'#ffe9a0':'#78909a','center',ok&&on?col:null);
-  if(!ok)hud.txt(g,'noch '+(TICKET_PRICE-LOOT.coins)+' fehlen',cx,r.y+r.h-8,sm?9:10,'#ff9aa6','center');else hud.txt(g,'DU HAST '+LOOT.tickets,cx,r.y+r.h-8,sm?9:10,'#9bbcc2','center');
-  g.restore()}
  const figW=shopCardRect(SHOP.length).w-(shopCardRect(SHOP.length).w<130?2:24),figS=groupScale(CHAR_SHOP.map(o=>CHARACTERS[o.id]),figW,128);   // gemeinsamer Maßstab nach den Spiel-Größenverhältnissen (sprites.js, SPRITE_CHARS.rs)
- CHAR_SHOP.forEach((o,j)=>{const i=SHOP.length+1+j,r=shopCardRect(i),on=i===sel,own=ownsChar(o.id),ok=canBuyChar(o.id),ch=CHARACTERS[o.id],col=own?'#7dff9a':ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
+ CHAR_SHOP.forEach((o,j)=>{const i=SHOP.length+j,r=shopCardRect(i),on=i===sel,own=ownsChar(o.id),ok=canBuyChar(o.id),ch=CHARACTERS[o.id],col=own?'#7dff9a':ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
   glassCard(g,hud,r,on,u);
   g.save();g.shadowColor=ch.glow;g.shadowBlur=on?18:8;if(!(figS&&drawFrameScaled(g,ch,cx,r.y+12+128,figS)))drawFullFrame(g,ch,r.x+(r.w<130?14:30),r.y+12,r.w-(r.w<130?28:60),128);g.restore();
@@ -234,8 +225,8 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'TICKET SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
- hud.txt(g,`SEALED PACKS  ${LOOT.packs}${LOOT.specials>0?' (davon '+LOOT.specials+' SPEZIAL)':''}   /   CREDITS  ${LOOT.coins}   /   TICKETS  ${LOOT.tickets}   /   DATA CARDS  ${cardsOwned()}/${CARDS.length}`,W/2,96,13,'#9cebf2','center');
+ hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
+ hud.txt(g,`SEALED PACKS  ${LOOT.packs}${LOOT.specials>0?' (davon '+LOOT.specials+' SPEZIAL)':''}   /   CREDITS  ${LOOT.coins}   /   TICKETS  ${LOOT.tickets}${LOOT.golden.length?'   /   GOLDEN  '+LOOT.golden.length:''}   /   DATA CARDS  ${cardsOwned()}/${CARDS.length}`,W/2,96,13,'#9cebf2','center');
  if(u.mode==='shop')drawShop(g,hud,u);
  else if(u.mode==='packs')drawPackPick(g,hud,u);
  else if(u.mode==='slots')drawSlots(g,hud,u);
@@ -243,6 +234,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
   R.forEach((r,i)=>{const fl=Math.cos(cl((u.t-i*18)/20,0,1)*Math.PI),x=x0+i*(cw+gap),y=130;
    if(r.type==='coins')card(g,hud,x,y,cw,ch,'#ffd23f','COINS','+'+r.n,'für den Shop',fl);
    else if(r.type==='ticket')card(g,hud,x,y,cw,ch,'#ff7ae6','LOS-TICKET','+'+r.n,'für Verlosungen',fl);
+   else if(r.type==='golden')card(g,hud,x,y,cw,ch,'#ffd23f','GOLDEN TICKET','T-SHIRT',r.demo?'DEMO – ohne Gewinnanspruch':'sofort gewonnen · keine Verlosung',fl);
    else if(r.type==='card')card(g,hud,x,y,cw,ch,RARITY[r.r].c,r.name,RARITY[r.r].n,(r.isNew?'NEU!':'schon gesammelt')+(r.item?' · +1 ITEM':''),fl,cardImg(r.id));
    else if(r.type==='stage')card(g,hud,x,y,cw,ch,'#8f7bff','NEUE STAGE',r.name,'NEU – im 2-Spieler/Melee-Menü',fl);
    else card(g,hud,x,y,cw,ch,r.col,r.char.toUpperCase()+' SKIN',r.name,'NEU – Farbe im Menü mit C',fl)});

@@ -82,7 +82,7 @@ export function attackFx(g,f,fist,glow){const m=f.move;
    g.fillStyle=bg;g.fillRect(x0,fist[1]-h,BL,h*2);
    const eg=g.createLinearGradient(x0+BL-180,0,x0+BL,0);eg.addColorStop(0,'#fff0');eg.addColorStop(1,'#000f');g.globalCompositeOperation='destination-out';g.fillStyle=eg;g.fillRect(x0+BL-180,fist[1]-h-2,180,h*2+4)}
   g.restore()}
- if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
+ if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
 // Gemeinsamer Hyper-Fallback für Figuren ohne eigenen FX-Zweig (z. B. Leon/Ursus):
 // Die vorhandene Sprite-Pose bleibt sichtbar, bekommt aber dieselbe visuelle Wucht wie die übrigen Hypers.
 function superFx(g,f,m,glow){const t=f.mf,su=m.su,end=su+m.ac;if(t<su-14||t>end+14)return;
@@ -97,7 +97,7 @@ function superFx(g,f,m,glow){const t=f.mf,su=m.su,end=su+m.ac;if(t<su-14||t>end+
  g.restore()}
 // Rabenschwarm (Korvus-Hyper): ein Schwarm dunkler Raben mit violettem Schweif stürmt über die Trefferbox nach vorn. Weltmaß wie tailsFx (Ursprung = Körpermitte, nach vorn = +x).
 function swarmFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+14)return;
- const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/14):1,L=(m.box?m.box[2]+m.box[0]:460)*.95,N=11,oy=-92,VIO='#b57cff',HOT='#ecd9ff';
+ const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/14):1,L=(m.box?m.box[2]+m.box[0]:460)*.95,N=11,oy=-92,VIO='#b57cff',HOT='#ecd9ff',pts=[];
  const H=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
  g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
  for(let i=0;i<N;i++){
@@ -106,18 +106,28 @@ function swarmFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+14)ret
    s=(26+H(i*2.2)*20)*(.75+.5*u),fl=.5+.5*Math.sin(t*.75+i*2.1),wing=-.15+fl*1.05,
    blink=Math.sin(t*1.7+i*4.3)>-.35?1:.25+.2*Math.sin(t*3+i),   // Neon-Flackern: kurz fast aus, dann wieder an
    a=Math.min(1,u*5)*(1-Math.max(0,u-.85)/.15)*fade*blink,up=.3+wing*1.5;
-  g.save();g.translate(x,y);
-  const P=new Path2D();   // Raben-Silhouette nur als Linien: oberer Flügel, unterer Flügel, Körper+Kopf+Schnabel, Schwanz
-  P.moveTo(s*.1,-s*.05);P.quadraticCurveTo(-s*.2,-s*up*.9,-s*1.0,-s*up);P.quadraticCurveTo(-s*.75,-s*up*.45,-s*.95,-s*up*.2);P.quadraticCurveTo(-s*.5,-s*.08,-s*.35,s*.02);
-  P.moveTo(s*.05,s*.03);P.quadraticCurveTo(-s*.2,s*(.15+up*.35),-s*.75,s*(.3+up*.5));P.quadraticCurveTo(-s*.45,s*.12,-s*.35,0);
-  P.moveTo(-s*.3,0);P.quadraticCurveTo(s*.1,-s*.2,s*.32,-s*.12);P.arc(s*.38,-s*.06,s*.16,-2.6,.2);P.lineTo(s*.84,-s*.03);P.lineTo(s*.52,s*.02);P.quadraticCurveTo(s*.2,s*.2,-s*.3,0);
-  P.moveTo(-s*.3,-s*.03);P.lineTo(-s*.9,-s*.2);P.moveTo(-s*.3,0);P.lineTo(-s*.98,-s*.02);P.moveTo(-s*.3,s*.03);P.lineTo(-s*.9,s*.18);
-  g.globalAlpha=a*.28;g.strokeStyle=VIO;g.lineWidth=9;g.stroke(P);       // weiter Glow
-  g.globalAlpha=a*.7;g.strokeStyle=VIO;g.lineWidth=3.6;g.stroke(P);      // Neon-Körper
-  g.globalAlpha=a;g.strokeStyle=HOT;g.lineWidth=1.4;g.stroke(P);         // heißer Laserkern
+  pts.push([x,y,s,Math.min(1,u*5)*(1-Math.max(0,u-.85)/.15)*fade]);g.save();g.translate(x,y);
+  const P=new Path2D(),Q=new Path2D(),B=new Path2D(),wph=t*.62+i*2.1;   // Raben-Silhouette nur als Linien: schlanker Körper + Flügel aus Knochen und einzelnen Schwungfedern; P = nahe Seite, Q = ferner Flügel (zarter)
+  const wingP=(Pt,off,sq)=>{const u1=(Math.sin(wph+off)*.85+.12)*sq,u2=(Math.sin(wph+off-.85)*1.05+.1)*sq,sx=s*.04,sy=-s*.02,a1=Math.PI+u1,bx=Math.cos(a1)*s*.58,by=Math.sin(a1)*s*.58,wx=sx+bx,wy=sy+by;
+   Pt.moveTo(sx,sy);Pt.quadraticCurveTo(sx+bx*.5-Math.sin(a1)*s*.07,sy+by*.5+Math.cos(a1)*s*.07,wx,wy);   // Flügelknochen (leicht gebogen)
+   for(let k=-2;k<=2;k++){const a2=Math.PI+u2+k*.15,L=s*(.5-Math.abs(k)*.11),c=Math.cos(a2),d=Math.sin(a2),tx=wx+c*L,ty=wy+d*L;   // 5 Handschwingen, nach hinten gefächert
+    Pt.moveTo(wx,wy);Pt.quadraticCurveTo(wx+c*L*.55-d*L*.1*(u2>0?1:-1),wy+d*L*.55+c*L*.1*(u2>0?1:-1),tx,ty)}
+   for(let k=0;k<2;k++){const f=.32+k*.3,px=sx+bx*f,py=sy+by*f,a3=Math.PI+u1*.8+u2*.2-.12-k*.05,L=s*(.27-k*.04);Pt.moveTo(px,py);Pt.lineTo(px+Math.cos(a3)*L,py+Math.sin(a3)*L)}};   // 3 Armschwingen
+  wingP(P,0,1);wingP(Q,.5,.85);
+  B.moveTo(-s*.42,s*.01);B.quadraticCurveTo(-s*.05,-s*.17,s*.3,-s*.1);B.arc(s*.37,-s*.07,s*.1,-2.7,.5);B.lineTo(s*.7,-s*.03);B.lineTo(s*.45,s*.01);B.quadraticCurveTo(s*.1,s*.16,-s*.42,s*.01);   // schlanker Körper, Kopf, Schnabel
+  P.moveTo(-s*.4,-s*.02);P.lineTo(-s*1.0,-s*.16);P.moveTo(-s*.4,s*.01);P.lineTo(-s*1.08,-s*.01);P.moveTo(-s*.4,s*.04);P.lineTo(-s*1.0,s*.15);   // Schwanzfedern
+  for(const[PP,m]of[[P,1],[Q,.5]]){g.globalAlpha=a*.26*m;g.strokeStyle=VIO;g.lineWidth=7;g.stroke(PP);       // weiter Glow
+   g.globalAlpha=a*.7*m;g.strokeStyle=VIO;g.lineWidth=2.5;g.stroke(PP);      // Neon-Körper (dünner = filigraner)
+   g.globalAlpha=a*m;g.strokeStyle=HOT;g.lineWidth=1.05;g.stroke(PP)}
+  g.globalAlpha=a*.3;g.strokeStyle=VIO;g.lineWidth=8;g.stroke(B);g.globalAlpha=a*.9;g.lineWidth=3.2;g.stroke(B);g.globalAlpha=a;g.strokeStyle=HOT;g.lineWidth=1.2;g.stroke(B);   // Körper kräftiger, damit der Vogel lesbar bleibt
+           // heißer Laserkern
   g.globalAlpha=a*.8;g.strokeStyle=VIO;g.lineWidth=1.6;g.beginPath();g.moveTo(-s*1.0,0);g.lineTo(-s*4.2,0);g.stroke();   // Laser-Schweif (eine Linie)
   g.fillStyle='#fff';g.beginPath();g.arc(s*.42,-s*.08,s*.05,0,7);g.fill();   // Auge
   g.restore()}
+ pts.sort((p,q)=>p[0]-q[0]);   // Nebel ZWISCHEN den Raben (nicht um jeden einzelnen): weiche Wolken in den Lücken + lockere Bank entlang des Schwarms
+ const puff=(x,y,r,al)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(200,150,255,.55)');gr.addColorStop(.5,'rgba(170,110,255,.22)');gr.addColorStop(1,'rgba(170,110,255,0)');g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ for(let j=0;j<pts.length-1;j++){const A=pts[j],Bp=pts[j+1],al=Math.min(A[3],Bp[3]);if(al<.05)continue;puff((A[0]+Bp[0])/2+Math.sin(t*.07+j*3)*16,(A[1]+Bp[1])/2+Math.cos(t*.06+j*2)*12,60+H(j*4.1)*55,al*.6*(.75+.25*Math.sin(t*.1+j)))}
+ for(let q=0;q<6;q++){const u=q/5;puff(40+u*L*grow+Math.sin(t*.05+q)*20,oy+Math.sin(q*2.3+t*.04)*50,95+H(q*2.7)*35,fade*.22*Math.min(1,grow*1.5))}
  g.restore()}
 // Neunschwanz-Inferno (Kitsune-Hyper): neun Geisterfeuer-Schwänze fächern sich nach vorn auf, wippen, enden in Flammenkugeln. Weltmaß (passt zur Trefferbox m.box), Ursprung = Körpermitte.
 function tailsFx(g,f,m,glow){const t=f.mf,t0=m.su-8,t1=m.su+m.ac;if(t<t0||t>t1+10)return;
@@ -147,6 +157,15 @@ function breathFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)re
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
  g.globalAlpha=fade*AL;const mg=g.createRadialGradient(MX,MY,2,MX,MY,38*SZ);mg.addColorStop(0,'#fff');mg.addColorStop(.4,PAL[1]);mg.addColorStop(1,EDGE);g.fillStyle=mg;g.beginPath();g.arc(MX,MY,38*SZ,0,7);g.fill();   // Leuchten am Maul
  for(let i=0;i<10;i++){const p=((i*.137+t*.03)%1),x=MX+p*L*(.5+.5*((i*7)%3)/2),y=MY+p*L*slope*1.1-(10+(i*13)%40)*p-Math.sin(t*.3+i)*8;g.globalAlpha=fade*(1-p)*AL;g.fillStyle=m.fxPal?PAL[1]:'#ffd27a';g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}   // Funken
+ g.restore()}
+// Energiekugel (Anubis-Hyper): vor dem Abschuss sammelt sich vor den Händen eine wachsende Kugel; beim Abschuss übernimmt das Projektil (look 'orb').
+function orbChargeFx(g,f,m){const t=f.mf,d=m.proj;if(!d||t>d.frame+3)return;
+ const PAL=d.pal||['#ffffff','#9ff3ff','#3a8cff','#10208a00'],k=Math.min(1,t/d.frame),fade=t>d.frame?Math.max(0,1-(t-d.frame)/3):1,R=(8+k*d.h*.32)*(1+.06*Math.sin(t*1.3)),x=d.ox||64,y=d.y;
+ g.save();g.globalCompositeOperation='lighter';g.translate(x,y);
+ const gr=g.createRadialGradient(0,0,R*.05,0,0,R*1.6);gr.addColorStop(0,PAL[0]);gr.addColorStop(.14,PAL[0]);gr.addColorStop(.45,PAL[1]);gr.addColorStop(.8,PAL[2]);gr.addColorStop(1,PAL[3]);
+ g.globalAlpha=fade*(.25+.5*k);g.fillStyle=gr;g.beginPath();g.arc(0,0,R*1.6,0,7);g.fill();
+ g.strokeStyle=PAL[0];g.shadowColor=PAL[1];g.shadowBlur=10;g.lineWidth=2.4;
+ for(let j=0;j<2;j++){g.save();g.rotate(t*.2*(j?-1:1)+j*2);g.globalAlpha=fade*k;g.beginPath();g.arc(0,0,R*(.9+.25*j),0,2.2);g.stroke();g.restore()}
  g.restore()}
 // Flammenfaust (Ursus-Special): nur ein bisschen Feuer an den Pranken, das beim Ausholen aufflammt und im Treffer als Ring/Funken platzt. `fist` = Position der Schlaghand (Figur-Koordinaten, vorn = +x).
 function fistFireFx(g,f,m,fist){const t=f.mf,end=m.su+m.ac,Z=m.fxSize||1;if(t>end+14)return;

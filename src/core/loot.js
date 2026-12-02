@@ -47,8 +47,8 @@ export const CARD_ORDER=[
 export const SKIN_POOL=[];for(const id of['tiger','st3g0','kitsune','leon'])for(const k of[1,2,3])SKIN_POOL.push([id,k]);   // Zu Beginn hat jede Figur nur Farbe 0; alle weiteren Farben kommen nur aus Boostern
 export const STAGE_NAMES=['NEON CITY','CRIMSON TEMPLE','TOXIC DOCKS','LABYRINTH','START'];   // Reihenfolge wie THEMES in render/stage.js; Stage 0 ist frei, alle weiteren kommen nur aus Boostern
 export const STAGE_POOL=[1,2,3];
-export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,codes:[],chatDay:'',abilities:{}};   // abilities = im Story-Modus freigeschaltete Fähigkeiten (id -> true, siehe ABILITIES)   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js); codes = Rabattmarken für kawaii clothes
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,codes:Array.isArray(d.codes)?d.codes:[],chatDay:typeof d.chatDay==='string'?d.chatDay:'',abilities:d.abilities&&typeof d.abilities==='object'?d.abilities:{}});
+export const LOOT={packs:0,coins:0,cards:{},skins:{},stages:[],items:{},specials:0,tickets:0,codes:[],golden:[],chatDay:'',abilities:{}};   // abilities = im Story-Modus freigeschaltete Fähigkeiten (id -> true, siehe ABILITIES)   // items = benutzbare Sonderitems im Beutel (Anzahl je id, siehe core/items.js); codes = Rabattmarken für kawaii clothes
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'){Object.assign(LOOT,{packs:d.packs|0,coins:d.coins|0,cards:d.cards||{},skins:d.skins||{},stages:Array.isArray(d.stages)?d.stages:[],specials:Math.min(d.specials|0,d.packs|0),tickets:d.tickets|0,codes:Array.isArray(d.codes)?d.codes:[],golden:Array.isArray(d.golden)?d.golden.filter(x=>x&&typeof x.code==='string').slice(0,50):[],chatDay:typeof d.chatDay==='string'?d.chatDay:'',abilities:d.abilities&&typeof d.abilities==='object'?d.abilities:{}});
  if(d.items&&typeof d.items==='object')LOOT.items=d.items;else for(const id of Object.keys(LOOT.cards))if(isItem(id))LOOT.items[id]=LOOT.cards[id]|0}}catch(e){}   // alter Spielstand ohne Beutel: schon gesammelte Item-Karten werden zu benutzbaren Items
 export const saveLoot=()=>{try{localStorage.setItem(KEY,JSON.stringify(LOOT))}catch(e){}};
 export const ownsSkin=(id,k)=>k<1||(LOOT.skins[id]||[]).includes(k);   // nur Skin 0 ist frei
@@ -60,13 +60,10 @@ export const itemCount=id=>LOOT.items[id]|0;
 export const addItem=(id,n=1)=>{if(!isItem(id))return false;LOOT.items[id]=itemCount(id)+n;saveLoot();return true};
 export const takeItem=id=>{if(itemCount(id)<1)return false;LOOT.items[id]--;saveLoot();return true};   // genau ein Stück verbrauchen; leer -> false, nichts passiert
 export const addPack=(n=1)=>{LOOT.packs+=n;saveLoot()};
-// ---- Tickets (Slotmaschine): im Shop für Coins kaufbar, Bosse lassen sie fallen ----
-export const TICKET_PRICE=500;   // Coins pro Ticket (Shop-Karte direkt hinter den Boostern)
+// ---- Tickets (Special Events & Verlosungen): NICHT mehr im Shop kaufbar. Quellen: Slotmaschine (Hauptgewinn), Bosse, Spezial-Booster, extrem selten normale Booster ----
 export const BOSS_TICKET_CHANCE=.5;   // Story-Boss besiegt: Wahrscheinlichkeit auf 1 Ticket
 export const addTicket=(n=1)=>{LOOT.tickets+=n;saveLoot()};
 export const addSpecialPack=(n=1)=>{LOOT.packs+=n;LOOT.specials+=n;saveLoot()};   // Spezialbooster = wie Korvus' Tagespack (wird zuerst geöffnet)
-export const canBuyTicket=()=>LOOT.coins>=TICKET_PRICE;
-export function buyTicket(){if(LOOT.coins<TICKET_PRICE)return false;LOOT.coins-=TICKET_PRICE;LOOT.tickets++;saveLoot();return true}
 // ---- Fähigkeiten (Story-Modus, Metroidvania): werden durch Aufgaben freigeschaltet und bleiben im Spielstand. icon = Datei in assets/tiles (window.__TILES__) ----
 export const ABILITIES={doublejump:{id:'doublejump',name:'DOPPELSPRUNG',txt:'Ein zusätzlicher Luftsprung',icon:'icon_doublejump',bonusAJ:1},dash:{id:'dash',name:'DASH',icon:'icon_dash'},wallclimb:{id:'wallclimb',name:'WANDKLETTERN',icon:'icon_wallclimb'},slam:{id:'slam',name:'BODEN-SLAM',icon:'icon_slam'}};
 export const hasAbility=id=>!!LOOT.abilities[id];
@@ -77,8 +74,8 @@ export const abilityBonusAJ=()=>hasAbility('doublejump')?ABILITIES.doublejump.bo
 // Das Spezialpack liegt wie jeder Booster in LOOT.packs (Zähler, Anzeigen und „Booster öffnen“ bleiben gleich); LOOT.specials zählt, wie viele davon Spezialpacks sind (Teilmenge von packs) – diese werden zuerst geöffnet.
 // Inhalt: DAILY.slots Preise, jeder entweder eine große Menge Coins (coinMin..coinMax) oder ein Los-Ticket für Verlosungen (Wahrscheinlichkeit ticketChance). Tickets liegen in LOOT.tickets (gespeichert).
 // >>> WERTE HIER ÄNDERN <<< (zum Vergleich: ein normaler Booster bringt ca. 35-40 Coins und kostet 100)
-export const DAILY={chance:.5,slots:3,ticketChance:.3,coinMin:60,coinMax:140};
-export const DEV={noLimit:false,force:null};   // nur Entwicklerkonsole (Befehl daily), gilt bis zum Neuladen: noLimit = Tageslimit aus · force = 'win' | 'miss' erzwingt das Ergebnis
+export const DAILY={chance:.5,slots:3,ticketChance:.1,coinMin:60,coinMax:140};
+export const DEV={noLimit:false,force:null,slot:null,packTicket:false};   // nur Entwicklerkonsole (Befehl daily), gilt bis zum Neuladen: noLimit = Tageslimit aus · force = 'win' | 'miss' erzwingt das Ergebnis · slot = Slot-Ergebnis erzwingen (kind aus SLOT_OUTCOMES) · packTicket = normale Booster enthalten ein Ticket
 export const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 export const dailyAvailable=(now=new Date())=>DEV.noLimit||LOOT.chatDay!==dayKey(now);
 // Tageswurf: 'already' = heute schon gewürfelt (nichts passiert) · 'won' = Spezialpack erhalten · 'miss' = heute kein Glück. Sofort gespeichert.
@@ -90,35 +87,93 @@ export const dieWins=()=>Math.max(1,Math.min(DIE-1,Math.round(DAILY.chance*DIE))
 export const dieValue=(won,rnd=Math.random)=>{const w=dieWins(),lo=DIE-w+1;return won?lo+Math.floor(rnd()*w):1+Math.floor(rnd()*(lo-1))};
 export const spendTickets=(n=1)=>{if(!(n>=1)||LOOT.tickets<n)return false;LOOT.tickets-=n;saveLoot();return true};   // für Slotmaschine und Verlosungen: Tickets abgeben (false = nicht genug, nichts passiert)
 
-// ---- Ticket-Slotmaschine (Reward Vault): Kämpferbilder als Symbole, H!T = Jackpot, KORVUS = Bonusspiel ----
+// ---- Slotmaschine (Reward Vault): 100 Coins pro Spin, keine Tickets mehr als Einsatz. Kämpferbilder als Symbole ----
+// Das Ergebnis wird ZUERST aus SLOT_OUTCOMES gezogen (w = Gewicht in Promille, Summe 1000), die Walzen zeigen es danach passend an (Treffer = 3 gleiche, Trostpreis = Paar, Niete = 3 verschiedene).
+// Hauptgewinn: normales Ticket (Special Events & Verlosungen). Weitere Gewinne: 10 / 15 / 25 %-Rabattcodes und Brand-Rewards; dazu kleine Trostpreise (Booster, Coins).
+// >>> WERTE HIER ÄNDERN <<< (Server: reward_config 'slot_outcomes' / 'slot_cost' / 'brand_rewards' – tests/sql-rewards.test.mjs gleicht beides ab)
 export const SLOT_SYMBOLS=['tiger','st3g0','kitsune','anubis','rabe'];   // rabe = KORVUS
-export const SLOT_COST=1;
-export const SLOT_WEIGHTS=[.08,.24,.24,.22,.22];   // H!T selten, KORVUS bonus
-export const SLOT_JACKPOT_PERCENT=25;   // H!T x3
-export const SLOT_TRIPLE_PERCENT={st3g0:10,kitsune:10,anubis:15,rabe:15};   // Rabattmarke für den Shop bei 3 gleichen Figuren (ohne H!T)
-export const SLOT_BONUS=[
+export const SLOT_COST=100;   // Coins pro Spin
+export const SLOT_OUTCOMES=[
+ {kind:'ticket',w:20,sym:'tiger',prize:{tickets:1}},      // H!T x3 = Hauptgewinn (2,0 %)
+ {kind:'code25',w:5,sym:'anubis',prize:{percent:25}},     // 0,5 %
+ {kind:'code15',w:15,sym:'kitsune',prize:{percent:15}},   // 1,5 %
+ {kind:'code10',w:40,sym:'st3g0',prize:{percent:10}},     // 4,0 %
+ {kind:'brand',w:30,sym:'rabe',prize:{brand:1}},          // 3,0 % Brand-Reward (zufällig aus BRAND_REWARDS)
+ {kind:'pack',w:100,prize:{packs:1}},                     // 10 % Trostpreis: 1 Booster
+ {kind:'coins',w:60,prize:{coins:150}},                   // 6 % Trostpreis: 150 Coins
+ {kind:'small',w:150,prize:{coins:50}},                   // 15 % Trostpreis: 50 Coins
+ {kind:'miss',w:580,prize:{}}];                           // 58 % Niete
+// Brand-Rewards = Gewinne der Marke (Code für den kawaii-clothes-Shop). Neuen Eintrag ergänzen: id, Anzeigetext, Code-Präfix (Großbuchstaben, SQL-Regel in 20261201000000_win_system.sql beachten).
+export const BRAND_REWARDS=[{id:'ship',label:'GRATIS-VERSAND',prefix:'SHIP'},{id:'sticker',label:'STICKER-SET',prefix:'STICKER'}];
+export const SLOT_BONUS=[   // KORVUS-Bonusspiel (aktuell von keinem Ergebnis ausgelöst, Oberfläche bleibt erhalten)
  {label:'5 BOOSTER',packs:5,coins:0,percent:0},
  {label:'400 COINS',packs:0,coins:400,percent:0},
  {label:'20 % RABATT',packs:1,coins:100,percent:20},
 ];
-export const slotCode=percent=>'KAWAII'+percent+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
-const slotGrant=(r)=>{if(!r)return;if(r.packs)addPack(r.packs);if(r.coins)LOOT.coins+=r.coins;if(r.percent)LOOT.codes.push({code:slotCode(r.percent),percent:r.percent,at:Date.now()});saveLoot()};
-export function slotReel(rnd=Math.random){const x=rnd();let a=0;for(let i=0;i<SLOT_WEIGHTS.length;i++){a+=SLOT_WEIGHTS[i];if(x<a)return SLOT_SYMBOLS[i]}return SLOT_SYMBOLS[SLOT_SYMBOLS.length-1]}
-// Ein Spin kostet 1 Ticket. Gibt {reels,kind,prize,bonus} zurück; null = zu wenig Tickets. Gewinne werden sofort gutgeschrieben.
-export function spinSlots(rnd=Math.random){if(!spendTickets(SLOT_COST))return null;const reels=[slotReel(rnd),slotReel(rnd),slotReel(rnd)],tri=reels[0]===reels[1]&&reels[1]===reels[2];
- let kind,prize,bonus=false;
- const counts={};for(const s of reels)counts[s]=(counts[s]||0)+1;const pair=Math.max(...Object.values(counts));
- if(tri&&reels[0]==='tiger'){kind='jackpot';prize={packs:5,coins:600,percent:SLOT_JACKPOT_PERCENT}}   // H!T x3 = Hauptpreis (25 %, großes Feuerwerk)
- else if(tri){kind='triple';prize={packs:1,coins:150,percent:SLOT_TRIPLE_PERCENT[reels[0]]||10}}   // jede andere Figur x3: echter Gewinn + kleines Feuerwerk
- else if(reels.filter(s=>s==='tiger').length===2){kind='near';prize={packs:1,coins:60}}
- else if(reels.filter(s=>s==='rabe').length===2){kind='near';prize={coins:40,percent:5}}
- else if(pair>=2){kind='pair';prize={coins:25}}
- else{kind='miss';prize={coins:5}}
- if(prize)slotGrant(prize);saveLoot();return{reels,kind,prize,bonus}}
+const CODE_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rand6=(rnd=Math.random)=>{let c='';for(let i=0;i<6;i++)c+=CODE_ALPHA[Math.floor(rnd()*CODE_ALPHA.length)];return c};
+export const slotCode=(percent,prefix)=>(prefix||'KAWAII'+percent)+'-'+rand6();
+const slotGrant=(r)=>{if(!r)return;if(r.packs)addPack(r.packs);if(r.coins)LOOT.coins+=r.coins;if(r.tickets)LOOT.tickets+=r.tickets;
+ if(r.percent){r.code=slotCode(r.percent);LOOT.codes.push({code:r.code,percent:r.percent,at:Date.now()})}
+ else if(r.brand&&r.prefix){r.code=slotCode(0,r.prefix);LOOT.codes.push({code:r.code,percent:0,kind:'brand',label:r.label,at:Date.now()})}
+ saveLoot()};
+export function pickOutcome(rnd=Math.random){const tot=SLOT_OUTCOMES.reduce((a,o)=>a+o.w,0);let x=Math.floor(rnd()*tot);for(const o of SLOT_OUTCOMES){if(x<o.w)return o;x-=o.w}return SLOT_OUTCOMES[SLOT_OUTCOMES.length-1]}
+const pickOf=(a,rnd)=>a[Math.floor(rnd()*a.length)];
+export function slotReelsFor(o,rnd=Math.random){
+ if(o.sym)return[o.sym,o.sym,o.sym];
+ if(o.kind==='miss'){const a=SLOT_SYMBOLS.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3)}   // drei verschiedene
+ const s=pickOf(SLOT_SYMBOLS.filter(x=>x!=='tiger'),rnd),t=pickOf(SLOT_SYMBOLS.filter(x=>x!==s),rnd),r=[s,s,s];r[Math.floor(rnd()*3)]=t;return r}   // Paar: zwei gleiche + ein anderes
+// Ein Spin kostet SLOT_COST Coins. Gibt {reels,kind,prize,bonus,cost} zurück; null = zu wenig Coins (nichts wird abgebucht). Gewinne werden sofort gutgeschrieben.
+// Hinweis: Tickets/Codes sind Gewinne mit Außenwert – im Online-Betrieb vergibt sie der Server (spin_slots); dieser lokale Weg ist für Demo/Offline.
+export function spinSlots(rnd=Math.random){if(LOOT.coins<SLOT_COST)return null;LOOT.coins-=SLOT_COST;
+ const o=(DEV.slot&&SLOT_OUTCOMES.find(x=>x.kind===DEV.slot))||pickOutcome(rnd),reels=slotReelsFor(o,rnd),prize={...o.prize};
+ if(prize.brand){const b=pickOf(BRAND_REWARDS,rnd);prize.brand=b.id;prize.label=b.label;prize.prefix=b.prefix}
+ slotGrant(prize);saveLoot();return{reels,kind:o.kind,prize,bonus:false,cost:SLOT_COST}}
 // KORVUS-Bonusspiel: eine der drei Karten wählen, Gewinn sofort gutschreiben.
-export function slotClaimBonus(i,rnd=Math.random){const p=SLOT_BONUS[i|0];if(!p)return null;slotGrant(p);saveLoot();return p}
-function openSpecial(rnd){const out=[];for(let i=0;i<DAILY.slots;i++)out.push(rnd()<DAILY.ticketChance?{type:'ticket',n:1}:{type:'coins',n:DAILY.coinMin+Math.floor(rnd()*(DAILY.coinMax-DAILY.coinMin+1)),big:true});
- for(const r of out){if(r.type==='coins')LOOT.coins+=r.n;else LOOT.tickets+=r.n}out.special=true;return out}
+export function slotClaimBonus(i,rnd=Math.random){const p=SLOT_BONUS[i|0];if(!p)return null;const q={...p};slotGrant(q);saveLoot();return q}
+
+// ---- Zusatz-Drops in Boostern: normales Ticket + GOLDEN TICKET ----
+// Normales Ticket: Spezial-Booster enthalten es über DAILY.ticketChance je Platz, normale Booster nur extrem selten (PACK_TICKET.first = Chance je geöffnetem Pack).
+// Golden Ticket = direkt ein T-Shirt, ohne Verlosung. Die Drops steuerst NUR DU über GOLDEN (Standard: alles aus, Kontingent 0):
+//   active    Hauptschalter (an/aus)
+//   editions  in welchen Packs er erscheinen kann + Chance je Pack (0..1): first = normale Packs, premium = Spezial-/Premium-Packs
+//   from/until  optionales Zeitfenster (ISO-Zeit, z. B. '2026-12-24T18:00'): vor "from" und nach "until" fällt nichts, leer = ohne Grenze
+//   maxTotal  Kontingent: höchstens so viele Golden Tickets werden überhaupt vergeben (0 = keins); issued = schon vergeben
+//   perPlayer höchstens so viele je Spieler (0 = unbegrenzt)
+// Gespeichert in 'hitisop.drops' (nur Demo/Offline). Im Online-Betrieb gilt dieselbe Form als reward_config 'golden' auf dem Server (admin_set_config) – nur der Server vergibt dann echte Golden Tickets.
+export const PACK_TICKET={first:.005,premium:0};
+export const GOLDEN={active:false,editions:{first:0,premium:0},from:'',until:'',maxTotal:0,perPlayer:1,issued:0};
+export const DROPS_KEY='hitisop.drops';
+const clamp01=v=>Math.max(0,Math.min(1,+v||0)),natN=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v)||0)),isoOk=v=>typeof v==='string'&&v&&!isNaN(Date.parse(v))?v.slice(0,40):'';
+try{const d=JSON.parse(localStorage.getItem(DROPS_KEY)||'null');if(d&&typeof d==='object'){const e=d.editions||{};Object.assign(GOLDEN,{active:d.active===true,editions:{first:clamp01(e.first),premium:clamp01(e.premium)},from:isoOk(d.from),until:isoOk(d.until),maxTotal:natN(d.maxTotal,99999),perPlayer:natN(d.perPlayer,999),issued:natN(d.issued,99999)})}}catch(e){}
+export const saveDrops=()=>{try{localStorage.setItem(DROPS_KEY,JSON.stringify(GOLDEN))}catch(e){}};
+// Status für Anzeige/Konsole: open = darf gerade droppen; why = Grund, wenn nicht
+export function goldenStatus(now=new Date()){const t=+now;
+ if(!GOLDEN.active)return{open:false,why:'AUS'};
+ if(GOLDEN.from&&t<Date.parse(GOLDEN.from))return{open:false,why:'wartet auf Start ('+GOLDEN.from+')'};
+ if(GOLDEN.until&&t>Date.parse(GOLDEN.until))return{open:false,why:'Zeitfenster vorbei ('+GOLDEN.until+')'};
+ if(GOLDEN.issued>=GOLDEN.maxTotal)return{open:false,why:'Kontingent leer ('+GOLDEN.issued+'/'+GOLDEN.maxTotal+')'};
+ if(GOLDEN.perPlayer>0&&LOOT.golden.length>=GOLDEN.perPlayer)return{open:false,why:'Limit pro Spieler erreicht ('+GOLDEN.perPlayer+')'};
+ return{open:true,why:''}}
+export const goldenChance=(ed,now=new Date())=>goldenStatus(now).open?clamp01((GOLDEN.editions||{})[ed]):0;
+// Belohnung hinzufügen: ersetzt bevorzugt einen Coin-Platz (dann ein Ticket, dann eine doppelte Karte) – seltene Funde und die einzige Karte bleiben erhalten; die Packgröße bleibt 3
+function dropInto(out,r){const cards=()=>out.filter(x=>x.type==='card').length;let i=-1;
+ for(let k=out.length-1;k>=0&&i<0;k--)if(out[k].type==='coins')i=k;
+ for(let k=out.length-1;k>=0&&i<0;k--)if(out[k].type==='ticket')i=k;
+ for(let k=out.length-1;k>=0&&i<0;k--)if(out[k].type==='card'&&!out[k].isNew&&cards()>1)i=k;
+ for(let k=out.length-1;k>=0&&i<0;k--)if(out[k].type!=='golden'&&!(out[k].type==='card'&&cards()<2))i=k;
+ if(i>=0)out[i]=r;return i>=0}
+// xr = Zufallsquelle für Zusatz-Drops; ohne Angabe keine (Tests/Simulation). ed = 'first' | 'premium'.
+function packExtras(out,ed,xr){if(typeof xr!=='function')return out;
+ const gc=goldenChance(ed);if(gc>0&&xr()<gc)dropInto(out,{type:'golden',code:'GOLD-'+rand6(xr),demo:true});
+ const tc=ed==='premium'?(PACK_TICKET.premium||0):DEV.packTicket?1:(PACK_TICKET[ed]||0);if(tc>0&&xr()<tc)dropInto(out,{type:'ticket',n:1});   // Demo-Schalter packTicket gilt nur für normale Packs
+ return out}
+// Gewinn gutschreiben (Golden Ticket: T-Shirt-Gutschein im Spielstand + Kontingent hochzählen)
+function creditExtra(r){if(r.type==='ticket')LOOT.tickets+=r.n;else if(r.type==='golden'){LOOT.golden.push({code:r.code,at:Date.now(),demo:!!r.demo});GOLDEN.issued++;saveDrops()}}
+export const goldenGive=(rnd=Math.random)=>{const r={type:'golden',code:'GOLD-'+rand6(rnd),demo:true};creditExtra(r);saveLoot();return r};   // Test/Demo: ein Golden Ticket direkt vergeben
+function openSpecial(rnd,xr){const out=[];for(let i=0;i<DAILY.slots;i++)out.push(rnd()<DAILY.ticketChance?{type:'ticket',n:1}:{type:'coins',n:DAILY.coinMin+Math.floor(rnd()*(DAILY.coinMax-DAILY.coinMin+1)),big:true});
+ packExtras(out,'premium',xr);
+ for(const r of out){if(r.type==='coins')LOOT.coins+=r.n;else creditExtra(r)}out.special=true;saveLoot();return out}
 // Shop: Booster für Coins. Preise hier anpassen (Coins gibt es nur aus Boostern: ca. 35-40 pro Pack, daher kostet 1 Booster 100).
 export const SHOP=[{n:1,price:100},{n:3,price:270},{n:5,price:425}];
 // Kämpfer im Shop (Karte hinter den Boostern): EIN dauerhafter Kauf je Figur, danach in der Charakterwahl spielbar (Freischaltung in unlocks.js, Münzen in LOOT.coins).
@@ -128,7 +183,7 @@ export const CHAR_PRICE={rabe:10,cyberdemon:150,st3g0:150,leon:150,anubis:200,be
 export const CHAR_REQ={cyberdemon:{flag:'storydone5',txt:'Schließe Kapitel 5 ab'}};
 export const charReqMet=id=>!CHAR_REQ[id]||loadUnlocks().includes(CHAR_REQ[id].flag);
 export const CHAR_SHOP=Object.keys(CHAR_PRICE).map(id=>({id,price:CHAR_PRICE[id]}));
-export const shopCount=()=>SHOP.length+1+CHAR_SHOP.length;   // Karten im Shop: erst die Booster (Index 0..SHOP.length-1), dann die Kämpfer
+export const shopCount=()=>SHOP.length+CHAR_SHOP.length;   // Karten im Shop: erst die Booster (Index 0..SHOP.length-1), dann die Kämpfer
 export const charPrice=id=>CHAR_PRICE[id]|0;
 export const ownsChar=id=>ROSTER.includes(id);   // spielbar = freigeschaltet (Browser-Speicher 'hitisop.unlocks')
 export const canBuyChar=id=>charPrice(id)>0&&!!CHARACTERS[id]&&!ownsChar(id)&&charReqMet(id)&&LOOT.coins>=charPrice(id);
@@ -157,7 +212,7 @@ export function sellCards(sel,rnd=Math.random){const take=[];for(const id of Obj
  if(!n)return null;LOOT.coins+=base+bonus;saveLoot();return{n,base,bonus,maxBonus,total:base+bonus}}
 // Wertigkeit eines Preises 0..4 (steuert Aufdeck-Spannung und Feuerwerk in render/packopen.js):
 // 0 wenig Coins · 1 viele Coins / gewöhnliche Karte · 2 seltene Karte · 3 neue Farbe oder Stage · 4 epische Karte (JACKPOT)
-export const prizeTier=r=>!r?0:r.type==='coins'?(r.n>=100?2:r.n>=35?1:0):r.type==='card'?[1,2,4][r.r]||1:3;
+export const prizeTier=r=>!r?0:r.type==='coins'?(r.n>=100?2:r.n>=35?1:0):r.type==='golden'?4:r.type==='card'?[1,2,4][r.r]||1:3;
 export const cardsOwned=()=>CARDS.filter(c=>LOOT.cards[c.id]>0).length;
 export const pick=(a,rnd)=>a[Math.floor(rnd()*a.length)];
 // Pro Booster höchstens EINE gute Belohnung (Tier >= 2: seltene/epische Karte, neue Farbe, neue Stage). Der Rest sind Coins und ab und zu ein gewöhnliches Sammelbild.
@@ -189,13 +244,14 @@ export const PACK_EDITIONS=[{id:'first',k:'first',name:'FIRST EDITION',sub:'ULTI
 export const packCount=id=>{const all=Math.max(0,LOOT.packs|0),sp=Math.min(Math.max(0,LOOT.specials|0),all);return id==='premium'?sp:id==='first'?all-sp:0};
 export const availablePacks=()=>PACK_EDITIONS.filter(e=>packCount(e.id)>0);
 // ed = gewählte Edition ('first' | 'premium'); ohne Angabe wie bisher (Spezialpacks zuerst).
-export function openPack(rnd=Math.random,ed=null){if(LOOT.packs<1)return null;LOOT.specials=Math.min(LOOT.specials|0,LOOT.packs);if(ed&&packCount(ed)<1)return null;LOOT.packs--;
- if(ed?ed==='premium':LOOT.specials>0){LOOT.specials--;const sp=openSpecial(rnd);saveLoot();return sp}   // Premium-/Spezialpack (Ergebnis hat .special=true)
+export function openPack(rnd=Math.random,ed=null,xr=null){if(LOOT.packs<1)return null;LOOT.specials=Math.min(LOOT.specials|0,LOOT.packs);if(ed&&packCount(ed)<1)return null;LOOT.packs--;
+ if(ed?ed==='premium':LOOT.specials>0){LOOT.specials--;const sp=openSpecial(rnd,xr);saveLoot();return sp}   // Premium-/Spezialpack (Ergebnis hat .special=true)
  const good=rnd()<GOOD_CHANCE,slot=Math.floor(rnd()*3);   // der gute Treffer (falls vorhanden) landet auf einem zufälligen Platz
  const out=[];for(let i=0;i<3;i++)out.push(good&&i===slot?rollGood(rnd):rollFiller(rnd));
  if(GUARANTEED_CARD&&!out.some(r=>r.type==='card')){   // keine Karte dabei -> einen Coin-Platz zur Karte machen (höchstens EINE gute Belohnung bleibt erhalten)
   const k=out.findIndex(r=>!isGood(r)),at=k<0?slot:k,hasGood=out.some((r,i)=>i!==at&&isGood(r));
   if(!hasGood){const x=rnd(),c=pick(CARDS.filter(c=>c.r===(x<GOOD_MIX.epic/(GOOD_MIX.epic+GOOD_MIX.rare)?2:1)),rnd);out[at]=mkCard(c,rnd)}
   else out[at]=mkCard(pick(CARDS.filter(c=>c.r===0),rnd),rnd)}
- for(const r of out){if(r.type==='coins')LOOT.coins+=r.n;else if(r.type==='card'){LOOT.cards[r.id]=(LOOT.cards[r.id]|0)+1;if(r.item)LOOT.items[r.id]=itemCount(r.id)+1}else if(r.type==='stage')LOOT.stages.push(r.idx);else(LOOT.skins[r.char]=LOOT.skins[r.char]||[]).push(r.idx)}
+ packExtras(out,'first',xr);   // extrem seltenes Ticket / Golden Ticket (nur wenn die Zufallsquelle xr übergeben wird)
+ for(const r of out){if(r.type==='coins')LOOT.coins+=r.n;else if(r.type==='ticket'||r.type==='golden')creditExtra(r);else if(r.type==='card'){LOOT.cards[r.id]=(LOOT.cards[r.id]|0)+1;if(r.item)LOOT.items[r.id]=itemCount(r.id)+1}else if(r.type==='stage')LOOT.stages.push(r.idx);else(LOOT.skins[r.char]=LOOT.skins[r.char]||[]).push(r.idx)}
  saveLoot();return out}

@@ -187,6 +187,17 @@ drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTr
    for(let i=5;i>=0;i--){const cx=-d*i*R*.62,r=R*(1-i*.11)*fl,cy=Math.sin(t*.5+i*1.7)*R*.18*i/3;g.globalAlpha=Math.max(0,1-i*.15);
     const gr=g.createRadialGradient(cx,cy,r*.1,cx,cy,r);gr.addColorStop(0,FP[0]);gr.addColorStop(.35,FP[1]);gr.addColorStop(.7,FP[2]);gr.addColorStop(1,FP[3]);
     g.fillStyle=gr;g.beginPath();g.arc(cx,cy,r,0,7);g.fill()}}
+  else if(L==='orb'){const R=p.h/2*.85,FP=p.def.pal||['#ffffff','#9ff3ff','#3a8cff','#10208a00'],pu=1+.07*Math.sin(t*.35),d=Math.sign(p.vx)||1,a=Math.min(1,t/8);   // Energiekugel: heller Kern, kreisende Ringe, Funken, Zacken, kurzer Schweif
+   const rg=(r,s)=>{const gr=g.createRadialGradient(0,0,r*.05,0,0,r);gr.addColorStop(0,s[0]);gr.addColorStop(.16,s[0]);gr.addColorStop(.48,s[1]);gr.addColorStop(.8,s[2]);gr.addColorStop(1,s[3]);return gr};
+   g.globalAlpha=a*.3;g.fillStyle=rg(R*1.7,[FP[2],FP[2],FP[2],FP[3]]);g.beginPath();g.arc(0,0,R*1.7,0,7);g.fill();   // Halo
+   for(let i=4;i>=1;i--){g.globalAlpha=a*.14*(1-i*.2);g.fillStyle=rg(R*.8,FP);g.beginPath();g.arc(-d*i*R*.55,0,R*.8*(1-i*.14),0,7);g.fill()}   // Schweif
+   g.globalAlpha=a;g.fillStyle=rg(R*pu,FP);g.beginPath();g.arc(0,0,R*pu,0,7);g.fill();   // Kern
+   g.strokeStyle=FP[0];g.shadowColor=FP[1];g.shadowBlur=12;g.lineWidth=3;
+   for(let j=0;j<3;j++){g.save();g.rotate(t*.12*(j%2?-1:1)+j*2.1);g.globalAlpha=a*.9;g.beginPath();g.arc(0,0,R*(.62+.14*j)*pu,0,2.2);g.stroke();g.restore()}   // kreisende Ringe
+   g.shadowBlur=0;g.fillStyle=FP[0];
+   for(let i=0;i<8;i++){const an=t*.09+i*.785,rr=R*(1.05+.25*Math.sin(t*.2+i));g.globalAlpha=a*.9;g.beginPath();g.arc(Math.cos(an)*rr,Math.sin(an)*rr,2.6,0,7);g.fill()}   // Funken
+   g.strokeStyle=FP[1];g.lineWidth=2;const sd=Math.floor(t/2);
+   for(let i=0;i<5;i++){const s=Math.sin(sd*12.9+i*78.2)*43758.5,an=(s-Math.floor(s))*6.283,r0=R*.95,r1=R*(1.3+.25*(((s*7)%1+1)%1)),m=(r0+r1)/2,j=((s*3)%1)*14-7;g.globalAlpha=a*.8;g.beginPath();g.moveTo(Math.cos(an)*r0,Math.sin(an)*r0);g.lineTo(Math.cos(an)*m-Math.sin(an)*j,Math.sin(an)*m+Math.cos(an)*j);g.lineTo(Math.cos(an)*r1,Math.sin(an)*r1);g.stroke()}}   // Zacken
   else if(L==='fireshock'){const d=Math.sign(p.vx)||1,FP=p.def.pal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],A=1.1,R=p.h*.62*Math.min(1,.55+t/9*.45)*(1+.05*Math.sin(t*.9));   // Feuer-Druckwelle: kleine, nach vorn laufende Feuer-Sichel (Stoßfront) mit Nachbildern + Funken
    g.scale(d,1);
    for(let k=3;k>=0;k--){g.save();g.translate(-k*R*.5,0);g.scale(1-k*.1,1-k*.1);g.globalAlpha=k?[0,.4,.22,.1][k]:1;

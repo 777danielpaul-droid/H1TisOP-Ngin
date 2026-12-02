@@ -2,6 +2,7 @@
 
 Wenn build.sh und start.sh vorhanden sind, aber nicht ausführbar, verwende:
 chmod +x build.sh start.sh
+
 ./build.sh
 ./start.sh
 

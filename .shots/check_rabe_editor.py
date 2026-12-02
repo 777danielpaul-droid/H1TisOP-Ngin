@@ -1,0 +1,75 @@
+import pathlib, json
+from playwright.sync_api import sync_playwright
+# Editor „Spielfiguren“ mit CORVUS (rabe): Original-Frames je Move anzeigen, aus der Galerie einfügen/ersetzen, speichern, neu laden.  python3 .shots/check_rabe_editor.py
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+URL = (ROOT / 'dist' / 'hitisop.html').as_uri(); OUT = ROOT / '.shots'
+ok = True
+def check(c, msg):
+    global ok
+    print(('  OK  ' if c else '  FEHLER ') + msg)
+    if not c: ok = False
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', headless=True, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900}); pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
+    pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+    pg.goto(URL); pg.wait_for_timeout(1500)
+    for _ in range(3): pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
+    pg.evaluate("document.getElementById('btn-studio').click()")
+    try: pg.wait_for_selector('#st-fig', state='visible', timeout=8000)
+    except Exception:
+        print('Studio nicht sichtbar. Fehler:', errs[:5], '| im DOM:', pg.evaluate("!!document.getElementById('st-fig')"), '| btn:', pg.evaluate("!!document.getElementById('btn-studio')")); pg.screenshot(path=str(OUT / 'rabe_editor_fehler.png')); raise
+    pg.select_option('#st-fig', 'base:rabe'); pg.wait_for_timeout(600)
+    pg.click('#st-tab-moves'); pg.wait_for_timeout(1500)
+    print('1) Original-Frames je Move')
+    pg.click('.mv-chip[data-k="block"]'); pg.wait_for_timeout(300)
+    src = pg.inner_text('#mv-src'); caps = pg.eval_on_selector_all('.mv-th small', 'e=>e.map(x=>x.textContent)')
+    print('   Quelle:', src[:140]); print('   Frames :', caps)
+    check(src.startswith('Original:') and 'Verteidigung' in src, 'Block zeigt „Original: Verteidigung …“')
+    check(caps == ['1 · bd_1'], 'Block-Frame ist bd_1 (neuer Verteidigungsbogen)')
+    pg.click('.mv-chip[data-k="hit"]'); pg.wait_for_timeout(300)
+    caps = pg.eval_on_selector_all('.mv-th small', 'e=>e.map(x=>x.textContent)'); print('   Hit    :', caps)
+    check(caps == ['1 · bt_1', '2 · bt_3', '3 · bt_2'], 'Treffer = Aufschrei, Rückstoß, Zucken')
+    pg.click('.mv-chip[data-k="wakeup"]'); pg.wait_for_timeout(300)
+    check(len(pg.query_selector_all('.mv-th')) == 5, 'Aufstehen hat 5 Frames (bu_1-5)')
+    print('2) Galerie')
+    pg.click('.mv-chip[data-k="block"]'); pg.click('#mv-gal summary'); pg.wait_for_timeout(800)
+    heads = pg.eval_on_selector_all('.mv-gg .st-h', 'e=>e.map(x=>x.textContent)'); n = len(pg.query_selector_all('.mv-gth'))
+    print('   Gruppen:', heads); print('   Thumbs :', n)
+    check(heads[:4] == ['Verteidigung (bd)', 'Trefferreaktion (bt)', 'Aufstehen (bu)', 'Deckung / Rückbeuge (Mischbogen) (bm)'], 'neue Bögen stehen oben, mit Beschriftung')
+    check(n > 60, 'Galerie zeigt die Frames des Atlas (ohne Luft-Varianten)')
+    pg.screenshot(path=str(OUT / 'rabe_editor_galerie.png'))
+    print('3) Erweitern: bd_2 hinter den Block-Frame einfügen')
+    pg.click('.mv-gth[data-n="bd_2"]'); pg.wait_for_timeout(1200)
+    src = pg.inner_text('#mv-src'); cls = pg.get_attribute('.mv-chip[data-k="block"]', 'class'); print('   Quelle:', src, '|', cls)
+    check(src == 'Eigene Frames (2)', 'Block hat jetzt 2 Frames'); check('own' in cls, 'Chip „Block“ ist als eigen markiert')
+    pg.click('.mv-chip[data-k="punch"]'); pg.wait_for_timeout(500)
+    check(pg.inner_text('#mv-src').startswith('Original:'), 'Schlag bleibt unangetastet Original')
+    print('4) Ersetzen: im Treffer den 1. Frame durch bm_3 tauschen')
+    pg.click('.mv-chip[data-k="hit"]'); pg.wait_for_timeout(300)
+    pg.click('input[name="mv-galmode"][value="repl"]'); pg.click('.mv-th >> nth=0'); pg.click('.mv-gth[data-n="bm_3"]'); pg.wait_for_timeout(1200)
+    src = pg.inner_text('#mv-src'); print('   Quelle:', src); check(src == 'Eigene Frames (3)', 'Treffer hat 3 eigene Frames (1 ersetzt)')
+    print('5) Speichern')
+    pg.click('#st-save'); pg.wait_for_timeout(2500)
+    info = pg.evaluate("""()=>{const s=window.__SPRITES__&&window.__SPRITES__.rabe;if(!s)return null;const a=s.meta.anims||{};return{replaced:!!s.replaced,frames:Object.keys(s.meta.frames).length,
+      block:a.block&&a.block.frames,hit:a.hit&&a.hit.frames,punch:a.punch&&a.punch.frames,wakeup:a.wakeup&&a.wakeup.frames,walk:a.walk&&a.walk.frames,idle:a.idle&&a.idle.frames,hitShift:a.hit&&a.hit.shiftX,atlas:s.meta.atlas}}""")
+    print('  ', json.dumps(info)[:600])
+    check(info is not None and info['replaced'] is False, 'Atlas als „Original + Änderungen“ gespeichert (Skins bleiben möglich)')
+    check(info['punch'] == ['ap_1', 'ap_2', 'ap_3', 'ap_3', 'ap_4'], 'Schlag unverändert Original (ap_1…)')
+    check(info['idle'] and info['idle'][0] == 'ai_0' and info['walk'] == ['ns_0', 'nk_0', 'ns_0', 'nk_3'], 'Idle/Lauf unverändert Original (kein „Idle“-Behelf)')
+    check(info['block'] and len(info['block']) == 2 and all(x.startswith('mv_') for x in info['block']), 'Block = 2 eigene Frames')
+    check(info['hit'] and len(info['hit']) == 3 and info['hit'][0].startswith('mv_') and info['hit'][1:] == ['bt_3', 'bt_2'], 'Treffer: Frame 1 ersetzt, Frame 2+3 Original')
+    check(info['hitShift'] == -6, 'Eigenschaften des Originals (shiftX) bleiben')
+    print('6) Neu laden (Persistenz)')
+    pg.reload(); pg.wait_for_timeout(2500)
+    info2 = pg.evaluate("""()=>{const s=window.__SPRITES__&&window.__SPRITES__.rabe;if(!s)return null;const a=s.meta.anims||{};return{replaced:!!s.replaced,block:a.block&&a.block.frames.length,punch:a.punch&&a.punch.frames.join()}}""")
+    print('  ', info2); check(info2 and info2['block'] == 2 and info2['punch'] == 'ap_1,ap_2,ap_3,ap_3,ap_4' and info2['replaced'] is False, 'Änderungen sind nach dem Neuladen noch da')
+    print('7) Zurücksetzen')
+    pg.evaluate("document.getElementById('btn-studio').click()"); pg.wait_for_selector('#st-fig', state='visible'); pg.select_option('#st-fig', 'base:rabe'); pg.wait_for_timeout(600)
+    pg.once('dialog', lambda d: d.accept()); pg.evaluate("[...document.querySelectorAll('button')].find(b=>/Zurücksetzen/.test(b.textContent)&&b.offsetParent&&!b.id.startsWith('mv-'))?.click()"); pg.wait_for_timeout(1500)
+    info3 = pg.evaluate("()=>{const s=window.__SPRITES__&&window.__SPRITES__.rabe;return s?{replaced:!!s.replaced,hasBd:!!s.meta.frames.bd_1,block:s.meta.anims&&s.meta.anims.block&&s.meta.anims.block.frames}:null}")
+    print('  ', info3)
+    print('Fehler/Konsole:', errs[:6] if errs else 'keine')
+    check(not errs, 'keine Seiten-/Konsolenfehler')
+    b.close()
+print('\nERGEBNIS:', 'ALLES OK' if ok else 'FEHLER')

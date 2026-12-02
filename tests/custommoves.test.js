@@ -92,4 +92,18 @@ const fr=(id,o={})=>({id,img:o.img||'img'+id,w:o.w||100,h:o.h||200,ox:o.ox==null
  for(const[n,k]of[['punch.png','punch'],['cpunch.PNG','cpunch'],['Hyper_1.png','hyper'],['hyper (2).webp','hyper'],['Duck-Schlag.png','cpunch'],['Fußfeger.png','ckick'],['Luft-Treffer.png','airhit'],['Siegerpose.jpg','win'],['aufstehen.png','wakeup'],['walk3.png','walk']])assert.equal(cusMoveKeyFromName(n),k,'Dateiname '+n);
  for(const n of['sheet.png','Gemini_Generated_Image_x1y2.png','','.png','foto.jpg'])assert.equal(cusMoveKeyFromName(n),null,'kein Move: '+n);
  for(const k of CUS_MOVE_KEYS)assert.equal(cusMoveKeyFromName(k+'.png'),k,'Schlüssel als Dateiname '+k)}
+// Galerie „Frames aus den Sheets dieser Figur“ (eingebaute Spielfiguren): nach Sheet gruppiert, Luft-Varianten ausgeblendet
+{const{cusGalleryGroups,cusFrameGroup,cusIsAirVariant,CUS_BASE_SHEETS}=await import('../src/core/custom.js');
+ assert.equal(cusFrameGroup('ai_3'),'ai');assert.equal(cusFrameGroup('p_1_0'),'p_1');assert.equal(cusFrameGroup('nf_0a'),'nf');assert.equal(cusFrameGroup('t_neu_treffer2_103'),'t_neu_treffer2');assert.equal(cusFrameGroup('idle'),'idle')
+ const fr={bd_0:{},bd_1:{},bt_1:{},bt_10:{},bt_2:{},nf_0:{},nf_0a:{},zz_0:{},c_3a:{}};   // c_3a hat kein Basis-Frame c_3 -> bleibt sichtbar
+ assert.ok(cusIsAirVariant('nf_0a',fr),'Luft-Variante mit Basis');assert.ok(!cusIsAirVariant('c_3a',fr),'ohne Basis keine Variante');assert.ok(!cusIsAirVariant('bd_1',fr))
+ const g=cusGalleryGroups(fr,'rabe');
+ assert.deepEqual(g.map(x=>x.key),['bd','bt','nf','c','zz'],'bekannte Sheets in Tabellen-Reihenfolge, unbekannte danach')
+ assert.deepEqual(g[1].names,['bt_1','bt_2','bt_10'],'natürliche Sortierung (2 vor 10)');assert.equal(g[0].label,'Verteidigung');assert.deepEqual(g[2].names,['nf_0'],'nf_0a ausgeblendet')
+ assert.deepEqual(g.find(x=>x.key==='c').names,['c_3a']);assert.equal(g.find(x=>x.key==='zz').label,'zz','unbekanntes Kürzel = Kürzel als Beschriftung')
+ assert.deepEqual(cusGalleryGroups({p_1_0:{},p_1_1:{}},'leon').map(x=>x.key),['p_1'],'Figuren ohne Beschriftungstabelle');assert.deepEqual(cusGalleryGroups(null,'rabe'),[])
+ // Beschriftungen der Rabe-Bögen stimmen mit dem echten Atlas überein (jedes Kürzel im Atlas ist benannt, nichts Veraltetes in der Tabelle)
+ const{readFileSync}=await import('node:fs'),meta=JSON.parse(readFileSync(new URL('../assets/rabe/meta.json',import.meta.url),'utf8'));
+ const keys=cusGalleryGroups(meta.frames,'rabe').map(x=>x.key);for(const k of keys)assert.ok(CUS_BASE_SHEETS.rabe[k],'Rabe-Sheet ohne Beschriftung: '+k);for(const k of Object.keys(CUS_BASE_SHEETS.rabe))assert.ok(keys.includes(k),'Beschriftung ohne Frames im Atlas: '+k)
+ for(const k of['bd','bt','bm','bu'])assert.equal(cusGalleryGroups(meta.frames,'rabe').find(x=>x.key===k).names.length,6,'neuer Bogen '+k+': 6 Posen')}
 console.log('Move-Editor-Tests (Logik) bestanden');

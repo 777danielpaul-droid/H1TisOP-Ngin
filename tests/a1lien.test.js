@@ -15,7 +15,7 @@ const shown=[...Object.values(CHARACTERS).map(c=>c.name+' '+c.desc),...CARDS.map
 assert(!shown.some(s=>/cyberd/i.test(s)),'kein alter Anzeigename mehr: '+shown.filter(s=>/cyberd/i.test(s)).join(' | '));
 console.log('  ✓ Name: A1LIEN / MINI-A1LIEN (ID cyberdemon bleibt)');
 // ---- Shop-Eintrag + Bedingung ----
-assert(charPrice('cyberdemon')>0&&CHAR_SHOP.some(o=>o.id==='cyberdemon'),'A1LIEN steht im Shop');assert.equal(shopCount(),SHOP.length+1+CHAR_SHOP.length);
+assert(charPrice('cyberdemon')>0&&CHAR_SHOP.some(o=>o.id==='cyberdemon'),'A1LIEN steht im Shop');assert.equal(shopCount(),SHOP.length+CHAR_SHOP.length);
 assert.equal(CHAR_REQ.cyberdemon.flag,'storydone5');assert(!ownsChar('cyberdemon')&&!ROSTER.includes('cyberdemon'),'zu Beginn nicht spielbar');
 LOOT.coins=99999;assert(!charReqMet('cyberdemon'),'Bedingung zu Beginn nicht erfüllt');assert(!canBuyChar('cyberdemon'),'auch mit vielen Coins nicht kaufbar');
 assert(!buyChar('cyberdemon')&&LOOT.coins===99999&&!ownsChar('cyberdemon'),'Kaufversuch ohne Kapitel 5: keine Abbuchung, nicht freigeschaltet');

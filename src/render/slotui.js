@@ -1,4 +1,4 @@
-// Ticket-Slotmaschine im Reward Vault: Kämpferbilder als Symbole, H!T = Jackpot, KORVUS = Bonusspiel.
+// Slotmaschine im Reward Vault (100 Coins pro Spin): Kämpferbilder als Symbole, H!T x3 = Hauptgewinn (Ticket).
 // Glas-Optik wie das restliche HUD; rein renderseitig, Logik/Open-Persistenz liegt in core/loot.js.
 import{H,W}from'../core/config.js';
 import{CHARACTERS}from'../core/characters.js';
@@ -7,6 +7,8 @@ import{drawFullFrame}from'./sprites.js';
 import{F_TECH}from'./fonts.js';
 
 const SYM={tiger:{n:'H!T',col:'#7fe8ff',hi:'#dffbff'},st3g0:{n:'ST3-G0',col:'#7dff9a',hi:'#e6ffe9'},kitsune:{n:'KITSUNE',col:'#b98bff',hi:'#f0e6ff'},anubis:{n:'ANUBIS',col:'#ffd45a',hi:'#fff4c2'},rabe:{n:'KORVUS',col:'#ff7ae6',hi:'#ffe0f7'}};
+const RES={ticket:{t:'HAUPTGEWINN  ·  H!T x3  ·  TICKET',col:'#ffe27a'},code25:{t:'25 % RABATT  ·  ANUBIS x3',col:'#ffd45a'},code15:{t:'15 % RABATT  ·  KITSUNE x3',col:'#b98bff'},code10:{t:'10 % RABATT  ·  ST3-G0 x3',col:'#7dff9a'},brand:{t:'BRAND-REWARD  ·  KORVUS x3',col:'#ff7ae6'},
+ pack:{t:'TROSTPREIS  ·  BOOSTER',col:'#7dffd0'},coins:{t:'TROSTPREIS  ·  COINS',col:'#7dffd0'},small:{t:'KLEINER TREFFER',col:'#7dffd0'},miss:{t:'NIETE',col:'#9bbcc2'},bonus:{t:'KORVUS BONUS  ·  GEWONNEN',col:'#ff7ae6'}};
 const STOPS=[2200,3000,3800];   // langsam auslaufende Walzen mit Spannungsbogen (Reihenfolge 0/1/2)
 const PANEL={x:24,y:104,w:912,h:390};
 export const slotInR=(r,x,y)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
@@ -19,7 +21,7 @@ export const hitSlotSpin=(x,y)=>slotInR(slotSpinRect(),x,y);
 export const hitSlotBack=(x,y)=>slotInR(slotBackRect(),x,y);
 export function hitSlotBonus(x,y){for(let i=0;i<SLOT_BONUS.length;i++)if(slotInR(slotBonusRect(i),x,y))return i;return -1}
 
-export function slotBegin(u){if(!u.slot)u.slot={phase:'idle'};if(LOOT.tickets<SLOT_COST)return false;const r=spinSlots();if(!r)return false;
+export function slotBegin(u){if(!u.slot)u.slot={phase:'idle'};if(LOOT.coins<SLOT_COST)return false;const r=spinSlots();if(!r)return false;
  u.slot={phase:'spin',start:performance.now(),final:r.reels,outcome:r,bonusSel:0};return true}
 export function slotPickBonus(u,i){if(!u.slot||u.slot.phase!=='bonus')return false;const p=slotClaimBonus(i);if(!p)return false;u.slot.phase='result';u.slot.outcome={kind:'bonus',prize:p};return true}
 
@@ -46,8 +48,9 @@ const sy=r.y+r.h/2-cellH/2;g.save();g.strokeStyle='rgba(127,232,255,.8)';g.lineW
 export function drawSlots(g,hud,u){
  const s=u.slot||(u.slot={phase:'idle'}),now=performance.now();
  glass(g,hud,PANEL,'#7fe8ff',.96);
- g.save();hud.lab(g,'TICKET SLOTMASCHINE  //  KÄMPFER-SYMBOLE',PANEL.x+20,PANEL.y+22,10,'#7fe8ff','left',2,null,'700');
- hud.txt(g,`TICKETS  ${LOOT.tickets}   ·   COINS  ${LOOT.coins}   ·   BOOSTER  ${LOOT.packs}`,W/2,PANEL.y+44,13,'#9cebf2','center');
+ g.save();hud.lab(g,'SLOTMASCHINE  //  '+SLOT_COST+' COINS PRO SPIN',PANEL.x+20,PANEL.y+22,10,'#7fe8ff','left',2,null,'700');
+ hud.txt(g,`COINS  ${LOOT.coins}   ·   TICKETS  ${LOOT.tickets}${LOOT.golden.length?'   ·   GOLDEN TICKETS  '+LOOT.golden.length:''}   ·   BOOSTER  ${LOOT.packs}`,W/2,PANEL.y+44,13,'#9cebf2','center');
+ hud.txt(g,'H!T x3 TICKET  ·  ANUBIS x3 25 %  ·  KITSUNE x3 15 %  ·  ST3-G0 x3 10 %  ·  KORVUS x3 BRAND-REWARD',W/2,PANEL.y+64,9,'#8fb4ff','center');
  const rw=150,rh=196,gap=26,x0=W/2-(rw*3+gap*2)/2,ry=162;
  // mittlere Gewinnlinie
  let spinning=s.phase==='spin';
@@ -61,9 +64,9 @@ export function drawSlots(g,hud,u){
   reelFrame(g,hud,r,final,stopped?1:.85);drawStrip(g,hud,r,pos,cellH,i===1?1:-1);
   const hit=Math.max(0,1-(el-stop)/280);if(hit>0){g.save();g.globalAlpha=hit*.9;g.strokeStyle=SYM[final].col;g.lineWidth=2.5;g.shadowColor=SYM[final].col;g.shadowBlur=24;hud.kChamfer(g,r.x,r.y,r.w,r.h,12);g.stroke();g.restore()}}
  // Jackpot-Strahlen
- if(s.phase==='result'&&s.outcome&&s.outcome.kind==='jackpot'){g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(W/2,ry+rh/2,10,W/2,ry+rh/2,320);q.addColorStop(0,'rgba(127,232,255,.55)');q.addColorStop(.5,'rgba(185,139,255,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(W/2-320,ry-160,640,500);g.restore()}
- if(s.phase==='result'&&s.outcome&&(s.outcome.kind==='jackpot'||s.outcome.kind==='triple')){
-  if(!s.fx){const big=s.outcome.kind==='jackpot',pal=big?['#ffe27a','#7fe8ff','#b98bff','#ff7fc8','#7dffd0','#ffffff']:[SYM[s.outcome.reels[0]].col,'#ffffff','#ffe27a'],N=big?16:3,bursts=[];
+ if(s.phase==='result'&&s.outcome&&s.outcome.kind==='ticket'){g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(W/2,ry+rh/2,10,W/2,ry+rh/2,320);q.addColorStop(0,'rgba(127,232,255,.55)');q.addColorStop(.5,'rgba(185,139,255,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(W/2-320,ry-160,640,500);g.restore()}
+ if(s.phase==='result'&&s.outcome&&(s.outcome.kind==='ticket'||/^(code\d+|brand)$/.test(s.outcome.kind))){
+  if(!s.fx){const big=s.outcome.kind==='ticket',pal=big?['#ffe27a','#7fe8ff','#b98bff','#ff7fc8','#7dffd0','#ffffff']:[SYM[s.outcome.reels[0]].col,'#ffffff','#ffe27a'],N=big?16:3,bursts=[];
    for(let k=0;k<N;k++)bursts.push({d:k*(big?230:260)+Math.random()*120,x:W/2+(Math.random()-.5)*(big?620:300),y:150+Math.random()*(big?150:90),col:pal[k%pal.length],n:big?46:24,sp:big?2.3+Math.random()*.9:1.6+Math.random()*.5,seed:Math.random()*6.28});
    s.fx={t0:now,bursts}}
   const fxT=now-s.fx.t0;g.save();g.globalCompositeOperation='lighter';
@@ -72,11 +75,11 @@ export function drawSlots(g,hud,u){
     g.globalAlpha=fade;g.fillStyle=b.col;g.shadowColor=b.col;g.shadowBlur=8;g.beginPath();g.arc(px,py,1.2+2*(1-life),0,6.2832);g.fill()}
    if(t<160){g.globalAlpha=(1-t/160)*.7;g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,16*(1-t/160)+4,0,6.2832);g.fill()}}
   g.restore()}
- if(s.phase==='result'&&s.outcome){const o=s.outcome,col=o.kind==='jackpot'?'#ffe27a':o.kind==='miss'?'#9bbcc2':'#7dffd0',txt=o.kind==='jackpot'?'JACKPOT  ·  H!T x3':o.kind==='triple'?'DRILLING  ·  '+SYM[o.reels[0]].n:o.kind==='near'?'FAST JACKPOT  ·  H!T/KORVUS x2':o.kind==='pair'?'PAAR GEWONNEN':o.kind==='bonus'?'KORVUS BONUS  ·  WÄHLE EINE KARTE':'TROSTPREIS';
-  hud.txt(g,txt,W/2,382,22,col,'center',col);
-  if(o.prize){const p=o.prize,parts=[];if(p.packs)parts.push(p.packs+' BOOSTER');if(p.coins)parts.push(p.coins+' COINS');if(p.percent)parts.push(p.percent+' % KAWAII-RABATT');hud.txt(g,parts.join('   ·   '),W/2,408,13,'#ffffff','center')}
+ if(s.phase==='result'&&s.outcome){const o=s.outcome,K=RES[o.kind]||RES.miss,col=K.col;
+  hud.txt(g,K.t,W/2,382,22,col,'center',col);
+  if(o.prize){const p=o.prize,parts=[];if(p.tickets)parts.push(p.tickets+' TICKET'+(p.tickets>1?'S':'')+' (SPECIAL EVENTS & VERLOSUNGEN)');if(p.percent)parts.push(p.percent+' % KAWAII-RABATT');if(p.brand)parts.push(p.label);if(p.packs)parts.push(p.packs+' BOOSTER');if(p.coins)parts.push(p.coins+' COINS');if(o.kind==='miss')parts.push('DIESMAL NICHTS – NÄCHSTES MAL!');hud.txt(g,parts.join('   ·   '),W/2,408,13,'#ffffff','center')}
  }
- if(s.phase==='idle'||s.phase==='result'){const r=slotSpinRect(),on=LOOT.tickets>=SLOT_COST;g.save();g.globalAlpha=on?1:.45;hud.kBtn(g,r.x,r.y,r.w,r.h,on?'SPIN  ·  1 TICKET':'KEINE TICKETS',{col:on?'#7fe8ff':'#78909a',on:true,t:u.t,size:17});g.restore()}
+ if(s.phase==='idle'||s.phase==='result'){const r=slotSpinRect(),on=LOOT.coins>=SLOT_COST;g.save();g.globalAlpha=on?1:.45;hud.kBtn(g,r.x,r.y,r.w,r.h,on?'SPIN  ·  '+SLOT_COST+' COINS':'ZU WENIG COINS',{col:on?'#7fe8ff':'#78909a',on:true,t:u.t,size:17});g.restore()}
  if(s.phase==='bonus'){ // KORVUS-Bonusspiel: drei Glaskarten zum Wählen
   g.save();g.fillStyle='rgba(3,6,18,.72)';g.fillRect(PANEL.x,PANEL.y,PANEL.w,PANEL.h);g.restore();
   hud.fam(F_TECH,()=>hud.fancy(g,'KORVUS BONUS',W/2,158,30,['#ffffff','#ff7ae6'],'center','#ff4fd8',u.t,true));
@@ -90,7 +93,7 @@ export function drawSlots(g,hud,u){
    hud.txt(g,p.percent?'CODE  KAWAII'+p.percent:'SOFORT GUTGESCHRIEBEN',r.x+r.w/2,r.y+158,10,'#a9faff','center');
    hud.txt(g,'KLICK / ENTER',r.x+r.w/2,r.y+186,9,'#9bbcc2','center');g.restore()});
  }
- const last=LOOT.codes[LOOT.codes.length-1];if(last)hud.txt(g,'RABATTMARKEN  '+last.percent+' %  ·  '+last.code,W/2,474,10,'#ffb3ec','center','#ff4fd8');
+ const last=LOOT.codes[LOOT.codes.length-1];if(last)hud.txt(g,(last.kind==='brand'?'BRAND-REWARD  '+last.label:'RABATTMARKE  '+last.percent+' %')+'  ·  '+last.code,W/2,474,10,'#ffb3ec','center','#ff4fd8');
  const b=slotBackRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'ZURÜCK',{col:'#b98bff',t:u.t});
  hud.txt(g,s.phase==='bonus'?'◀ ▶ – wählen   ·   ENTER / Klick – nehmen   ·   ESC – zurück':s.phase==='spin'?'WALZEN LAUFEN …':'ENTER / Klick – spin   ·   ESC – zurück',W/2,H-12,12,'#d6c8ff','center');
  g.restore()}

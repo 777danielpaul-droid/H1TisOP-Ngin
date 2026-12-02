@@ -42,17 +42,27 @@ const STUDIO=(()=>{
  // ---- Ersatz-Sprites: ein Sprite-Satz (CHARACTERS[id].sprites) wird durch einen selbst gebauten ersetzt; alle Figuren/Bosse mit diesem Satz ziehen mit. Gespeichert als 'spr:<Satz>' ----
  const SPR='spr:',SPR_ORIG={};
  const sprOf=id=>CHARACTERS[id]&&CHARACTERS[id].sprites;
- async function applySprites(sid,meta,blob){const first=!SPR_ORIG[sid];if(first)sheet(sid);   // erst Original initialisieren (setzt dessen Anim-Liste vollständig), dann sichern
+ // Original-Sprites einer Spielfigur (vor jedem Ersatz) = Basis für „gezielt austauschen oder erweitern“: geänderte Moves werden darübergelegt, alles andere bleibt wie im Original
+ const origSet=sid=>{const o=SPR_ORIG[sid],S0=o?o.S:sid&&sheet(sid),d=o?o.def:SPRITE_CHARS[sid];return S0&&S0.meta&&S0.img&&S0.img.complete!==false&&S0.img.width?{S:S0,def:d}:null};
+ const cutMap=new Map();   // 'Satz:x,y,w,h' -> Canvas; Luft-Varianten teilen sich ein Bild
+ function cutOrig(name){const sid=S.base&&sprOf(S.base),O=sid&&origSet(sid),f=O&&O.S.meta.frames[name];if(!f)return null;const k=sid+':'+f.x+','+f.y+','+f.w+','+f.h;let c=cutMap.get(k);
+  if(!c){c=mk(f.w,f.h);c.getContext('2d').drawImage(O.S.img,f.x,f.y,f.w,f.h,0,0,f.w,f.h);cutMap.set(k,c)}return{canvas:c,w:f.w,h:f.h,ox:f.ox,oy:f.oy}}
+ // Original-Frame als eigenes Move-Frame übernehmen: Pixel kopiert, Anker bleibt, die Größenkorrektur der Figur (frameSc, Luft-Varianten erben vom Basis-Frame) wandert in die Feinabstimmung
+ function takeOrig(name){const c=cutOrig(name);if(!c)return null;const O=origSet(sprOf(S.base)),fs=(O&&O.def&&O.def.frameSc)||{},sc=fs[cusIsAirVariant(name,O&&O.S.meta.frames)?name.slice(0,-1):name]||1;
+  const cp=mk(c.w,c.h);cp.getContext('2d').drawImage(c.canvas,0,0);const img=cusNewId();S.imgs[img]={canvas:cp};
+  return{id:cusNewId(),img,w:c.w,h:c.h,ox:c.ox,oy:c.oy,air:false,adj:{...CUS_ADJ_DEFAULT,s:Math.min(CUS_ADJ_LIMITS.s[1],Math.max(CUS_ADJ_LIMITS.s[0],sc))}}}
+ async function applySprites(sid,meta,blob,merge){const first=!SPR_ORIG[sid];if(first)sheet(sid);   // erst Original initialisieren (setzt dessen Anim-Liste vollständig), dann sichern
   const url=URL.createObjectURL(blob),img=new Image();img.src=url;
   try{await img.decode()}catch(e){await new Promise(r=>{img.onload=r;img.onerror=r})}
   const o=SPR_ORIG[sid]||(SPR_ORIG[sid]={def:SPRITE_CHARS[sid],S:window.__SPRITES__&&window.__SPRITES__[sid]});
   if(o.url)URL.revokeObjectURL(o.url);o.url=url;
-  registerSpriteChar(sid,{anims:ovrSpriteAnims(o.def&&o.def.anims,meta.anims),fist:[104,-130],height:190});
-  (window.__SPRITES__=window.__SPRITES__||{})[sid]={meta,img,replaced:true}}
+  // merge = Original + geänderte Moves: die Figur-Definition (Größe rs/fightScale, Liegepose lie, Frame-Korrekturen frameSc, Pose …) bleibt, nur die Animationen kommen aus dem neuen Atlas
+  registerSpriteChar(sid,merge&&o.def?{...o.def,anims:ovrSpriteAnims(o.def.anims,meta.anims)}:{anims:ovrSpriteAnims(o.def&&o.def.anims,meta.anims),fist:[104,-130],height:190});
+  (window.__SPRITES__=window.__SPRITES__||{})[sid]={meta,img,replaced:!merge}}
  function restoreSprites(sid){const o=SPR_ORIG[sid];if(!o)return;registerSpriteChar(sid,o.def);if(window.__SPRITES__){if(o.S)window.__SPRITES__[sid]=o.S;else delete window.__SPRITES__[sid]}if(o.url)URL.revokeObjectURL(o.url);delete SPR_ORIG[sid]}
  async function loadSprites(){let keys=[];try{keys=await tx('readonly',s=>s.getAllKeys())}catch(e){}
   for(const k of keys||[]){if(typeof k!=='string'||!k.startsWith(SPR))continue;const sid=k.slice(SPR.length);if(!SPRITE_CHARS[sid])continue;
-   try{const r=await tx('readonly',s=>s.get(k));if(r&&r.meta&&r.atlas){if(r.meta.anims){const a=cusCompleteAnims(r.meta.anims);if(a)r.meta.anims=a}await applySprites(sid,r.meta,r.atlas)}}catch(e){}}}
+   try{const r=await tx('readonly',s=>s.get(k));if(r&&r.meta&&r.atlas){if(r.meta.anims){const a=cusCompleteAnims(r.meta.anims);if(a)r.meta.anims=a}await applySprites(sid,r.meta,r.atlas,!!r.merge)}}catch(e){}}}
  // ---- Spielfiguren bearbeiten: Werte der eingebauten Figuren (Name, Leben, Tempo, Schaden, Abwehr, Farbe). Logik + Speicher: core/overrides.js; das Original bleibt jederzeit wiederherstellbar ----
  const BASE_IDS=()=>Object.keys(CHARACTERS).filter(id=>id!=='custom'&&CHARACTERS[id].sprites);
  const BASE_LIM={hp:[50,3000,1],tempo:[40,200,1],dmg:[20,300,1],abwehr:[50,250,1]};   // Regler-Bereiche für Spielfiguren (von Mantis bis Endboss); eigene Figuren behalten CUS_LIMITS
@@ -65,21 +75,21 @@ const STUDIO=(()=>{
   S.built=null;S.cache={};S.files={};S.moves={};S.imgs={};S.undo=[];S.redo=[];S.ready=false;S.saved=null;S.desc='';   // Editor-Zustand = Ersatz-Sprites dieser Figur (leer, solange das Original gilt)
   try{const r=await tx('readonly',s=>s.get(SPR+sid));if(r&&r.meta&&r.atlas&&S.base===id){S.desc=r.desc||'';S.files=r.files||{};S.moves=cusCleanMoves(r.moves);
     for(const mid of cusMoveImgs(S.moves))if(r.frameBlobs&&r.frameBlobs[mid])S.imgs[mid]={blob:r.frameBlobs[mid]};
-    S.saved={profile:S.profile,meta:r.meta,atlasBlob:r.atlas,files:S.files,moves:JSON.parse(JSON.stringify(S.moves))}}}catch(e){}
+    S.saved={profile:S.profile,meta:r.meta,atlasBlob:r.atlas,files:S.files,moves:JSON.parse(JSON.stringify(S.moves)),merge:!!r.merge}}}catch(e){}
   if(S.base!==id)return;syncUi();
   setStatus('Spielfigur „'+CHARACTERS[id].name+'“ ('+id+'): Werte gelten im ganzen Spiel (nicht online). Die Vorschau zeigt '+(S.saved?'deine Ersatz-Sprites':'die Standard-Sprites')+'; eigene Sheets ersetzen den Sprite-Satz „'+sid+'“ für alle Figuren, die ihn nutzen.')}
  function openBase(id){if(!CHARACTERS[id])return refreshLib();if(!leaveOk())return refreshLib();loadBase(id)}
  async function saveBase(){const id=S.base,sid=sprOf(id);if(!id)return;
   if(S.sprDirty){   // Ersatz-Sprites: wie bei einer eigenen Figur zuerst bauen und prüfen (Idle nötig), erst dann irgendetwas speichern
    if(S.timer){clearTimeout(S.timer);S.timer=0;await rebuild()}
-   let meta=null,blob=null;
+   let meta=null,blob=null,merge=false;   // merge = Original + geänderte Moves (eingebaute Figur), sonst kompletter Ersatz
    if(S.built){if(!S.built.anims||!S.built.real.idle){setStatus('Es fehlt noch „Idle“ (Sheet „Idle – Teil 1“ oder eigene Frames im Reiter „Einzelne Moves“) – ohne das geht es nicht.',1);return}
-    meta={frames:S.built.frames,standH:CUS_STAND_H,anims:S.built.anims};blob=await toBlob(S.built.canvas)}
-   else if(S.saved&&S.saved.meta){meta=S.saved.meta;blob=S.saved.atlasBlob}
+    meta={frames:S.built.frames,standH:CUS_STAND_H,anims:S.built.anims};blob=await toBlob(S.built.canvas);merge=!!S.built.merged}
+   else if(S.saved&&S.saved.meta){meta=S.saved.meta;blob=S.saved.atlasBlob;merge=!!S.saved.merge}
    if(meta){setStatus('Speichere …');const mv=cusCleanMoves(S.moves),fb={};
     for(const mid of cusMoveImgs(mv)){const e=S.imgs[mid];if(!e)continue;if(!e.blob)e.blob=await canvasPng(e.canvas);fb[mid]=e.blob}
-    try{await tx('readwrite',s=>s.put({v:2,desc:S.desc,files:S.files,meta,atlas:blob,moves:mv,frameBlobs:fb},SPR+sid));await applySprites(sid,meta,blob)}
-    catch(e){alert('Die Sprites konnten nicht dauerhaft im Browser gespeichert werden (nur für diese Sitzung).');try{await applySprites(sid,meta,blob)}catch(x){}}}}
+    try{await tx('readwrite',s=>s.put({v:2,merge:merge?1:0,desc:S.desc,files:S.files,meta,atlas:blob,moves:mv,frameBlobs:fb},SPR+sid));await applySprites(sid,meta,blob,merge)}
+    catch(e){alert('Die Sprites konnten nicht dauerhaft im Browser gespeichert werden (nur für diese Sitzung).');try{await applySprites(sid,meta,blob,merge)}catch(x){}}}}
   const ok=ovrSet(id,{...ovrAll()[id],...readBase()});
   if(!ok)alert('Die Änderung konnte nicht dauerhaft im Browser gespeichert werden (nur für diese Sitzung).');S.dirty=false;S.sprDirty=false;close()}
  async function resetBase(){const id=S.base,sid=sprOf(id);if(!id||!confirm('Alle Änderungen an „'+CHARACTERS[id].name+'“ ('+id+') zurücksetzen – Werte und eigene Sprites?'))return;
@@ -105,10 +115,11 @@ const STUDIO=(()=>{
    if(plan.error)out.error=plan.error;else for(const f of plan.frames)out.frames.push({name:f.name,ox:f.ox,oy:f.oy,canvas:cropScale(c,f)});
    c.width=c.height=0}catch(e){out.error=String(e&&e.message||e)}
   return out}
- function pack(list){const items=[...list].sort((a,b)=>b.canvas.height-a.canvas.height);let x=0,y=0,rh=0;const pos=[];
-  for(const f of items){const w=f.canvas.width,h=f.canvas.height;if(x+w>CUS_ATLAS_W){x=0;y+=rh+2;rh=0}pos.push([f,x,y]);x+=w+2;rh=Math.max(rh,h)}
+ function pack(list){const by=new Map();for(const f of list){if(!by.has(f.canvas))by.set(f.canvas,[]);by.get(f.canvas).push(f)}   // Frames mit demselben Bild (Luft-Varianten) teilen sich eine Stelle im Atlas
+  const items=[...by.keys()].sort((a,b)=>b.height-a.height);let x=0,y=0,rh=0;const pos=[];
+  for(const c of items){const w=c.width,h=c.height;if(x+w>CUS_ATLAS_W){x=0;y+=rh+2;rh=0}pos.push([c,x,y]);x+=w+2;rh=Math.max(rh,h)}
   const cv=mk(CUS_ATLAS_W,Math.max(1,y+rh+2)),g=cv.getContext('2d'),frames={};
-  for(const[f,px,py]of pos){g.drawImage(f.canvas,px,py);frames[f.name]={x:px,y:py,w:f.canvas.width,h:f.canvas.height,ox:f.ox,oy:f.oy}}
+  for(const[c,px,py]of pos){g.drawImage(c,px,py);for(const f of by.get(c))frames[f.name]={x:px,y:py,w:c.width,h:c.height,ox:f.ox,oy:f.oy}}
   return{canvas:cv,frames}}
  const keyFromName=cusSheetKeyFromName;   // Dateiname -> Sheet (Logik in core/custom.js)
  // ---- Aufbau der Figur ----
@@ -143,15 +154,18 @@ const STUDIO=(()=>{
   for(const k in S.moves){const fr=S.moves[k].frames.filter(f=>renderFrame(f));if(fr.length)ok[k]={...S.moves[k],frames:fr}}
   const own=cusMoveAnims(ok);for(const k in ok)for(const f of ok[k].frames){const g=cusFrameGeom(f);list.push({name:cusMoveName(f.id),canvas:renderFrame(f),ox:g.ox,oy:g.oy})}
   S.over=Object.keys(own).filter(k=>sheetReal[k]);if(!list.length){S.built=null;return}
-  const real={...sheetReal,...own},anims=cusCompleteAnims(real);let use=list;
-  if(anims){const refs=new Set();for(const a of Object.values(anims))for(const n of a.frames)refs.add(n);use=list.filter(f=>refs.has(f.name));if(!use.length)use=list}
-  const{canvas,frames}=pack(use);S.built={canvas,frames,real,anims}}
+  const O=S.base&&origSet(sprOf(S.base)),real={...(O&&O.def&&O.def.anims),...sheetReal,...own},anims=cusCompleteAnims(real);let use=list;   // Priorität: eigene Frames > hochgeladene Sheets > Original der Spielfigur
+  if(anims){const refs=new Set();for(const a of Object.values(anims))for(const n of a.frames)refs.add(n);use=list.filter(f=>refs.has(f.name));if(!use.length)use=list;
+   if(O){const have=new Set(use.map(f=>f.name));for(const n of refs){if(have.has(n))continue;const c=cutOrig(n);if(c)use.push({name:n,canvas:c.canvas,ox:c.ox,oy:c.oy})}}}   // Original-Frames, die die Animationen noch brauchen
+  const{canvas,frames}=pack(use);S.built={canvas,frames,real,anims,merged:!!O}}
  async function prepare(){for(let i=0;i<3&&!S.ready;i++)await rebuild()}
  const schedulePack=()=>{cancelAnimationFrame(S.packRaf);S.packRaf=requestAnimationFrame(()=>{repack();refreshAll()})};
- function baseProps(key){const A=S.built,a=A&&(A.anims||A.real)[key];if(a){const p={...a};delete p.frames;return cusCleanProps(p)}const s=CUS_ANIMS[key];if(!s)return{};const p={...s};delete p.parts;return cusCleanProps(p)}
+ const origAnim=key=>{const O=S.base&&origSet(sprOf(S.base));return O&&O.def&&O.def.anims&&O.def.anims[key]};
+ function baseProps(key){const A=S.built,a=A?(A.anims||A.real)[key]:origAnim(key);if(a){const p={...a};delete p.frames;return cusCleanProps(p)}const s=CUS_ANIMS[key];if(!s)return{};const p={...s};delete p.parts;return cusCleanProps(p)}
  // Move eigenständig machen: aktuelle Frames (aus Sheet oder Behelf) werden als eigene Bilder übernommen, nichts geht verloren
- function bake(key){if(ovr(key))return S.moves[key];const A=S.built,a=A&&(A.anims||A.real)[key],frames=[];
-  if(a)for(const n of a.frames){const f=A.frames[n];if(!f)continue;const c=mk(f.w,f.h);c.getContext('2d').drawImage(A.canvas,f.x,f.y,f.w,f.h,0,0,f.w,f.h);const img=cusNewId();S.imgs[img]={canvas:c};
+ function bake(key){if(ovr(key))return S.moves[key];const A=S.built,a=A?(A.anims||A.real)[key]:origAnim(key),O=S.base&&origSet(sprOf(S.base)),frames=[];
+  if(a)for(const n of a.frames){const t=O&&O.S.meta.frames[n]&&takeOrig(n);if(t){frames.push(t);continue}   // Original-Frame: Pixel + Größenkorrektur der Figur übernehmen
+   const f=A&&A.frames[n];if(!f)continue;const c=mk(f.w,f.h);c.getContext('2d').drawImage(A.canvas,f.x,f.y,f.w,f.h,0,0,f.w,f.h);const img=cusNewId();S.imgs[img]={canvas:c};
    frames.push({id:cusNewId(),img,w:f.w,h:f.h,ox:f.ox,oy:f.oy,air:f.ox===Math.floor(-f.w/2)&&f.oy===-(CUS_AIR_CENTER+(f.h>>1)),adj:{...CUS_ADJ_DEFAULT}})}
   return S.moves[key]={frames,props:baseProps(key)}}
  // Änderungen laufen nacheinander in einer Warteschlange: ein Klick während der Verarbeitung geht nicht verloren (Bereich bekommt .busy)
@@ -220,14 +234,28 @@ const STUDIO=(()=>{
  function drawThumb(cv,name){const A=curr(),g=cv.getContext('2d'),f=A&&A.frames[name];g.clearRect(0,0,cv.width,cv.height);if(!f)return;
   const k=Math.min((cv.width-4)/f.w,(cv.height-4)/f.h,1);g.imageSmoothingQuality='high';g.drawImage(A.img,f.x,f.y,f.w,f.h,(cv.width-f.w*k)/2,(cv.height-f.h*k)/2,f.w*k,f.h*k)}
  function hlFrame(i){const u=S.ui;if(!u||!u.mv||S.mv.hl===i)return;S.mv.hl=i;u.mv.th.forEach((d,k)=>d.classList.toggle('play',k===i))}
+ // ---- Galerie: alle Frames des Original-Atlas der Spielfigur, nach Sheet gruppiert; Klick = in den gewählten Move einfügen oder den gewählten Frame ersetzen ----
+function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&origSet(sid);if(!v)return;v.galbody.innerHTML='';S.galFor=null;if(!O)return;let n=0;
+  for(const g of cusGalleryGroups(O.S.meta.frames,sid)){const d=el('div','mv-gg'),row=el('div','mv-galrow');d.appendChild(el('div','st-h',esc(g.label)+(g.label!==g.key?' <small>('+esc(g.key)+')</small>':'')));
+   for(const nm of g.names){const f=O.S.meta.frames[nm],cv=document.createElement('canvas');cv.width=48;cv.height=58;const b=el('button','mv-gth');b.title=nm;b.dataset.n=nm;b.appendChild(cv);
+    const k=Math.min((cv.width-2)/f.w,(cv.height-2)/f.h,1),g2=cv.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(O.S.img,f.x,f.y,f.w,f.h,(cv.width-f.w*k)/2,(cv.height-f.h*k)/2,f.w*k,f.h*k);row.appendChild(b);n++}
+   d.appendChild(row);v.galbody.appendChild(d)}
+  v.galn.textContent='('+n+' Frames)';S.galFor=sid}
+ function galPick(name){const key=S.mv.key,m=S.ui.mv.gal.querySelector('[name=mv-galmode]:checked'),mode=m?m.value:'ins';
+  return edit(()=>{const nf=takeOrig(name);if(!nf)return false;const o=bake(key);if(!o)return false;const i=Math.max(0,Math.min(S.mv.sel,o.frames.length-1));
+   if(mode==='repl'&&o.frames[i]){o.frames=cusMvReplace(o.frames,i,nf);S.mv.sel=i;setStatus(`Frame ${i+1} von „${CUS_ANIM_LABELS[key]}“ durch „${name}“ ersetzt`)}
+   else{if(o.frames.length>=CUS_MAX_MOVE_FRAMES){setStatus(`Obergrenze von ${CUS_MAX_MOVE_FRAMES} Frames erreicht`,1);return false}const at=o.frames.length?i+1:0;o.frames=cusMvInsert(o.frames,at,nf);S.mv.sel=at;setStatus(`„${name}“ als Frame ${at+1} in „${CUS_ANIM_LABELS[key]}“ eingefügt`)}
+   S.mv.hold=true})}
  function refreshMoves(){const u=S.ui;if(!u||!u.mv)return;const v=u.mv,key=S.mv.key,A=curr(),o=ovr(key),a=A?A.anims[key]:null,names=o?o.frames.map(f=>cusMoveName(f.id)):a?a.frames:[];
   for(const k of CUS_MOVE_KEYS){const c=v.chips[k],r=S.built&&S.built.real[k];c.className='mv-chip'+(k===key?' on':'')+(ovr(k)?' own':(r||(!S.built&&A&&A.anims[k]))?' sheet':' fb');c.title=ovr(k)?'eigene Frames':r?'aus einem Sheet':'Behelf'}
   const sh=CUS_ANIMS[key]&&CUS_SHEETS.find(s=>s.key===CUS_ANIMS[key].parts[0][0]);
+  const OA=S.base&&origSet(sprOf(S.base)),fromOrig=!o&&OA&&names.length&&(!S.built||S.built.real[key]===(OA.def.anims||{})[key]),
+   origText=()=>{const lb=CUS_BASE_SHEETS[sprOf(S.base)]||{};return`Original: ${[...new Set(names.map(x=>{const g=cusFrameGroup(x);return lb[g]||g}))].join(', ')} (${names.length} Frames) – Ersetzen/Einfügen/Löschen macht den Move eigenständig, alle anderen Moves bleiben Original`};
   v.title.textContent=CUS_ANIM_LABELS[key];
-  v.src.textContent=o?`Eigene Frames (${o.frames.length})`:S.built&&S.built.real[key]?`aus Sheet „${sh?sh.label:'?'}“ (${names.length} Frames)`:names.length?'Behelf – übernimmt Frames anderer Moves; sobald du etwas änderst, wird der Move eigenständig':'noch nicht belegt';
+  v.src.textContent=o?`Eigene Frames (${o.frames.length})`:fromOrig?origText():S.built&&S.built.real[key]?`aus Sheet „${sh?sh.label:'?'}“ (${names.length} Frames)`:names.length?'Behelf – übernimmt Frames anderer Moves; sobald du etwas änderst, wird der Move eigenständig':'noch nicht belegt';
   v.strip.innerHTML='';v.th=[];S.mv.hl=-1;
   if(!names.length)v.strip.appendChild(el('div','mv-empty','Noch keine Frames – Sheet oder Einzelbilder importieren (Datei wählen oder hier hineinziehen).'));
-  names.forEach((n,i)=>{const d=el('div','mv-th'+(i===S.mv.sel?' sel':'')),cv=document.createElement('canvas');cv.width=64;cv.height=76;d.appendChild(cv);d.appendChild(el('small',null,String(i+1)));d.draggable=true;d.dataset.i=i;d.title='Frame '+(i+1)+' – klicken zum Auswählen, ziehen zum Verschieben, Bild darauf ziehen zum Ersetzen';v.strip.appendChild(d);v.th.push(d);drawThumb(cv,n)});
+  names.forEach((n,i)=>{const d=el('div','mv-th'+(i===S.mv.sel?' sel':'')),cv=document.createElement('canvas');cv.width=64;cv.height=76;d.appendChild(cv);d.appendChild(el('small',null,S.base&&!o?`${i+1} · ${esc(n)}`:String(i+1)));d.draggable=true;d.dataset.i=i;d.title='Frame '+(i+1)+' – klicken zum Auswählen, ziehen zum Verschieben, Bild darauf ziehen zum Ersetzen';v.strip.appendChild(d);v.th.push(d);drawThumb(cv,n)});
   const f=o?o.frames[S.mv.sel]:null,adj=f?f.adj:CUS_ADJ_DEFAULT,has=names.length>0,p=o?o.props:a||{};
   v.s.value=Math.round(adj.s*100);v.x.value=adj.dx;v.y.value=adj.dy;v.vs.textContent=Math.round(adj.s*100)+' %';v.vx.textContent=adj.dx;v.vy.textContent=adj.dy;v.air.checked=!!(f&&f.air);
   for(const k of['s','x','y','air','left','right','repl','dup','del','adjreset','copy','move','to'])v[k].disabled=!has;
@@ -236,7 +264,8 @@ const STUDIO=(()=>{
   v.undo.disabled=!S.undo.length;v.redo.disabled=!S.redo.length;v.reset.disabled=!o;
   for(const op of v.to.options)op.disabled=op.value===key;if(v.to.value===key)v.to.value=CUS_MOVE_KEYS.find(k=>k!==key);
   v.cols.value=S.mv.cols;v.rows.value=S.mv.rows;v.calib.checked=S.mv.calib;v.auto.checked=S.mv.auto;{const sp=CUS_MOVE_SPECS[key];v.rec.innerHTML=sp?`Empfohlenes Sheet für <b>${esc(CUS_ANIM_LABELS[key])}</b>: ${sp.c}×${sp.r} Zellen – Zelle 1 = neutrale Haltung (Kalibrierung), Zelle 2–${sp.c*sp.r} = der Move. <b>Prompt kopieren</b> erzeugt den fertigen Text für Gemini. Fertiges Sheet hierher ziehen: Raster und Zuschnitt werden automatisch erkannt. Mehrere Dateien mit passendem Namen (punch.png, hyper.png, duck-schlag.png …) landen gleich im richtigen Move.`:''}v.append.checked=!!S.mv.append;
-  v.root.querySelectorAll('[name=mv-mode]').forEach(r=>r.checked=r.value===S.mv.mode);v.root.querySelectorAll('.mv-opt').forEach(s=>s.classList.toggle('hidden',s.dataset.m!==S.mv.mode))}
+  v.root.querySelectorAll('[name=mv-mode]').forEach(r=>r.checked=r.value===S.mv.mode);v.root.querySelectorAll('.mv-opt').forEach(s=>s.classList.toggle('hidden',s.dataset.m!==S.mv.mode));
+  {const G=!!OA;v.gal.classList.toggle('hidden',!G);if(G&&v.gal.open&&S.galFor!==sprOf(S.base))fillGallery()}}
  function applySpec(k){const sp=CUS_MOVE_SPECS[k];if(sp){S.mv.cols=sp.c;S.mv.rows=sp.r}}   // empfohlenes Raster des Moves vorbelegen
  function selectMove(k){S.mv.key=k;S.mv.sel=0;S.mv.hold=false;applySpec(k);refreshMoves();const u=S.ui;if(u.anim.querySelector(`option[value="${k}"]`))u.anim.value=k}
  function buildMoves(m,u){const P=u.paneM,v=u.mv={chips:{},th:[],root:P};
@@ -248,6 +277,9 @@ const STUDIO=(()=>{
     <button id="mv-pick">Datei(en) wählen …</button><button id="mv-prompt" title="Fertiger Text für Gemini: erzeugt das passende Sheet für diesen Move (Figurenbeschreibung unten bei „So entstehen gute Sheets“)">Prompt kopieren</button><button id="mv-reset" class="warn" title="Eigene Frames dieses Moves verwerfen (zurück auf Sheet bzw. Behelf)">Zurücksetzen</button></div>
    <div class="mv-rec st-sm" id="mv-rec"></div>
    <div class="mv-strip" id="mv-strip"></div>
+   <details class="mv-gal hidden" id="mv-gal"><summary>Frames aus den Sheets dieser Figur <span id="mv-galn" class="st-sm"></span></summary>
+    <div class="mv-tools"><span>Klick auf ein Bild:</span><label><input type="radio" name="mv-galmode" value="ins" checked> hinter dem gewählten Frame einfügen (erweitern)</label><label><input type="radio" name="mv-galmode" value="repl"> den gewählten Frame ersetzen</label></div>
+    <div class="mv-galbody" id="mv-galbody"></div></details>
    <div class="mv-tools"><button id="mv-left" title="Frame nach links">◀</button><button id="mv-right" title="Frame nach rechts">▶</button><button id="mv-repl">Ersetzen …</button><button id="mv-ins">Einfügen …</button><button id="mv-dup">Duplizieren</button><button id="mv-del" class="warn">Löschen</button>
     <span class="mv-sp"></span><button id="mv-undo" title="Letzte Änderung rückgängig (Strg+Z)">↶</button><button id="mv-redo" title="Wiederholen (Strg+Y)">↷</button></div>
    <div class="mv-tools"><span>Frame nach</span><select id="mv-to"></select><button id="mv-copy">kopieren</button><button id="mv-move">verschieben</button></div>
@@ -258,6 +290,7 @@ const STUDIO=(()=>{
   const q=id=>P.querySelector('#'+id);Object.assign(v,{title:q('mv-title'),src:q('mv-src'),strip:q('mv-strip'),cols:q('mv-cols'),rows:q('mv-rows'),calib:q('mv-calib'),append:q('mv-append'),pick:q('mv-pick'),reset:q('mv-reset'),file:q('mv-file'),
    left:q('mv-left'),right:q('mv-right'),repl:q('mv-repl'),ins:q('mv-ins'),dup:q('mv-dup'),del:q('mv-del'),undo:q('mv-undo'),redo:q('mv-redo'),to:q('mv-to'),copy:q('mv-copy'),move:q('mv-move'),
    s:q('mv-s'),x:q('mv-x'),y:q('mv-y'),vs:q('mv-vs'),vx:q('mv-vx'),vy:q('mv-vy'),air:q('mv-air'),adjreset:q('mv-adjreset'),fps:q('mv-fps'),loop:q('mv-loop'),play:q('mv-play'),auto:q('mv-auto'),prompt:q('mv-prompt'),rec:q('mv-rec')});
+  Object.assign(v,{gal:q('mv-gal'),galbody:q('mv-galbody'),galn:q('mv-galn')});
   const gbox=P.querySelector('.mv-groups');
   for(const[title,keys]of CUS_MOVE_GROUPS){const g=el('div','mv-g'),row=el('div','mv-chips');g.appendChild(el('div','st-h',title));g.appendChild(row);
    for(const k of keys){const c=el('button','mv-chip',esc(CUS_ANIM_LABELS[k]));c.dataset.k=k;c.onclick=()=>selectMove(k);v.chips[k]=c;row.appendChild(c)}gbox.appendChild(g)}
@@ -285,6 +318,7 @@ const STUDIO=(()=>{
   // Streifen: auswählen, ziehen = verschieben, Bild darauf ziehen = ersetzen
   const th=e=>e.target.closest&&e.target.closest('.mv-th');
   v.strip.addEventListener('click',e=>{const d=th(e);if(!d)return;S.mv.sel=+d.dataset.i;S.mv.hold=true;refreshMoves()});
+  v.gal.addEventListener('toggle',()=>{if(v.gal.open)fillGallery()});v.galbody.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mv-gth');if(b)galPick(b.dataset.n)});
   v.strip.addEventListener('dragstart',e=>{const d=th(e);if(!d)return;e.dataTransfer.setData('text/x-hitisop-frame',d.dataset.i);e.dataTransfer.effectAllowed='move'});
   P.addEventListener('dragover',e=>{e.preventDefault();P.classList.add('over')});P.addEventListener('dragleave',e=>{if(!P.contains(e.relatedTarget))P.classList.remove('over')});
   P.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();P.classList.remove('over');const dt=e.dataTransfer||{},files=[...(dt.files||[])],d=th(e),from=typeof dt.getData==='function'?dt.getData('text/x-hitisop-frame'):'';

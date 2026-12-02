@@ -23,7 +23,7 @@ console.log('  ✓ Story: Anubis ist Endboss von Kapitel 4 (nicht mehr von Kapit
  assert.equal(a.newUnlock,null);assert(!ROSTER.includes('anubis'),'1x Arcade reicht nicht');assert.equal(getClears(),1,'zählt aber als Durchlauf')}
 console.log('  ✓ 1x Arcade durchspielen: kein Anubis, aber ein Durchlauf gezählt');
 // ---- Shop ----
-assert(charPrice('anubis')>0&&CHAR_SHOP.some(o=>o.id==='anubis'),'Anubis im Shop');assert(!CHAR_REQ.anubis,'keine Zusatzbedingung');assert.equal(shopCount(),SHOP.length+1+CHAR_SHOP.length);
+assert(charPrice('anubis')>0&&CHAR_SHOP.some(o=>o.id==='anubis'),'Anubis im Shop');assert(!CHAR_REQ.anubis,'keine Zusatzbedingung');assert.equal(shopCount(),SHOP.length+CHAR_SHOP.length);
 LOOT.coins=charPrice('anubis')-1;assert(!canBuyChar('anubis')&&!buyChar('anubis'),'zu wenig Coins');assert.equal(LOOT.coins,charPrice('anubis')-1);
 LOOT.coins=charPrice('anubis')+5;assert(canBuyChar('anubis'));assert(buyChar('anubis'));assert.equal(LOOT.coins,5);assert(ownsChar('anubis')&&ROSTER.includes('anubis'));assert(JSON.parse(store['hitisop.unlocks']).includes('anubis'),'gespeichert');
 LOOT.coins=9999;assert(!canBuyChar('anubis')&&!buyChar('anubis')&&LOOT.coins===9999,'Doppelkauf: keine Abbuchung');

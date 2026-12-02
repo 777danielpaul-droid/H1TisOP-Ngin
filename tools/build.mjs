@@ -1,5 +1,5 @@
 // Bündelt src/ (ES-Module) zu dist/game.js (klassisches Script, läuft per Doppelklick) und dist/hitisop.html (alles in einer Datei).
-import fs from'node:fs';import path from'node:path';import{fileURLToPath}from'node:url';
+import fs from'node:fs';import vm from'node:vm';import path from'node:path';import{fileURLToPath}from'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const ORDER=['core/config','core/score','core/terrain','core/parkour','core/sfx','core/weather','core/camera','core/barrier','core/hitbox','core/gamepad','core/input','core/moves','core/movesets','core/unlocks','core/characters','core/overrides','core/custom','core/particles','core/effects','core/projectile','core/fighter','core/melee','core/combat','core/ai','core/items','core/loot','core/cloud','core/blackmarket','core/bosscine','core/story','core/arcade','core/devcmds','core/game','core/netplay','core/netclient','core/netmatch','render/skins','render/sprites','render/audio','render/fonts','render/titlefx','render/fx','render/gl','render/rig','render/stage','render/hud','render/parkourdeco','render/questdeco','render/storyhud','render/bosscine','render/slotui','render/lootui','render/packopen','render/fog','render/select','render/meleehud','render/customstudio','render/backdrop','render/bgpanel','render/intro','render/shopclip','render/musicpanel','render/netui','render/cloudui','render/legalui','render/devconsole','render/touchpad','render/hover','render/rain','render/mist','render/renderer','main'];
 // Sicherheitsnetz 0: jedes Modul in src/core + src/render MUSS in ORDER stehen (sonst fehlt es im Bündel -> im Browser "... is not defined", Tests laufen trotzdem, weil sie echte ES-Module nutzen)
@@ -8,6 +8,11 @@ const ORDER=['core/config','core/score','core/terrain','core/parkour','core/sfx'
 let out='';
 for(const m of ORDER){let s=fs.readFileSync(path.join(root,'src',m+'.js'),'utf8');
  s=s.replace(/^import\b[^;'"]*?\bfrom\s*(['"]).*?\1;?[ \t]*$/gms,'').replace(/^import\b.*$/gm,'').replace(/^export\s+/gm,'');out+=`\n// ===== ${m} =====\n`+s}
+// Sicherheitsnetz 1: Das Bündel ist EIN gemeinsamer Namensraum (import/export werden entfernt). Zwei Module mit demselben Namen auf oberster Ebene (const/let/function/class) = im Browser
+// "SyntaxError: Identifier '...' has already been declared" und das Spiel startet nicht, obwohl alle Tests (echte ES-Module) grün sind. Darum hier beim Build kompilieren und die Stelle nennen.
+try{new vm.Script(out,{filename:'game.js'})}catch(e){const m=/game\.js:(\d+)/.exec(String(e.stack||''));let where='';
+ if(m){const lines=out.split('\n'),n=+m[1];let mod='?';for(let i=Math.min(n,lines.length)-1;i>=0;i--){const t=/^\/\/ ===== (.+) =====$/.exec(lines[i]);if(t){mod=t[1];break}}where=' (Zeile '+n+' im Bündel, Modul '+mod+')'}
+ console.error('FEHLER: Das Bündel ist kein gültiges Script'+where+': '+e.message+'\nTipp: Namen auf oberster Ebene müssen über ALLE Module eindeutig sein – eines der beiden umbenennen (z. B. mit Präfix).');process.exit(1)}
 // Sprite-Atlanten (assets/<id>/atlas.webp + meta.json) als Data-URI einbetten, damit dist/game.js und die Single-File-HTML ohne Server laufen
 const sp=[];const ad=path.join(root,'assets');
 for(const id of fs.existsSync(ad)?fs.readdirSync(ad):[]){const d=path.join(ad,id);
