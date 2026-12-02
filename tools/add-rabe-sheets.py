@@ -11,6 +11,7 @@
 #   rabe_treffer.png      -> bt_0-5  Trefferreaktion: Stand, Aufschrei (Treffer), Zucken, Rückbeuge, Ausweichschritt, Stand
 #   rabe_deckung_mix.png  -> bm_0-5  Mischbogen: Stand, Deckung, Faustdeckung, Rückbeuge mit Kralle, Deckung, Stand
 #   rabe_aufstehen.png    -> bu_0-5  Aufstehen: Stand, liegend, aufgestützt, Hocke, Aufrichten (Windstoß), Stand
+#   energie.png           -> en_0-5  Energie-Spezialattacke (Hyper Rabenschwarm): Stand, Hocke mit violetter Energie, Aufrichten mit Flammen, Flügel öffnen, Energie-Ausbruch (Höhepunkt), Abklingen
 # Welche Frames in welcher Animation laufen: src/render/sprites.js (RABE_ANIMS).
 import os, sys, json, shutil, importlib.util
 import numpy as np
@@ -28,7 +29,10 @@ DIR = os.path.join(ROOT, 'assets', 'rabe'); SH = os.path.join(DIR, 'sheets'); BA
 NEW = [dict(file='rabe_block.png', pre='bd', cols=3, rows=2, bg='chroma'),
        dict(file='rabe_treffer.png', pre='bt', cols=3, rows=2, bg='chroma'),
        dict(file='rabe_deckung_mix.png', pre='bm', cols=3, rows=2, bg='chroma'),
-       dict(file='rabe_aufstehen.png', pre='bu', cols=3, rows=2, bg='chroma')]
+       dict(file='rabe_aufstehen.png', pre='bu', cols=3, rows=2, bg='chroma'),
+       dict(file='energie.png', pre='en', cols=3, rows=2, bg='chroma'),
+       dict(file='7lufttreffer.png', pre='bl', cols=3, rows=2, bg='chroma'),   # bl_0-5 Luft-Treffer (Rückstoß): Stand, Kippen, Flug, Flug, Flug, liegend; bl_<i>a = an der Körpermitte verankert (Luft)
+       dict(file='7siegespose.png', pre='bv', cols=3, rows=2, bg='chroma')]   # bv_0-5 Siegespose: Stand, Pose, Doppel-Bizeps mit Schwingen, Faust hoch, Arme verschränkt, Schwingen weit offen
 PRES = tuple(c['pre'] + '_' for c in NEW)
 
 def main():
@@ -67,6 +71,7 @@ def main():
             x0, y0, x1, y1 = m['crop']; img = c.crop((x0, y0, x1, y1))
             img = img.resize((max(1, round(img.width * sc)), max(1, round(img.height * sc))), Image.LANCZOS)
             frames[f"{cfg['pre']}_{i}"] = dict(img=img, ox=round((x0 - m['ax']) * sc), oy=round((y0 - m['foot']) * sc))
+            frames[f"{cfg['pre']}_{i}"]['air'] = round((y0 - m['ay']) * sc) - T.AIR_CENTER   # y-Versatz für die Luft-Variante (Körpermitte statt Fußlinie)
     # Neue Frames unter den Altbestand packen (Regalpacker, 2 px Abstand)
     AW = atlas_old.width; items = sorted(frames.items(), key=lambda t: -t[1]['img'].height)
     x = 0; y = base_h; rowh = 0; pos = {}
@@ -78,6 +83,7 @@ def main():
     for n, f in items: atlas.paste(f['img'], pos[n])
     for n, f in frames.items():
         px, py = pos[n]; keep[n] = dict(x=px, y=py, w=f['img'].width, h=f['img'].height, ox=f['ox'], oy=f['oy'])
+        if n.startswith('bl_'): keep[n + 'a'] = dict(keep[n], oy=f['air'])   # Lufttreffer: gleiche Pixel, an der Körpermitte verankert
     meta['frames'] = keep; meta['atlas'] = [atlas.width, atlas.height]
     atlas.save(ap, 'WEBP', quality=92, alpha_quality=100, method=6)
     data = json.dumps(meta); open(jp, 'w').write(data)

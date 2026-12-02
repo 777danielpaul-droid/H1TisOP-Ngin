@@ -109,6 +109,9 @@ def measure(arr):
     anchor = int((bx.min() + bx.max() + 1) / 2)   # Mitte zwischen den Füßen
     return dict(crop=(max(xs.min() - 2, 0), max(ys.min() - 2, 0), min(xs.max() + 3, w), min(ys.max() + 3, h)), top=top, foot=foot, anchor=anchor)
 
+# Maulposition (Mitte der Maulöffnung) der Spuck-Posen e_0..e_7, in Pixeln des fertigen Frames (k=1.14) -> meta.frames[n].mouth; das Spuck-Feuer (rig.js spitFireFx) tritt genau dort aus
+MOUTH = {'e_0': (243, 92), 'e_1': (200, 50), 'e_2': (177, 40), 'e_3': (226, 80), 'e_4': (253, 89), 'e_5': (240, 91), 'e_6': (236, 91), 'e_7': (232, 94)}
+
 def main():
     cells = {}
     for sh in SHEETS:
@@ -136,6 +139,7 @@ def main():
         frames[n] = dict(img=img, ox=round((x0 - m['anchor']) * sc), oy=round((y0 - m['foot']) * sc))
         if n in AIR: frames[n + 'a'] = dict(img=img, ox=-img.width // 2, oy=-(T.AIR_CENTER + img.height // 2), share=n)
     atlas, meta = T.pack(frames)
+    for n_, mo_ in MOUTH.items(): meta[n_]['mouth'] = list(mo_)
     atlas.save(os.path.join(DIR, 'atlas.webp'), 'WEBP', quality=90, alpha_quality=100, method=6)
     data = json.dumps(dict(frames=meta, standH=T.STAND_H, atlas=[atlas.width, atlas.height], cell=472, anims={}))
     open(os.path.join(DIR, 'meta.json'), 'w').write(data)

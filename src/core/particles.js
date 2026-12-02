@@ -92,7 +92,7 @@ export class ParticleSystem{
    this._spk(x,y,Math.cos(a)*s,Math.sin(a)*s,o,(o.life||50)*(.65+Math.random()*.7),roll<.6?0:roll<.92?1:2,o.z)}}
  // Kugel aus Funkelsternen (wie die Feuerwerks-Kugel, aber im Vordergrund): R = Endradius in Pixeln
  sparkleBall(x,y,color,R=120,o={}){if(this.tw.length>1100*GFX.fx)return;const N=qs(o.count||80),dr=o.dr||.94,v0=R*(1-dr)/dr,off=Math.random()*6.283,oo={...o,colors:o.colors||[color,color,'#ffffff','#ffe27a'],dr,gravity:o.gravity!==undefined?o.gravity:.035};
-  for(let i=0;i<N;i++){const z=1-(2*(i+.5))/N+(Math.random()-.5)*.04,side=Math.sqrt(Math.max(0,1-z*z)),ang=off+i*GOLDEN,v=v0*(1-Math.random()*.08),roll=Math.random();
+  for(let i=0;i<N;i++){const z=1-(2*(i+.5))/N+(Math.random()-.5)*.04,side=Math.sqrt(Math.max(0,1-z*z)),ang=off+i*GOLDEN_ANGLE,v=v0*(1-Math.random()*.08),roll=Math.random();
    this._spk(x,y,Math.cos(ang)*side*v,Math.sin(ang)*side*v,oo,(o.life||80)*(.75+Math.random()*.5),roll<.6?0:roll<.92?1:2,z)}}
  // Ring aus Funkelsternen, der nach außen läuft (flach wie ring(): Höhe = 70 %)
  sparkleRing(x,y,color,R=80,o={}){if(this.tw.length>1100*GFX.fx)return;const N=qs(o.count||Math.round(10+R/7)),dr=o.dr||.9,v0=R*(1-dr)/dr,off=Math.random()*6.283,oo={...o,colors:o.colors||[color,color,'#ffffff'],dr,gravity:o.gravity!==undefined?o.gravity:0};

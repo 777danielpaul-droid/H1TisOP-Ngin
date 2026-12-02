@@ -81,7 +81,7 @@ const cyberdemon={...norm({su:1,rc:1,dmg:1.15,reach:16}),
  airsp:{label:'Sturzklaue',info:'Steiler Sturzangriff, Knockdown',su:8,dmg:90,box:[-10,-80,120,110],dive:{vx:3,vy:16},hard:true,land:16,hstop:9,shake:6},
  '6M':{label:'Doppelhieb',info:'Weiter Vorstoß-Poke',anim:'punch',su:8,ac:3,rc:14,dmg:64,lv:'mid',box:[10,-130,140,50],lunge:6,hs:22,bs:12},
  '6H':{label:'Dämonenhieb',info:'Überkopf-Angriff, trifft hoch',anim:'upper',su:15,ac:4,rc:20,dmg:92,lv:'high',lunge:7,box:[10,-190,140,80],hs:26,bs:16,glow:1},
- super:{fx:'breath',fxAt:[78,-132],fxLen:.72,fxSize:.75,fxAlpha:.8,fxSlope:.06,fxPal:['#ffe6e6','#ff5a6a','#c0122acc','#40000000'],label:'Blutrausch',info:'HYPER: Klauenhagel mit beiden Händen – 8 Treffer + Launcher',anim:'hyper',beam:0,glow:1,dmg:26,su:22,ac:46,rc:28,multi:5,minScale:.5,box:[20,-190,330,170],launch:{vx:5,vy:-13},inv:[0,30],hstop:2,shake:6,cost:100}};
+ super:{fx:'spitfire',fxAt:[78,-132],fxSlope:.05,fxPal:['#ffb070','#ff2a1a','#c0122acc','#40000000'],label:'Blutrausch',info:'HYPER: Speit rotes Feuer aus dem Maul, roter Flammennebel um ihn – 8 Treffer + Launcher',anim:'hyper',beam:0,glow:1,dmg:26,su:22,ac:46,rc:28,multi:5,minScale:.5,box:[20,-190,330,170],launch:{vx:5,vy:-13},inv:[0,30],hstop:2,shake:6,cost:100}};
 
 // Air-Hyper je Figur: nur Name/Beschreibung (Werte stehen in moves.js `airsuper`); reicht für unterscheidbare Hyper-Banner
 tiger.airsuper={label:'Klauen-Sturm',info:'HYPER in der Luft: Klauenhagel, am Ende rammt H!T den Gegner zu Boden'};

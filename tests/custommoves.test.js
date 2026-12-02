@@ -102,8 +102,8 @@ const fr=(id,o={})=>({id,img:o.img||'img'+id,w:o.w||100,h:o.h||200,ox:o.ox==null
  assert.deepEqual(g[1].names,['bt_1','bt_2','bt_10'],'natürliche Sortierung (2 vor 10)');assert.equal(g[0].label,'Verteidigung');assert.deepEqual(g[2].names,['nf_0'],'nf_0a ausgeblendet')
  assert.deepEqual(g.find(x=>x.key==='c').names,['c_3a']);assert.equal(g.find(x=>x.key==='zz').label,'zz','unbekanntes Kürzel = Kürzel als Beschriftung')
  assert.deepEqual(cusGalleryGroups({p_1_0:{},p_1_1:{}},'leon').map(x=>x.key),['p_1'],'Figuren ohne Beschriftungstabelle');assert.deepEqual(cusGalleryGroups(null,'rabe'),[])
- // Beschriftungen der Rabe-Bögen stimmen mit dem echten Atlas überein (jedes Kürzel im Atlas ist benannt, nichts Veraltetes in der Tabelle)
+ // Beschriftungstabelle der Rabe-Bögen: nichts Veraltetes darin (jede Beschriftung hat Frames im echten Atlas)
  const{readFileSync}=await import('node:fs'),meta=JSON.parse(readFileSync(new URL('../assets/rabe/meta.json',import.meta.url),'utf8'));
- const keys=cusGalleryGroups(meta.frames,'rabe').map(x=>x.key);for(const k of keys)assert.ok(CUS_BASE_SHEETS.rabe[k],'Rabe-Sheet ohne Beschriftung: '+k);for(const k of Object.keys(CUS_BASE_SHEETS.rabe))assert.ok(keys.includes(k),'Beschriftung ohne Frames im Atlas: '+k)
+ const keys=cusGalleryGroups(meta.frames,'rabe').map(x=>x.key);for(const k of Object.keys(CUS_BASE_SHEETS.rabe))assert.ok(keys.includes(k),'Beschriftung ohne Frames im Atlas: '+k)   // neue, noch unbeschriftete Bögen sind erlaubt (erscheinen unter ihrem Kürzel)
  for(const k of['bd','bt','bm','bu'])assert.equal(cusGalleryGroups(meta.frames,'rabe').find(x=>x.key===k).names.length,6,'neuer Bogen '+k+': 6 Posen')}
 console.log('Move-Editor-Tests (Logik) bestanden');

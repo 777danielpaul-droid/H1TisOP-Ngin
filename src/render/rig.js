@@ -82,7 +82,7 @@ export function attackFx(g,f,fist,glow){const m=f.move;
    g.fillStyle=bg;g.fillRect(x0,fist[1]-h,BL,h*2);
    const eg=g.createLinearGradient(x0+BL-180,0,x0+BL,0);eg.addColorStop(0,'#fff0');eg.addColorStop(1,'#000f');g.globalCompositeOperation='destination-out';g.fillStyle=eg;g.fillRect(x0+BL-180,fist[1]-h-2,180,h*2+4)}
   g.restore()}
- if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
+ if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='spitfire')spitFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
 // Gemeinsamer Hyper-Fallback für Figuren ohne eigenen FX-Zweig (z. B. Leon/Ursus):
 // Die vorhandene Sprite-Pose bleibt sichtbar, bekommt aber dieselbe visuelle Wucht wie die übrigen Hypers.
 function superFx(g,f,m,glow){const t=f.mf,su=m.su,end=su+m.ac;if(t<su-14||t>end+14)return;
@@ -157,6 +157,30 @@ function breathFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)re
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
  g.globalAlpha=fade*AL;const mg=g.createRadialGradient(MX,MY,2,MX,MY,38*SZ);mg.addColorStop(0,'#fff');mg.addColorStop(.4,PAL[1]);mg.addColorStop(1,EDGE);g.fillStyle=mg;g.beginPath();g.arc(MX,MY,38*SZ,0,7);g.fill();   // Leuchten am Maul
  for(let i=0;i<10;i++){const p=((i*.137+t*.03)%1),x=MX+p*L*(.5+.5*((i*7)%3)/2),y=MY+p*L*slope*1.1-(10+(i*13)%40)*p-Math.sin(t*.3+i)*8;g.globalAlpha=fade*(1-p)*AL;g.fillStyle=m.fxPal?PAL[1]:'#ffd27a';g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}   // Funken
+ g.restore()}
+// Feuer-Spucken (Alien/A1LIEN-Hyper): rotes Feuer tritt genau aus dem Maul (f._mouth, je Pose aus meta.mouth), dazu roter, flammenartiger Nebel um den Körper. Aufladen -> Speien (aktive Phase) -> Ausklingen.
+function spitFireFx(g,f,m){const t=f.mf,t0=m.su-12,end=m.su+m.ac;if(t<t0||t>end+24)return;
+ const mo=f._mouth||m.fxAt||[78,-132],mx=mo[0],my=mo[1],PAL=m.fxPal||['#ffd9a0','#ff4a2a','#c0122acc','#40000000'],slope=m.fxSlope||.05;
+ const ramp=Math.min(1,Math.max(0,(t-t0)/(m.su+8-t0))),fade=t>end?Math.max(0,1-(t-end)/20):1,I=ramp*fade;   // Intensität: lädt auf, hält, klingt aus
+ const spit=t>=m.su-2&&t<=end+6?Math.min(1,(t-m.su+2)/8)*(t>end?Math.max(0,1-(t-end)/6):1):0;   // Feuer nur in der aktiven Phase
+ const hh=n=>{const q=Math.sin(n*12.9898+7.233)*43758.5453;return q-Math.floor(q)};
+ const tongue=(x,y,h,w,al,sw)=>{const gr=g.createLinearGradient(0,y,0,y-h);gr.addColorStop(0,'rgba(255,80,50,.95)');gr.addColorStop(.45,'rgba(220,30,40,.5)');gr.addColorStop(1,'rgba(120,10,30,0)');g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.7,y-h*.55,x+sw,y-h);g.quadraticCurveTo(x+w*.7,y-h*.5,x+w,y);g.closePath();g.shadowColor='rgba(255,70,40,.9)';g.shadowBlur=14;g.fill();g.shadowBlur=0};   // weiche Kanten
+ const blob=(x,y,r,al,sx)=>{const gr=g.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,PAL[0]);gr.addColorStop(.3,PAL[1]);gr.addColorStop(.7,PAL[2]);gr.addColorStop(1,PAL[3]);g.save();g.translate(x,y);g.scale(sx||1,1);g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore()};
+ g.save();   // normales Mischen (nicht 'lighter'), damit das Feuer ROT bleibt statt zu überstrahlen
+ // 1) roter, flammenartiger Nebel um den Körper: aufsteigende Flammenzungen + weiche Nebelwolken + Bodennebel
+ for(let j=0;j<24;j++){const u=(j*.0417+t*.02+hh(j)*.6)%1,bx=-85+hh(j+3)*170,by=-8-hh(j+9)*150-u*40,h=(30+hh(j+5)*36)*(1-u*.35),w=11+hh(j+1)*12,sw=Math.sin(t*.13+j*1.7)*11;
+  tongue(bx+Math.sin(t*.07+j)*8,by,h,w,I*.6*Math.pow(1-u,.8)*Math.min(1,u*7),sw)}
+ for(let j=0;j<10;j++){const bx=-70+hh(j+20)*150,by=-20-hh(j+30)*190;blob(bx+Math.sin(t*.05+j*2)*10,by+Math.cos(t*.04+j)*8,38+hh(j+40)*38,I*.16*(.75+.25*Math.sin(t*.1+j)))}
+ for(let j=0;j<4;j++)blob(-70+j*55+Math.sin(t*.06+j)*10,-10,70,I*.22,1.5);
+ // 2) Maul: Aufladen-Leuchten + Feuerstrahl
+ g.globalCompositeOperation='lighter';blob(mx,my,(10+spit*20)*(.85+.15*Math.sin(t*.9)),Math.min(1,I*.8));g.globalCompositeOperation='source-over';   // heißer Kern am Maul
+ if(spit>0){const Lm=(m.box?m.box[2]:330)*.85*spit,ex=mx+Lm,ey=my+Lm*slope;
+  const cg=g.createLinearGradient(mx,0,ex,0);cg.addColorStop(0,PAL[0]);cg.addColorStop(.25,PAL[1]);cg.addColorStop(1,'rgba(192,18,42,0)');
+  g.globalAlpha=.4*spit;g.fillStyle=cg;g.beginPath();g.moveTo(mx,my-6);g.lineTo(ex,ey-56);g.lineTo(ex,ey+56);g.lineTo(mx,my+6);g.closePath();g.fill();   // Strahlkern (Kegel)
+  for(let j=0;j<18;j++){const p=(j/18+t*.085)%1,x=mx+p*Lm,y=my+p*Lm*slope+Math.sin(t*.3+j*2.1)*p*20;blob(x,y,10+p*42,spit*Math.pow(1-p,.8)*Math.min(1,p*8),1.8)}   // Feuerballen, wachsen nach vorn
+  g.globalCompositeOperation='lighter';for(let j=0;j<10;j++){const p=(j/10+t*.1)%1,x=mx+p*Lm*.8,y=my+p*Lm*slope+Math.sin(t*.35+j*2)*p*10;blob(x,y,5+p*18,spit*(1-p)*.55,2.2)}g.globalCompositeOperation='source-over';   // heißer Kern im Strahl (nur nahe am Maul hell)
+  for(let j=0;j<14;j++){const p=(j/14+t*.12+hh(j+70)*.2)%1,x=mx+p*Lm*.9,y=my+p*Lm*slope+(hh(j+80)-.5)*(20+p*60);g.save();g.translate(x,y);g.rotate(Math.PI/2);tongue(0,0,30+hh(j+90)*50,4+p*8,spit*Math.sin(p*Math.PI)*.6,Math.sin(t*.4+j)*8);g.restore()}   // züngelnde Flammenzungen nach vorn
+  for(let j=0;j<12;j++){const p=(j/12+t*.05+hh(j)*.3)%1,x=mx+p*Lm*1.05,y=my+p*Lm*slope-(hh(j+60)-.3)*70*p;g.globalAlpha=spit*(1-p);g.fillStyle=j%2?PAL[0]:PAL[1];g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}}   // Funken
  g.restore()}
 // Energiekugel (Anubis-Hyper): vor dem Abschuss sammelt sich vor den Händen eine wachsende Kugel; beim Abschuss übernimmt das Projektil (look 'orb').
 function orbChargeFx(g,f,m){const t=f.mf,d=m.proj;if(!d||t>d.frame+3)return;

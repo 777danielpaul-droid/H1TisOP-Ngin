@@ -35,7 +35,12 @@ console.log('  ✓ Sprites:',names.size,'Frames, alle im Atlas; Kampf-/Sprech-An
 // Fall-/Aufsteh-/Sprung-Bögen (Flügel-Sprung): Frames im Atlas und in den Animationen verdrahtet
 for(let i=0;i<7;i++)assert(meta.frames['f_'+i],'Fall-Frame f_'+i);for(let i=0;i<8;i++)assert(meta.frames['u_'+i],'Aufsteh-Frame u_'+i);for(let i=0;i<17;i++)assert(meta.frames['j_'+i],'Sprung-Frame j_'+i);
 assert(RABE_ANIMS.air.frames.length>=12&&RABE_ANIMS.air.frames.every(f=>/^(?:j_\d+|nf_\d+)a$/.test(f)&&meta.frames[f]),'Sprung nutzt die Flügel-Frames (an der Körpermitte verankert)');
-assert(RABE_ANIMS.kd.frames.every(f=>/^f_/.test(f))&&RABE_ANIMS.wakeup.frames.length===8&&RABE_ANIMS.wakeup.frames.every(f=>/^u_/.test(f)),'Fallen + Aufstehen aus den neuen Bögen');
+assert(RABE_ANIMS.kd.frames.every(f=>/^f_/.test(f))&&RABE_ANIMS.wakeup.frames.length===5&&RABE_ANIMS.wakeup.frames.every(f=>/^bu_\d$/.test(f)&&meta.frames[f]),'Fallen + Aufstehen (Bogen rabe_aufstehen.png: liegend -> aufgestützt -> Hocke -> Aufrichten -> stehend)');
+assert(RABE_ANIMS.hit.frames.every(f=>/^bt_\d$/.test(f))&&RABE_ANIMS.block.frames.every(f=>/^bd_\d$/.test(f)),'Treffer + Deckung aus den neuen Bögen (rabe_treffer.png, rabe_block.png)');
+assert(['en_0','en_1','en_2','en_3','en_4','en_5'].every(f=>meta.frames[f]&&meta.frames[f].w>0)&&RABE_ANIMS.hyper.frames.includes('en_1')&&RABE_ANIMS.hyper.frames.includes('en_4')&&RABE_ANIMS.hyper.frames.every(f=>meta.frames[f]),'Hyper Rabenschwarm läuft über den Energie-Bogen (energie.png): laden -> Ausbruch -> Abklingen');
+{const h=RABE_ANIMS.hyper.frames,peak=h.indexOf('en_4');assert(h[0].startsWith('en_')&&h.indexOf('en_1')<h.indexOf('en_2')&&h.indexOf('en_2')<h.indexOf('en_3')&&h.indexOf('en_3')<peak&&h.lastIndexOf('en_4')<h.lastIndexOf('en_5'),'Reihenfolge der Energie-Posen');
+ // der Ausbruch (en_4) liegt im aktiven Teil des Moves (Startup + Aktiv aus movesets.js), nicht in der Anlauf- oder Erholungszeit
+ const{MODS}=await import('../src/core/movesets.js'),sp=MODS.rabe.super,tot=sp.su+sp.ac+sp.rc;assert(peak/h.length>=sp.su/tot&&(h.lastIndexOf('en_4')+1)/h.length<=(sp.su+sp.ac)/tot+.05,'Energie-Ausbruch liegt in der aktiven Phase des Hypers')}
 console.log('  ✓ Sprung mit Flügeln, Fallen und Aufstehen verdrahtet');
 // ---- Story: Händler ----
 resetDealerMemory();

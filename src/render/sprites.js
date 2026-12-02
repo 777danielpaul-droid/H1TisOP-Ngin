@@ -149,7 +149,9 @@ export const CYBERDEMON_ANIMS={
  heavy:{frames:['a_4','a_5','a_6','a_7','a_7','a_5']},jheavy:{frames:['a_7','a_7']},
  upper:{frames:['a_0','a_1','a_2','a_2','a_3']},
  special:{frames:['a_1','a_2','a_3','a_3','a_1']},   // Klauenwelle: Ausholen -> Schlag (Welle fliegt los) -> zurück
- hyper:{frames:['a_4','a_5','a_6','a_7','a_6','a_7','a_6','a_7','a_6','a_7','a_6','a_7','a_5','i_0']},   // Blutrausch: Gegenhand-/Haupthand-Hiebe im Wechsel
+ hyper:{frames:['e_0','e_0','e_0','e_1','e_1','e_1','e_2','e_2','e_2','e_3','e_3',   // Blutrausch (Dez 2026): rotes Feuer spucken. Aufladen (Startup, 22 Frames) ...
+  'e_4','e_5','e_6','e_7','e_4','e_5','e_6','e_7','e_4','e_5','e_6','e_7','e_4','e_5','e_6','e_7','e_4','e_5','e_6','e_7','e_4','e_5','e_6',   // ... Maul offen speien (aktiv, 46 Frames) ...
+  'e_3','e_3','e_2','e_1','e_1','e_1','e_0','e_0','e_0','e_0','e_0','e_0','e_0','e_0']},   // ... zurück in die Grundhaltung (Erholung)
  hit:{frames:['f_0']},airhit:{frames:['f_1a','f_2a']},   // neue Fall-Posen (fall.png): Taumeln -> rücklings fliegen
  block:{frames:['a_4']},
  kd:{frames:['f_2','f_3']},wakeup:{frames:['u_0','u_1','u_2','u_3']},   // Aufprall -> liegend | Aufstehen: liegend -> aufstützen -> tiefe Hocke -> geduckt (aufstehen.png)
@@ -162,11 +164,12 @@ export const CYBERDEMON_ANIMS={
 //  f_0-f_6 Fallen (f_0-f_2 noch in der Luft, f_3-f_6 schlägt auf / liegt) | u_0-u_7 Aufstehen (hockend -> aufrecht)
 //  j_0-j_16 Sprung mit magischen Flügeln: j_0-j_2 Ausgangshaltung/Hocke (ungenutzt, kein Sprungabdruck-Zustand), j_3-j_5 Absprung, j_5-j_10 Flügel öffnen + gespreizt (Luft-Anim: nur j_8 als gespreizte Pose, lange gehalten – KEIN Flattern), j_11-j_15 Flügel falten, j_16 Landehocke (ungenutzt)
 //  bd_0-5 Verteidigung (bd_1 Arme vor Kopf = block, bd_2 Faustdeckung, bd_3 Rückbeuge, bd_4 Deckung hoch) | bt_0-5 Trefferreaktion (bt_1 Aufschrei, bt_2 Zucken, bt_3 Rückbeuge, bt_4 Ausweichschritt) | bm_0-5 Mischbogen (Deckung + Rückbeuge mit Kralle, ungenutzt/im Editor wählbar) | bu_0-5 Aufstehen (bu_1 liegend … bu_5 stehend)
+//  en_0-5 Energie-Spezialattacke (en_1 Hocke lädt Energie, en_2 Aufrichten mit Flammen, en_3 Flügel öffnen, en_4 Energie-Ausbruch, en_5 Abklingen) -> Hyper Rabenschwarm (Bogen energie.png, tools/add-rabe-sheets.py)
 //  -> alle vier von tools/add-rabe-sheets.py an den Atlas angehängt (Quellen assets/rabe/sheets/rabe_*.png), Original-Atlas gesichert in assets/rabe/_backup_vor_neuen_bloecken
 // NOCH BEHELFE (Bögen fehlen): Duck-Angriffe (geduckte Krallen), Luft-Angriffe (Sprung-Klauen ohne Flügel).
 // Frame-Maßstab Rabe: Die Kampfposen (c_*) sind im Gemini-Bogen kleiner und geduckt gezeichnet als die aufrechte Idle-Pose (i_*, t_*), dadurch schrumpfte KORVUS beim Gehen/Kämpfen.
 // Wert > 1 vergrößert den Frame (Idle/Sprechen/Liegepose bleiben 1). 'a'-Varianten erben vom Basis-Frame. Feinjustierung hier.
-export const RABE_FRAME_SC={c_0:1.18,c_1:1.26,c_2:1.12,c_3:1.2,c_4:1.24,c_5:1.16,c_6:1.14,c_7:1.14,c_8:1.1,c_9:1.2,c_10:1.18,c_11:1.1};
+export const RABE_FRAME_SC={c_0:1.18,c_1:1.26,c_2:1.12,c_3:1.2,c_4:1.24,c_5:1.16,c_6:1.14,c_7:1.14,c_8:1.1,c_9:1.2,c_10:1.18,c_11:1.1,bu_1:.9};   /* bu_1 = liegend (Sturz/Aufstehen/Niederlage): 10 % kleiner */
 export const RABE_ANIMS={
  idle:{frames:['ai_0','ai_1','ai_2','ai_3','ai_4','ai_5'],loop:1,fps:4},   // neue 1am-Idle-Bögen (6 Posen, Gewichtsverlagerung); vorher i_0,i_1,i_2,i_1
  walk:{frames:['ns_0','nk_0','ns_0','nk_3'],loop:1,fps:8,bob:3,lean:.03},
@@ -177,12 +180,13 @@ export const RABE_ANIMS={
  kick:{frames:['ak_1','ak_2','ak_3','ak_3','ak_4']},ckick:{frames:['nf_0','nk_2','nk_2','nf_0'],squash:.92},jkick:{frames:['ns_1a','nk_2a','nk_2a']},
  heavy:{frames:['na_0','na_1','na_2','na_2','na_3']},jheavy:{frames:['na_2a','na_2a','na_2a']},
  upper:{frames:['na_0','nk_1','ns_1','na_2','na_3']},
- special:{frames:['na_0','na_1','c_7','na_2','ns_0']},   // Schattensichel: Ausholen mit neuer Pose -> Abschuss -> Sichelschwung
- hyper:{frames:['c_8','c_8','c_9','c_9','c_11','na_2','na_2','c_11','c_11','ns_0']},   // Rabenschwarm: Aura laden -> Dornen -> Brüllen -> mächtiger neuer Sichelschwung
- hit:{frames:['bt_1','bt_3','bt_2'],shiftX:-6},airhit:{frames:['f_0a','f_1a','f_2a']},   // Treffer: Aufschrei -> Rückstoß -> Zucken (Bogen rabe_treffer.png, vorher Behelf c_1); Luft-Treffer: nach hinten kippen (Frames f_0-f_2 des Fall-Bogens)
+ special:{frames:['en_1','en_3','en_4','en_4','en_5','ns_0']},   // Energie-Special (Schattensichel): Hocke lädt Energie -> Flügel öffnen -> Energie-Ausbruch (hier fliegt die Sichel los: Geschoss bei ca. 1/3 der Anim) -> Abklingen -> Stand (Bogen energie.png, en_*); vorher na_0, na_1, c_7, na_2, ns_0
+ hyper:{frames:['en_1','en_1','en_2','en_3','en_4','en_4','en_4','en_3','en_5','ns_0']},   // Rabenschwarm = Energie-Spezialattacke (Bogen energie.png, en_*): Hocke + violette Energie laden (Anlauf) -> aufrichten mit Flammen -> Flügel öffnen -> Energie-Ausbruch (Höhepunkt, hier läuft der Schwarm) -> Abklingen -> Stand. Vorher Behelf c_8/c_9/c_11/na_2
+ hit:{frames:['bt_1','bt_3','bt_2'],shiftX:-6},airhit:{frames:['bl_1a','bl_2a','bl_3a','bl_4a']},   // Luft-Treffer (Dez 2026, Bogen 7lufttreffer.png): nach hinten kippen -> fliegen; 'a' = an der Körpermitte verankert
+     // Treffer: Aufschrei -> Rückstoß -> Zucken (Bogen rabe_treffer.png, vorher Behelf c_1); Luft-Treffer: nach hinten kippen (Frames f_0-f_2 des Fall-Bogens)
  block:{frames:['bd_1']},   // Deckung: Arme vor dem Kopf (Bogen rabe_block.png, vorher Behelf c_0)
- kd:{frames:['f_3','f_4','f_5','f_6']},wakeup:{frames:['bu_1','bu_2','bu_3','bu_4','bu_5']},   // Aufschlagen -> liegen bleiben | Aufstehen: liegend -> aufgestützt -> Hocke -> Aufrichten -> stehend (Bogen rabe_aufstehen.png; vorher u_0-u_7)
- win:{frames:['c_11','c_8'],loop:1,fps:2},defeat:{frames:['f_3','f_4','f_5','f_6']}};
+ kd:{frames:['bt_3','bu_1']},wakeup:{frames:['bu_1','bu_2','bu_3','bu_4','bu_5']},   // Sturz (Rückbeuge bt_3, scharf) -> liegen bleiben (bu_1, derselbe Frame, mit dem das Aufstehen beginnt); vorher die verwaschenen f_3-f_6 | Aufstehen: liegend -> aufgestützt -> Hocke -> Aufrichten -> stehend (Bogen rabe_aufstehen.png; vorher u_0-u_7)
+ win:{frames:['bv_0','bv_1','bv_2','bv_3','bv_2','bv_4','bv_5','bv_4'],loop:1,fps:2.5}/* Siegespose (Dez 2026, Bogen 7siegespose.png): Muskeln zeigen, Faust hoch, Arme verschränkt, Schwingen weit offen */,defeat:{frames:['bt_3','bu_1']}};   // besiegt: Sturz -> liegen bleiben (bu_1); vorher die verwaschenen f_3-f_6
 // LEON (Löwenkrieger): Frames p_<Bogen>_<Zelle> aus assets/leon (6 Posen-Bögen, tools/import-leon-sheets.py). 'a' = an der Körpermitte verankert (Luft).
 //  1: Grundstellung, Jab, gerader Schlag, Rückzug | 2: Vorbereitung, Ausholen, mächtiger Prankenhieb, Schwung
 //  3: Bereitstellung, Knie heben, Low-Kick, Absetzen | 4: Bereitstellung, Knie hoch, High-Kick (Launcher), Drehung
@@ -309,6 +313,7 @@ export function drawSpriteFighter(g,f,clock,alpha=1,floorY=470){
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  g.drawImage(skinImg(S,f.char.sprites,f.skin|0),fr.x,fr.y,fr.w,fr.h,fr.ox*k,fr.oy*k,fr.w*k,fr.h*k);
  if(a.flip)g.scale(-1,1);                                                                          // Effekte wieder in Blickrichtung
+ f._mouth=fr.mouth?[(fr.ox+fr.mouth[0])*k*(a.flip?-1:1),(fr.oy+fr.mouth[1])*k]:null;   // Maulposition dieser Pose in Figur-Koordinaten (vorn = +x), für Effekte wie spitFireFx
  attackFx(g,f,fs===1?C.fist:[C.fist[0]*fs,C.fist[1]*fs],f.char.glow);
  g.restore()}
 // Portrait für das HUD: Kopf/Oberkörper-Ausschnitt des ersten Idle-Frames (Sprite-Figuren); false = kein Sprite (HUD zeichnet den Anfangsbuchstaben)

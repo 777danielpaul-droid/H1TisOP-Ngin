@@ -103,7 +103,7 @@ export const SLOT_OUTCOMES=[
  {kind:'coins',w:60,prize:{coins:150}},                   // 6 % Trostpreis: 150 Coins
  {kind:'small',w:150,prize:{coins:50}},                   // 15 % Trostpreis: 50 Coins
  {kind:'miss',w:580,prize:{}}];                           // 58 % Niete
-// Brand-Rewards = Gewinne der Marke (Code für den kawaii-clothes-Shop). Neuen Eintrag ergänzen: id, Anzeigetext, Code-Präfix (Großbuchstaben, SQL-Regel in 20261201000000_win_system.sql beachten).
+// Brand-Rewards = Gewinne der Marke (Code für den kawaii-clothes-Shop). Neuen Eintrag ergänzen: id, Anzeigetext, Code-Präfix (3-12 Großbuchstaben, nicht GOLD/KAWAII – das prüft auch der Server).
 export const BRAND_REWARDS=[{id:'ship',label:'GRATIS-VERSAND',prefix:'SHIP'},{id:'sticker',label:'STICKER-SET',prefix:'STICKER'}];
 export const SLOT_BONUS=[   // KORVUS-Bonusspiel (aktuell von keinem Ergebnis ausgelöst, Oberfläche bleibt erhalten)
  {label:'5 BOOSTER',packs:5,coins:0,percent:0},
