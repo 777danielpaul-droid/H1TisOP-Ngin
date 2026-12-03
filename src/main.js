@@ -91,19 +91,27 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',resize)
 const menu=$('menu'),tabs=[...document.querySelectorAll('.tabs button')],names=tabs.map(b=>b.dataset.tab);let tab=0;
 // Saphirglas-Menü: Leiterbahn-Overlay (SVG) im Panel,Cursor-Glow über die radial-gradient-Maske aus styles/main.css.
 const menuPanel=menu&&menu.querySelector('.panel'),menuPcbBase=$('menuPcbBase'),menuPcbGlow=$('menuPcbGlow');
+let menuPcbPointer=null;   // letzte Fensterposition des Cursors, damit die Maske auch beim Scrollen sitzt
+function menuPcbPlace(cx,cy){
+ if(!menuPanel)return;
+ const r=menuPanel.getBoundingClientRect();   // SVG liegt im scrollbaren Inhalt -> scrollTop/scrollLeft dazurechnen
+ menuPanel.style.setProperty('--mx',(cx-r.left+menuPanel.scrollLeft)+'px');
+ menuPanel.style.setProperty('--my',(cy-r.top+menuPanel.scrollTop)+'px')}
 function menuPcbBuild(){
  if(!menuPanel||!menuPcbBase||!menuPcbGlow||menu.classList.contains('hidden'))return;
- const w=Math.max(320,menuPanel.clientWidth,menuPanel.scrollWidth),h=Math.max(240,menuPanel.clientHeight,menuPanel.scrollHeight),{paths,vias}=pcbMenuGeometry(w,h);
+ const w=Math.max(320,menuPanel.clientWidth,menuPanel.scrollWidth),h=Math.max(240,menuPanel.clientHeight,menuPanel.scrollHeight),{lines,vias}=pcbMenuGeometry(w,h,{x:w*.5,y:Math.min(300,h*.34),rx:Math.min(120,w*.16),ry:90});
+ const ds=lines.map(pts=>'M '+pts.map(([vx,vy])=>vx.toFixed(1)+' '+vy.toFixed(1)).join(' L ')).join('');
  const markup=svg=>{
-  const r=svg===menuPcbGlow?3:2.2;
+  const r=svg===menuPcbGlow?1.5:1;
   svg.style.height=h+'px';   // auch beim Scrollen bleibt die Gravur über dem gesamten Inhalt
   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  svg.innerHTML=`<g>${paths.map(d=>`<path d="${d}"/>`).join('')}</g><g>${vias.map(([vx,vy])=>`<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${r}"/>`).join('')}</g>`};
- markup(menuPcbBase);markup(menuPcbGlow)}
+  svg.innerHTML=`<g><path d="${ds}"/></g><g>${vias.map(([vx,vy])=>`<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${r}"/>`).join('')}</g>`};
+ markup(menuPcbBase);markup(menuPcbGlow);
+ if(menuPcbPointer)menuPcbPlace(menuPcbPointer[0],menuPcbPointer[1])}
 if(menuPanel){
- menuPanel.addEventListener('pointermove',e=>{const r=menuPanel.getBoundingClientRect();
-  menuPanel.style.setProperty('--mx',(e.clientX-r.left)+'px');menuPanel.style.setProperty('--my',(e.clientY-r.top)+'px');menuPanel.classList.add('is-active')});
- menuPanel.addEventListener('pointerleave',()=>menuPanel.classList.remove('is-active'));
+ menuPanel.addEventListener('pointermove',e=>{menuPcbPointer=[e.clientX,e.clientY];menuPcbPlace(e.clientX,e.clientY);menuPanel.classList.add('is-active')});
+ menuPanel.addEventListener('pointerleave',()=>{menuPcbPointer=null;menuPanel.classList.remove('is-active')});
+ menuPanel.addEventListener('scroll',()=>{if(menuPcbPointer)menuPcbPlace(menuPcbPointer[0],menuPcbPointer[1])},{passive:true});
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(menuPcbBuild).observe(menuPanel)}
 const ml=$('movelist');const _hx=t=>String(t==null?'':t).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');   // HTML-Escape: Namen/Moves aus Custom-/Community-Daten sind nicht vertrauenswürdig
 const row=r=>`<tr><td class="mv">${_hx(r[0])}</td><td class="key">${_hx(r[1])}</td><td class="note">${_hx(r[2])}</td></tr>`;
@@ -111,7 +119,7 @@ const fillMoves=()=>{if(!ml)return;const c=p1.char;ml.innerHTML=`<tr><td colspan
 function showTab(i){tab=(i+names.length)%names.length;names.forEach((n,k)=>{const s=$('tab-'+n);if(s)s.classList.toggle('hidden',k!==tab);if(tabs[k])tabs[k].classList.toggle('on',k===tab)})}
 tabs.forEach((b,i)=>b.onclick=()=>showTab(i));showTab(0);
 let padFocus=null;   // vom Controller markiertes Element im Pausenmenü
-function setMenu(open){if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi();menuPcbBuild()}if(!open&&menuPanel)menuPanel.classList.remove('is-active');menuOpen=open;menu.classList.toggle('hidden',!open);
+function setMenu(open){if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi();menuPcbBuild()}if(!open&&menuPanel){menuPanel.classList.remove('is-active');menuPcbPointer=null}menuOpen=open;menu.classList.toggle('hidden',!open);
  menu.style.zIndex=open&&startOpen?'45':'';const rr=$('btn-restart'),rw=rr&&rr.parentNode;if(rw)rw.style.display=open&&startOpen?'none':'';   // Startseite: Menü liegt über dem Startmenü (z-index 40), „Stage neu starten“ ergibt dort keinen Sinn
  clearInputs();if(!open)canvas.focus()}
 const fs=toggleFullscreen;   // F-Taste / Doppelklick: robust (webkit-Präfix, Querformat sperren) – Implementierung in render/touchpad.js

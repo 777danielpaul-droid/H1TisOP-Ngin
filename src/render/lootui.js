@@ -12,6 +12,7 @@ import{NEON_MINT,NEON_MINT_GLOW}from'./fonts.js';
 import{glitch}from'./titlefx.js';
 import{drawSlots,slotOpenRect}from'./slotui.js';
 import{teslaPanel}from'./tesla.js';
+import{PCB,pcbPanel}from'./pcb.js';
 // Booster-Overlay (Taste B im Startmenü bzw. nach Story-Ende): Übersicht mit Sammlung, Booster öffnen mit Karten-Aufdeckung, Shop (Taste P / Button) zum Kaufen von Boostern für Coins.
 // u = {open, mode:'main'|'reveal'|'shop'|'sell' (Karten gegen Coins tauschen; u.sell = {kartenId:anzahl}), rewards, t, sel, msg, msgAt}  (Zustand liegt in renderer.lootUi, Tasten in main.js)
 export const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -139,7 +140,7 @@ function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer
 function frostDeck(g,hud,u){
  g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(124,110,235,.08)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
  g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.restore();
- teslaPanel(g,{x:14,y:12,w:W-28,h:H-24},()=>hud.kChamfer(g,15,13,W-30,H-26,22))}   // Tesla-Kugel im Glas, hinter den Karten
+ (()=>{const r={x:14,y:12,w:W-28,h:H-24},clip=()=>hud.kChamfer(g,15,13,W-30,H-26,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)})()}   // Tesla-Kugel im Glas, hinter den Karten
 // Neon-Leuchtrahmen wie bei den Karten der Charakterwahl (select.js): mehrlagiger Glow in der Kartenfarbe (gh = weich ein-/ausblendende Stärke 0..1)
 function neonGlow(g,hud,r,col,gh,corner=15){
  if(!(gh>.01))return;

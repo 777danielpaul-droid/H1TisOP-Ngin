@@ -861,12 +861,12 @@ html,body{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
 #menu .panel > :not(.menu-pcb){position:relative;z-index:2}
 
 .menu-pcb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.menu-pcb-base g:first-child{fill:none;stroke:hsla(174,72%,56%,.22);stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round}
-.menu-pcb-base g:last-child{fill:hsla(174,72%,56%,.32)}
+.menu-pcb-base g:first-child{fill:none;stroke:hsla(174,72%,56%,.3);stroke-width:.65;stroke-linecap:round;stroke-linejoin:round}
+.menu-pcb-base g:last-child{fill:hsla(174,72%,56%,.38)}
 .menu-pcb-glow{opacity:0;transition:opacity .22s ease;
   -webkit-mask-image:radial-gradient(circle var(--menu-glow-r,175px) at var(--mx,-400px) var(--my,-400px),#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.28) 70%,transparent 100%);
   mask-image:radial-gradient(circle var(--menu-glow-r,175px) at var(--mx,-400px) var(--my,-400px),#000 0%,rgba(0,0,0,.85) 35%,rgba(0,0,0,.28) 70%,transparent 100%)}
-.menu-pcb-glow g:first-child{fill:none;stroke:hsla(174,72%,56%,1);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+.menu-pcb-glow g:first-child{fill:none;stroke:hsla(174,72%,56%,1);stroke-width:.9;stroke-linecap:round;stroke-linejoin:round;
   filter:drop-shadow(0 0 calc(4px * var(--menu-glow-s,1)) hsla(174,90%,62%,.95)) drop-shadow(0 0 calc(12px * var(--menu-glow-s,1)) hsla(174,80%,54%,.75))}
 .menu-pcb-glow g:last-child{fill:hsla(174,88%,68%,.95);filter:drop-shadow(0 0 calc(6px * var(--menu-glow-s,1)) hsla(174,72%,56%,1))}
 #menu .panel.is-active .menu-pcb-glow{opacity:var(--menu-glow-o,1)}

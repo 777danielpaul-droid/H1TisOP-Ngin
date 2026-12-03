@@ -277,20 +277,21 @@ export class SelectScreen{
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
   // Werte als Balken
   const bars=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
-  const by=py+ph+26,bx=PX+16,lw=84,bw=PW-16-lw-70;   // untere der beiden Subject-Data-Karten
-  this.plate(g,bx-10,by-15,lw+bw+80,92,col,7,false,true);   // Stats-Balken (Kartenform auf den Kopf gestellt)
+  const lo=PNL_BOTTOM,pad=26,cx0=lo.x+pad,cw=lo.w-2*pad;   // Stats-Karten in die untere Grundkarte eingerückt
+   const by=lo.y+24,bx=cx0,lw=84,bw=cw-lw-74;
+  this.plate(g,bx-6,by-15,cw+12,92,col,7,false,true);   // Stats-Balken (Kartenform auf den Kopf gestellt)
   bars.forEach(([lab,val,v],k)=>{const y=by+k*22;v=Math.max(.04,Math.min(1,v));
    hud.lab(g,lab,bx,y+4,11,DIM,'left',2,null,'700');
    hud.kBar(g,bx+lw,y-5,bw,8,v,col,t,5);
    hud.lab(g,String(val),bx+lw+bw+10,y+4,12,'#fff','left',1,null,'700')});
   // Stärken / Schwächen
-  let y=by+4*22+10;
-  {let hb=0;hud.fam(F_TECH,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,9,PW-16-30).length*12+6,0)});if(hb)this.plate(g,bx-10,y-15,lw+bw+80,hb+6,col)}   // Stärken / Schwächen
-  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_TECH,()=>{const lines=this.wrap(g,txt,9,PW-16-30);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+20,y+k*12,9,c,'left'))});y+=n*12+6};
+  let y=by+4*22+12;
+  {let hb=0;hud.fam(F_TECH,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,dig(q),9,cw-40).length*12+6,0)});if(hb)this.plate(g,bx-6,y-15,cw+12,hb+10,col)}   // Stärken / Schwächen
+  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_TECH,()=>{const lines=this.wrap(g,dig(txt),9,cw-40);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+20,y+k*12,9,c,'left'))});y+=n*12+6};
   block('+',ch.pros,'#9fe8ff');block('–',ch.cons,'#c9b8ff');
   // Arcade-Gegner
   if(arcade.mode==='story'){y=Math.max(y+8,440);const c=CHAPTERS[arcade.chapter-1];   // Story: Kapitelinfo statt Arcade-Gegnerliste (ohne Kartenhintergrund)
-   hud.fam(F_TECH,()=>{const mx=lw+bw+56,fit=(s,sz)=>{while(sz>7&&hud.mw(g,s,sz)>mx)sz-=.5;return sz},
+   hud.fam(F_TECH,()=>{const mx=cw-14,fit=(s,sz)=>{while(sz>7&&hud.mw(g,s,sz)>mx)sz-=.5;return sz},
     s1=dig('STORY – KAPITEL '+c.id),s2=dig(c.name),s3=dig(c.enc.length-1+' Wellen · Boss: '+CHARACTERS[c.enc[c.enc.length-1].boss===1?'mantisAlpha':c.enc[c.enc.length-1].boss].name);
     hud.lab(g,s1,bx,y,fit(s1,11),DIM,'left',2,null,'700');hud.txt(g,s2,bx,y+24,fit(s2,16),'#7dff9a','left','#7dff9a');
     hud.txt(g,s3,bx,y+44,fit(s3,12),'#c9d0ff','left')})}
