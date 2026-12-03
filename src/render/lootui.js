@@ -8,6 +8,7 @@ import{drawFrameScaled,drawFullFrame,groupScale}from'./sprites.js';
 
 import{skinName}from'./skins.js';
 import{F_TECH}from'./fonts.js';
+import{NEON_MINT,NEON_MINT_GLOW}from'./fonts.js';
 import{drawSlots,slotOpenRect}from'./slotui.js';
 // Booster-Overlay (Taste B im Startmenü bzw. nach Story-Ende): Übersicht mit Sammlung, Booster öffnen mit Karten-Aufdeckung, Shop (Taste P / Button) zum Kaufen von Boostern für Coins.
 // u = {open, mode:'main'|'reveal'|'shop'|'sell' (Karten gegen Coins tauschen; u.sell = {kartenId:anzahl}), rewards, t, sel, msg, msgAt}  (Zustand liegt in renderer.lootUi, Tasten in main.js)
@@ -117,7 +118,7 @@ export function boosterArtVector(g,hud,cx,cy,w,h,col,n,tilt=0){const count=Math.
   // Alien insignia / energy core.
   const rr=Math.min(w*.27,h*.15),ey=y+h*.47;g.save();g.translate(0,ey);g.rotate(Math.PI/4);g.strokeStyle=col;g.lineWidth=1.5;g.shadowColor=col;g.shadowBlur=10;g.strokeRect(-rr,-rr,rr*2,rr*2);g.rotate(-Math.PI/4);g.beginPath();g.arc(0,0,rr*.58,0,Math.PI*2);g.stroke();g.fillStyle='#eaffff';g.shadowBlur=12;g.fillRect(-2,-2,4,4);g.restore();g.restore();
   g.fillStyle='rgba(220,250,255,.86)';g.fillRect(x+7,y+5,w-14,1);g.fillRect(x+7,y+h-6,w-14,1);
-  hud.txt(g,'H!T',0,y+h*.32,Math.round(w*.28),'#efffff','center',col);hud.txt(g,'XENOS / SUPPLY',0,y+h*.72,Math.max(7,Math.round(w*.09)),'#b6d7dc','center');
+  hud.txt(g,'H!T',0,y+h*.32,Math.round(w*.28),'#efffff','center',col);hud.txt(g,'XENOS / SUPPLY',0,y+h*.72,Math.max(7,Math.round(w*.09)),NEON_MINT,'center',NEON_MINT_GLOW);
   g.restore()}}
 
 export const SHOP_PACK_H=118,SHOP_STYLE=[{d:2,c:8,k:'first'},{d:17,c:2,k:'first'},{d:18,c:6,k:'first'}];   // Motiv/Farbe der Packs im Shop (1 / 3 / 5 Booster)
@@ -241,7 +242,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea')
+ hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,NEON_MINT,'center',NEON_MINT_GLOW)
 
  statStrip(g,hud,u);
  if(u.mode==='shop')drawShop(g,hud,u);

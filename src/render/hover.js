@@ -12,12 +12,7 @@ export class HoverFx{
   if(hud){const kb=hud._kb||[],cx=w?w.x+w.w/2:0,cy=w?w.y+w.h/2:0;
    const over=w&&kb.some(b=>cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h&&w.w*w.h<=b.w*b.h*1.6);
    hud._hot=over?w:null;hud._kb=[];if(over)return}   // Knopf: eigenes Leuchten statt Extrarahmen
-  if(!this.r||this.a<=.01)return;
-  const r=this.r,p=3+Math.sin(n*.008)*.8;
-  g.save();g.globalAlpha=this.a;g.lineJoin='round';
-  g.fillStyle='rgba(90,200,255,.22)';g.fillRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);
-  g.shadowColor='#4fd0ff';g.shadowBlur=32;g.strokeStyle='#e6f9ff';g.lineWidth=2;g.strokeRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);g.shadowBlur=12;g.strokeRect(r.x-p,r.y-p,r.w+2*p,r.h+2*p);
-  g.restore()}
+  }   // der weiße Hover-Rahmen wird nicht mehr gezeichnet; Knöpfe leuchten selbst (hud._hot)
 }
 // Knöpfe unten auf den End-Bildschirmen; btns = [{label,col}], hot = Index unter dem Mauszeiger
 export function drawEndBtns(g,hud,btns,hot,t){if(!btns||!btns.length)return;

@@ -11,3 +11,4 @@ export function loadFonts(){
  const defs=[['Bebas Neue','bebas','100 900'],['Orbitron','orbitron-900','100 900'],['Rajdhani','rajdhani-500','100 600'],['Rajdhani','rajdhani-700','700 900'],['DSEG14 Modern','dseg14modern-bold','100 900']];
  for(const[fam,key,w]of defs){if(!D[key])continue;
   try{const f=new FF(fam,`url(${D[key]})`,{weight:w});f.load().then(x=>document.fonts.add(x)).catch(()=>{})}catch(e){}}}
+export const NEON_MINT='hsl(168,100%,74%)',NEON_MINT_GLOW='hsla(168,100%,62%,.5)';   // knalliges Neon-Mint + dezentes Leuchten (HSLA)

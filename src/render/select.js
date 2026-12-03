@@ -7,7 +7,8 @@ import{ownsSkin}from'../core/loot.js';
 import{ParticleSystem}from'../core/particles.js';
 import{CHAPTERS}from'../core/story.js';
 
-import{F_DISP,F_DIG,F_TECH}from'./fonts.js';
+import{F_DISP,F_TECH}from'./fonts.js';
+import{NEON_MINT,NEON_MINT_GLOW}from'./fonts.js';
 
 import{drawFighter}from'./rig.js';
 import{SKINS,skinCount,skinName}from'./skins.js';
@@ -51,8 +52,8 @@ export function hitStage(lx,ly,n=5){for(let i=0;i<n;i++){const r=stageRect(i,n);
 const STAGE_IMG={};
 export function stagePreview(i){if(STAGE_IMG[i])return STAGE_IMG[i];const key=STD_BG[i%STD_BG.length];if(!key)return null;const im=new Image(),src=typeof window!=='undefined'&&window.__BGS__&&window.__BGS__[key]?window.__BGS__[key]:'assets/bg/'+key+'.webp';im.src=src;return STAGE_IMG[i]=im}
 export const P1C='#6fe3ff',P2C='#b98bff';
-// DSEG14 kennt keine Umlaute -> auf Segment-Schreibweise umschreiben (Ä→AE, ß→ss, ·→/)
-const dig=s=>String(s==null?'':s).replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/·/g,'/').replace(/[–—]/g,'-').replace(/!/g,'I').replace(/[◀▶▲▼]/g,'').toUpperCase();
+// Menüschrift = Orbitron (wie die Knöpfe oben): Umlaute und ! bleiben, nur Versalien; Pfeil-Symbole entfallen
+const dig=s=>String(s==null?'':s).replace(/[◀▶▲▼]/g,'').toUpperCase();
 // 2-Spieler-Kämpferwahl: eigene Karten (4 Kämpfer + Platz für die eigene Figur), unabhängig von der Kämpferliste des Arcade-Menüs
 // 2-Spieler/Melee: je Spieler ein Rondell (P1 oben, P2 unten, auf Höhe seines Profil-Blocks)
 export const VCAR={cx:246,spacing:150,sc:.6,scSide:.38};   // cx = Mitte der Bay (wie CAR.cx)
@@ -142,12 +143,12 @@ export class SelectScreen{
   // Deck rails: machined dark-chrome hardware ties the character bay and profile console together (links/rechts gespiegelt).
   g.save();g.strokeStyle='rgba(144,198,207,.22)';g.lineWidth=1;g.beginPath();g.moveTo(BAY.x,96);g.lineTo(W-BAY.x,96);g.moveTo(BAY.x,504);g.lineTo(W-BAY.x,504);g.stroke();
   g.fillStyle='rgba(100,226,235,.8)';for(const ry of[95,503]){g.fillRect(BAY.x,ry,74,2);g.fillRect(W-BAY.x-74,ry,74,2)}
-  hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,'#7299a2','center',2,null,'700');
+  hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700');
   hud.lab(g,'BAY 01',28,146,8,'#6d9aa4','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#6d9aa4','right',2,null,'700');g.restore();
   this.modePill(g,arcade,t);
   // Titel (klein, links oben) + Unterzeile
   hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'sel:'+arcade.mode));
-  hud.kSub(g,'WÄHLE DEINEN KÄMPFER',W/2,88,13,'#9fe8ff',4,t);
+  hud.kSub(g,'WÄHLE DEINEN KÄMPFER',W/2,88,13,NEON_MINT,4,t,NEON_MINT_GLOW);
   const slots=[...ROSTER,'custom'],cur=arcade.cursor;
   this.carousel(g,slots,cur,arcade,t);
   this.profile(g,slots[cur],arcade,t,W);
@@ -169,6 +170,7 @@ export class SelectScreen{
   this.rp+=Math.abs(df)<.002?df:df*(1-Math.exp(-dt*.24));this.rp=((this.rp%N)+N)%N;
   const items=[];
   for(let i=0;i<N;i++){let d=((i-this.rp)%N+N)%N;if(d>N/2)d-=N;if(Math.abs(d)<=1.7)items.push({i,d,...carProject(d)})}
+  {const hr=this.hovR;this.hg=this.hg||{};for(const o of items){const pw=132*o.k,ph=218*o.k,px=o.x-pw/2,py=o.y-ph+28*o.k,hit=hr&&Math.abs(hr.x+hr.w/2-(px+pw/2))<pw*.3&&Math.abs(hr.y+hr.h/2-(py+ph/2))<ph*.3&&Math.abs(hr.w-pw)<pw*.35,cv=this.hg[o.i]||0;this.hg[o.i]=cv+((hit?1:0)-cv)*(1-Math.exp(-dt*.3))}}   // Hover: weich ein-/ausblendendes Leuchten der ganzen Karte unter dem Mauszeiger
   items.sort((a,b)=>b.z-a.z||Math.abs(b.d)-Math.abs(a.d));   // Z-Sortierung: hinten zuerst, die gewählte Figur (z=0) liegt ganz vorn
   const lerp=(a,b,k)=>a+(b-a)*k,behind=o=>o.z>CAR_Z.fog;
   // part: 'body' = Dock + Figur, 'label' = Name/Farbpunkte/Edit, 'all' = beides
@@ -186,6 +188,7 @@ export class SelectScreen{
     g.restore();g.fillStyle=sel?'rgba(104,237,242,.9)':'rgba(105,160,174,.48)';g.fillRect(podX+12,podY+podH-24,podW-24,1.5);
     g.fillStyle=sel?'#eaffff':'#72939d';g.fillRect(podX+12,podY+podH-18,Math.max(12,(podW-24)*(sel?1:.42)),2);
     if(sel){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,podX-2,podY-2,podW+4,podH+4,14);g.stroke();g.restore()}
+    const gh=this.hg&&this.hg[i]||0;if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,podX,podY,podW,podH,14);g.fill();g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,podX,podY,podW,podH,14);g.stroke()});g.restore()}
     g.restore();
     // Bodenlicht / Magnetischer Dock-Ring
     const rw=86*k,gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
@@ -193,8 +196,8 @@ export class SelectScreen{
     else{const kk=lerp(1.8,1,ad);g.strokeStyle=col;g.lineWidth=3*kk;g.lineCap='round';g.beginPath();g.moveTo(cx-16*kk,base-50*kk);g.lineTo(cx+16*kk,base-50*kk);g.moveTo(cx,base-66*kk);g.lineTo(cx,base-34*kk);g.stroke()}}
    if(part!=='body'){
     const nm=ch?ch.name:'EIGENE FIGUR',nsz=28*k;
-    if(!sel){const nw=nm.length*nsz*.52+26;this.plate(g,cx-nw/2,base+34*k-nsz*.82,nw,nsz*1.08+4,col,6)}   // Lesefläche hinter dem Namen (vor dem hellen Grid)
-    hud.fam(F_DIG,()=>hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1));
+    if(!sel){const nw=nm.length*nsz*.8+26;this.plate(g,cx-nw/2,base+34*k-nsz*.82,nw,nsz*1.08+4,col,6)}   // Lesefläche hinter dem Namen (vor dem hellen Grid)
+    hud.fam(F_TECH,()=>hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1));
     if(ch&&sel)this.skinDots(g,ch,arcade.skinOf(id),cx,base+52,true);
     if(ch&&ch.custom&&sel){const e=editRect();hud.kBtn(g,e.x,e.y,e.w-6,e.h,'EDIT',{col,on:true,t,size:10})}}
    g.restore()};
@@ -238,7 +241,7 @@ export class SelectScreen{
   this.consoleFrame(g,PNL,PNL_FLIP,panelGrad);g.save();
   hud.lab(g,'SUBJECT DATA  /  LIVE ANALYSIS',PNL.x+PNL.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();
   if(!ch){   // leerer Slot
-   hud.fam(F_DIG,()=>hud.fancy(g,'EIGENE FIGUR',PX+16,162,40,['#ffffff',col],'left',col,t,false,false,400,2));
+   hud.fam(F_TECH,()=>hud.fancy(g,'EIGENE FIGUR',PX+16,162,40,['#ffffff',col],'left',col,t,false,false,400,2));
    this.wrap(g,'Lade deine Sprite-Sheets hoch, stelle Name, Moves und Werte ein und kämpfe mit deinem eigenen Charakter.',14,PW-30).forEach((l,k)=>hud.txt(g,l,PX+16,198+k*20,14,TXT,'left'));
    hud.txt(g,'Es reicht ein einziges Sheet (Idle); alles andere kannst du nach und nach ergänzen.',PX+16,262,12,DIM,'left');g.restore();return}
   // Porträt
@@ -250,9 +253,9 @@ export class SelectScreen{
   // Name + Beschreibung
   const tx=PX+16+ps+20;
   this.plate(g,tx-10,py+13,PX+PW-tx+10,89,col);   // Name + Beschreibung (unter der Kopfzeile SUBJECT DATA)
-  hud.fam(F_DIG,()=>hud.fancy(g,dig(ch.name),tx,py+44,40,['#ffffff',col],'left',col,t,false,false,400,2));
+  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>16&&hud.mw(g,nm,nz,800)+nm.length*2>PX+PW-tx-4)nz-=1;hud.fancy(g,nm,tx,py+44,nz,['#ffffff',col],'left',col,t,false,false,400,2)});
   const parts=ch.desc.split(' · ');
-  hud.fam(F_DIG,()=>{hud.lab(g,dig(parts[0]),tx,py+70,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,py+90,10,col,'left',1,null,'700')});
+  hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,py+70,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,py+90,10,col,'left',1,null,'700')});
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
   // Werte als Balken
   const bars=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
@@ -264,12 +267,12 @@ export class SelectScreen{
    hud.lab(g,String(val),bx+lw+bw+10,y+4,12,'#fff','left',1,null,'700')});
   // Stärken / Schwächen
   let y=by+4*22+10;
-  {let hb=0;hud.fam(F_DIG,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,9,PW-16-30).length*12+6,0)});if(hb)this.plate(g,bx-10,y-15,lw+bw+80,hb+6,col)}   // Stärken / Schwächen
-  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_DIG,()=>{const lines=this.wrap(g,txt,9,PW-16-30);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+20,y+k*12,9,c,'left'))});y+=n*12+6};
+  {let hb=0;hud.fam(F_TECH,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,9,PW-16-30).length*12+6,0)});if(hb)this.plate(g,bx-10,y-15,lw+bw+80,hb+6,col)}   // Stärken / Schwächen
+  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_TECH,()=>{const lines=this.wrap(g,txt,9,PW-16-30);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+20,y+k*12,9,c,'left'))});y+=n*12+6};
   block('+',ch.pros,'#9fe8ff');block('–',ch.cons,'#c9b8ff');
   // Arcade-Gegner
   if(arcade.mode==='story'){y=Math.max(y+8,440);const c=CHAPTERS[arcade.chapter-1];this.plate(g,bx-10,y-16,lw+bw+80,68,col);   // Story: Kapitelinfo statt Arcade-Gegnerliste
-   hud.fam(F_DIG,()=>{const mx=lw+bw+56,fit=(s,sz)=>{while(sz>7&&hud.mw(g,s,sz)>mx)sz-=.5;return sz},
+   hud.fam(F_TECH,()=>{const mx=lw+bw+56,fit=(s,sz)=>{while(sz>7&&hud.mw(g,s,sz)>mx)sz-=.5;return sz},
     s1=dig('STORY – KAPITEL '+c.id),s2=dig(c.name),s3=dig(c.enc.length-1+' Wellen · Boss: '+CHARACTERS[c.enc[c.enc.length-1].boss===1?'mantisAlpha':c.enc[c.enc.length-1].boss].name);
     hud.lab(g,s1,bx,y,fit(s1,11),DIM,'left',2,null,'700');hud.txt(g,s2,bx,y+24,fit(s2,16),'#7dff9a','left','#7dff9a');
     hud.txt(g,s3,bx,y+44,fit(s3,12),'#c9d0ff','left')})}
@@ -281,7 +284,7 @@ export class SelectScreen{
  foot(g,arcade,t,W,label,hasCustom){const hud=this.hud,d=arcade.difficulty;
   if(hasCustom){const ft='E = EIGENE FIGUR BEARBEITEN';this.tagPlate(g,ft,W-24,532,10,'right','#8f7bff');hud.lab(g,ft,W-24,532,10,'#a899e0','right',2,null,'600')}
   if(arcade.mode==='story'){const c=CHAPTERS[arcade.chapter-1],nx=CHAPTERS[arcade.chapter],lock=nx&&!arcade.chapterOpen(arcade.chapter+1);   // Kapitelwahl (K / Klick): Kapitel 2+ erst nach Abschluss des Vorgängers
-   hud.fam(F_DIG,()=>{
+   hud.fam(F_TECH,()=>{
    if(lock){const ft=dig('KAPITEL '+(arcade.chapter+1)+' GESPERRT – schließe Kapitel '+arcade.chapter+' ab');this.tagPlate(g,ft,W-24,480,10,'right','#8f7bff');hud.lab(g,ft,W-24,480,10,'#a899e0','right',2,null,'600')}})}}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true})});
@@ -328,9 +331,10 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    this.glassPanel(g,{x:dx,y:dy,w:dw,h:dh},pc,sel?1:.72,12);
    g.fillStyle=pc;g.globalAlpha*=sel?.8:.24;g.fillRect(dx+10,dy+dh-13,dw-20,1.5);g.globalAlpha=lerp(1,.5,ad)*fade;
    if(sel){g.shadowColor=pc;g.shadowBlur=15;g.strokeStyle=pc;g.lineWidth=1;hud.kChamfer(g,dx-2,dy-2,dw+4,dh+4,14);g.stroke();g.shadowBlur=0}
+   {const hr=this.hovR,hk=pl+':'+i;this.hg=this.hg||{};const hit=hr&&Math.abs(hr.x+hr.w/2-cx)<dw*.3&&Math.abs(hr.y+hr.h/2-(dy+dh/2))<dh*.3,cv=this.hg[hk]||0,gh=this.hg[hk]=cv+((hit?1:0)-cv)*(1-Math.exp(-dt*.3));if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=pc;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,dx,dy,dw,dh,14);g.fill();g.strokeStyle=pc;g.shadowColor=pc;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,dx,dy,dw,dh,14);g.stroke()});g.restore()}}
    const rw=lerp(66,34,ad),gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
    const f=this.fake(id,t/2),sc=lerp(VCAR.sc,VCAR.scSide,ad)*(FIG[id]||1);f.skin=sel?A.vsSkinOf(pl):0;f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(sc,sc);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore();
-   hud.fam(F_DIG,()=>hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1));
+   hud.fam(F_TECH,()=>hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1));
    if(sel)this.skinDots(g,ch,A.vsSkinOf(pl),cx,base+42,true);
    g.restore()}
   // Kleiner Spieler-Marker oberhalb des Rondells; sitzt bewusst außerhalb der Kämpfer-Silhouette.
@@ -347,19 +351,19 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   const tx=px+ps+16,rw=PX+PW-8;
   hud.lab(g,(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():''),tx,y0+20,11,pc,'left',2,pc,'800');
   hud.txt(g,lk?'✔ BEREIT':'wählt …',rw,y0+20,12,lk?'#9fe8ff':DIM,'right');
-  hud.fam(F_DIG,()=>hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2));
-  const parts=ch.desc.split(' · ');hud.fam(F_DIG,()=>{hud.lab(g,dig(parts[0]),tx,y0+74,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,y0+90,10,col,'left',1,null,'700')});
+  hud.fam(F_TECH,()=>hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2));
+  const parts=ch.desc.split(' · ');hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,y0+74,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,y0+90,10,col,'left',1,null,'700')});
   const all=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
   const bars=M?all.slice(1):all,by=y0+(M?112:106),lw=72,bw=PW-(tx-PX)-lw-56,st=M?18:15;
   this.plate(g,tx-8,by-13,rw-tx+8,bars.length*st+6,col,6);   // Stats-Balken
   bars.forEach(([lab,val,vv],k)=>{const y=by+k*st;vv=Math.max(.04,Math.min(1,vv));
    hud.lab(g,lab,tx,y+4,10,DIM,'left',2,null,'700');hud.kBar(g,tx+lw,y-4,bw,7,vv,col,t,4);
    hud.lab(g,String(val),tx+lw+bw+8,y+4,11,'#fff','left',1,null,'700')});
-  const fit=txt=>{let q=String(txt||'');hud.fam(F_DIG,()=>{while(q.length>3&&hud.mw(g,q,10)>PW-16-40)q=q.slice(0,-2)});return q};
+  const fit=txt=>{let q=String(txt||'');hud.fam(F_TECH,()=>{while(q.length>3&&hud.mw(g,q,10)>PW-16-40)q=q.slice(0,-2)});return q};
   const sy=y0+174;
   if(ch.pros||ch.cons)this.plate(g,px-8,sy-13,rw-px+8,(ch.pros?18:0)+(ch.cons?15:0)+(ch.pros&&ch.cons?0:0)+6,col,6);   // Stärken / Schwächen
-  if(ch.pros){hud.lab(g,'+',px,sy,13,'#9fe8ff','left',0,null,'800');hud.fam(F_DIG,()=>hud.txt(g,dig(fit(ch.pros)),px+16,sy,10,'#9fe8ff','left'))}
-  if(ch.cons){hud.lab(g,'–',px,sy+15,13,'#c9b8ff','left',0,null,'800');hud.fam(F_DIG,()=>hud.txt(g,dig(fit(ch.cons)),px+16,sy+15,10,'#c9b8ff','left'))}}
+  if(ch.pros){hud.lab(g,'+',px,sy,13,'#9fe8ff','left',0,null,'800');hud.fam(F_TECH,()=>hud.txt(g,dig(fit(ch.pros)),px+16,sy,10,'#9fe8ff','left'))}
+  if(ch.cons){hud.lab(g,'–',px,sy+15,13,'#c9b8ff','left',0,null,'800');hud.fam(F_TECH,()=>hud.txt(g,dig(fit(ch.cons)),px+16,sy+15,10,'#c9b8ff','left'))}}
  // Melee-Optionen (rechts oben, klickbar): Spieler 2 = Mensch/CPU (B), CPU-Stärke (▲▼ bzw. Klick), Stocks (T)
  meleeOpts(g,A,t,W){const hud=this.hud,c='#bfe9ff',on='#9fe8ff';
   const row=(i,txt,col,hot)=>{const r=MELEE_OPTS[i];hud.kBtn(g,r.x,r.y,r.w,r.h,txt,{col,on:hot,dim:i===0&&!hot,t,size:i?10:12,flip:true,blur:true})};   // flip: rechte Leiste = Spiegelbild der linken
@@ -368,7 +372,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   const lr=MELEE_OPTS[A.cpu?1:0];
   hud.txt(g,A.cpu?'klicken oder  B · ▲▼ · T':'klicken oder  B · T',W-14,lr.y+lr.h+14,10,'#8f95d8','right')}
  // ---- 2-Spieler-Modus: Stage-Wahl ----
- drawStagePick(g,A,t,W,H){const hud=this.hud,v=A.vs,N=THEMES.length+1,slots=Arcade.slotIds();
+ drawStagePick(g,A,t,W,H){const hud=this.hud,v=A.vs,N=THEMES.length+1,slots=Arcade.slotIds(),fitSz=(sz,s,mx,w=800)=>{while(sz>7&&hud.mw(g,s,sz,w)>mx)sz-=.5;return sz};
   g.save();this.glassPanel(g,{x:24,y:138,w:912,h:302},'#7fe8ff',.96,20);hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,384,9,'#78d8e7','left',2,null,'700');g.restore();
   if(this.ln&&this.ln.vs)return this.drawVsLaunch(g,A,t,W,H,slots);
   this.title(g,t,W,A.mode==='aivsai'?'KI VS KI – STAGE WÄHLEN':A.mode==='melee'?'MELEE – STAGE WÄHLEN':'STAGE WÄHLEN',A.mode==='aivsai'?'#7fe8ff':A.mode==='melee'?'#bfe9ff':undefined);
@@ -387,8 +391,8 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    g.restore();
    g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.strokeStyle=col;g.globalAlpha=sel?1:.62;g.lineWidth=sel?1.6:1;g.shadowColor=col;g.shadowBlur=sel?14:0;g.stroke();g.shadowBlur=0;g.restore();   // Rahmen exakt auf der Kartenkante, kein Außenabstand
    if(lk){g.save();g.globalAlpha=.66;g.fillStyle='#04020a';hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.fill();g.restore();hud.fancy(g,'GESPERRT',cx,r.y+r.h/2+8,20,['#ffffff','#8f7bff'],'center','#8f7bff',t)}
-   hud.fam(F_DIG,()=>{hud.fancy(g,dig(T?T.name:'ZUFALL'),cx,r.y+r.h-30,T?17:20,['#ffffff',col],'center',col,t,true);hud.txt(g,dig(lk?'per Booster freischalten':T?T.desc:'neu bei jeder Revanche'),cx,r.y+r.h-12,11,lk?'#ffd23f':'#d6c8ff','center')});g.restore()}
-  hud.fam(F_DIG,()=>{hud.fancy(g,dig(CHARACTERS[slots[v.c1]].name),W*.25,402,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,402,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,dig(CHARACTERS[slots[v.c2]].name),W*.75,402,22,['#ffffff',P2C],'center',P2C,t)});
+   hud.fam(F_TECH,()=>{const n1=dig(T?T.name:'ZUFALL'),n2=dig(lk?'per Booster freischalten':T?T.desc:'neu bei jeder Revanche');hud.fancy(g,n1,cx,r.y+r.h-30,fitSz(T?17:20,n1,r.w-16),['#ffffff',col],'center',col,t,true);hud.txt(g,n2,cx,r.y+r.h-12,fitSz(11,n2,r.w-16,600),lk?'#ffd23f':'#d6c8ff','center')});g.restore()}
+  hud.fam(F_TECH,()=>{hud.fancy(g,dig(CHARACTERS[slots[v.c1]].name),W*.25,402,22,['#ffffff',P1C],'center',P1C,t);hud.fancy(g,'VS',W/2,402,26,['#ffffff','#9fe8ff'],'center','#8f7bff',t);hud.fancy(g,dig(CHARACTERS[slots[v.c2]].name),W*.75,402,22,['#ffffff',P2C],'center',P2C,t)});
   hud.txt(g,A.mode==='aivsai'?'KI 1':'SPIELER 1',W*.25,420,11,'#9fe8ff','center');hud.txt(g,A.mode==='aivsai'?'KI 2':'SPIELER 2',W*.75,420,11,'#c9a0ff','center');
   hud.txt(g,'A / D  oder  ◀ / ▶  Stage wählen',W/2,466,14,'#d6c8ff','center');
   if(Math.sin(t*.14)>-.4)hud.fancy(g,'ENTER / G / KLICK – KAMPF STARTEN',W/2,502,22,['#ffffff','#9fe8ff'],'center','#8f7bff',t);

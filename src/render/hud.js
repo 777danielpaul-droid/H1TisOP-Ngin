@@ -494,9 +494,9 @@ export class Hud {
     g.restore();g.strokeStyle='rgba(155,210,225,.62)';g.lineWidth=.8;para(g,x,y,w,h,sk);g.stroke();g.restore();
   }
   // Untertitel mit auslaufenden Haarlinien und Rauten links/rechts (wie „ROUND 1“ im HUD)
-  kSub(g, s, cx, y, size, col, sp = 4, t = 0) {
+  kSub(g, s, cx, y, size, col, sp = 4, t = 0, glow = null) {
     const tw = s.length * (size * 0.56 + sp);
-    this.lab(g, s, cx + sp / 2, y, size, col, "center", sp, null, "700");
+    this.lab(g, s, cx + sp / 2, y, size, col, "center", sp, glow, "700");
     const gap = tw / 2 + 16;
     this.kRule(g, cx - gap - 72, cx - gap, y - size * 0.36, ICE, "l", 0.85);
     this.kRule(g, cx + gap, cx + gap + 72, y - size * 0.36, ICE, "r", 0.85);
