@@ -11,6 +11,7 @@ import{ovrApplyAll,ovrSuspend}from'./core/overrides.js';
 import{MOVE_LIST,charMoves}from'./core/moves.js';
 import{SPEED,GFX,GFX_PRESETS,setGfx}from'./core/config.js';
 import{weatherAmt,weatherMode}from'./core/weather.js';
+import{hudVisible,setHudVisible}from'./core/hudvis.js';
 import{openPack,availablePacks,buyPack,LOOT,SHOP,CHAR_SHOP,CHAR_REQ,charReqMet,CARDS,shopCount,buyChar,ownsChar,ownsSkin,ownedStages,sellAdjust,sellCards,sellSelectDupes,sellPreview}from'./core/loot.js';
 import{NetClient,netServerUrl,connectPatient}from'./core/netclient.js';
 import{NetMatch}from'./core/netmatch.js';
@@ -119,7 +120,7 @@ const fillMoves=()=>{if(!ml)return;const c=p1.char;ml.innerHTML=`<tr><td colspan
 function showTab(i){tab=(i+names.length)%names.length;names.forEach((n,k)=>{const s=$('tab-'+n);if(s)s.classList.toggle('hidden',k!==tab);if(tabs[k])tabs[k].classList.toggle('on',k===tab)})}
 tabs.forEach((b,i)=>b.onclick=()=>showTab(i));showTab(0);
 let padFocus=null;   // vom Controller markiertes Element im Pausenmenü
-function setMenu(open){if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi();menuPcbBuild()}if(!open&&menuPanel){menuPanel.classList.remove('is-active');menuPcbPointer=null}menuOpen=open;menu.classList.toggle('hidden',!open);
+function setMenu(open){hudShow();if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi();menuPcbBuild()}if(!open&&menuPanel){menuPanel.classList.remove('is-active');menuPcbPointer=null}menuOpen=open;menu.classList.toggle('hidden',!open);
  menu.style.zIndex=open&&startOpen?'45':'';const rr=$('btn-restart'),rw=rr&&rr.parentNode;if(rw)rw.style.display=open&&startOpen?'none':'';   // Startseite: Menü liegt über dem Startmenü (z-index 40), „Stage neu starten“ ergibt dort keinen Sinn
  clearInputs();if(!open)canvas.focus()}
 const fs=toggleFullscreen;   // F-Taste / Doppelklick: robust (webkit-Präfix, Querformat sperren) – Implementierung in render/touchpad.js
@@ -158,6 +159,9 @@ fxShow();
 on('btn-meter',()=>{p1.meter=300});
 // Ausdauer-Schalter (Optionen). Online (netMatch) bestimmt der Gastgeber für beide -> Schalter gesperrt und zeigt nur den aktuellen Wert.
 function stamShow(){const b=$('btn-stam');if(!b)return;const net=!!netMatch,v=net?game.stamOn:game.stamPref;b.textContent=(v?'An':'Aus')+(net?' (Gastgeber)':'');b.classList.toggle('on',!!v);b.disabled=net}
+function hudShow(){const b=$('btn-hud');if(!b)return;b.textContent=hudVisible()?'An':'Aus';b.classList.toggle('on',hudVisible())}
+setHudVisible(hudVisible());   // body-Klasse hud-off passend setzen
+on('btn-hud',()=>{setHudVisible(!hudVisible());hudShow()});
 on('btn-stam',()=>{if(netMatch)return;game.stamPref=!game.stamPref;save('tf_stam',game.stamPref?'1':'0');stamShow()});
 // Regler (Optionen): Faktoren auf Ausdauer-Regeneration, Pausen (Delay) und Verschnaufen-Tempo. Gespeichert in localStorage tf_stamtune; online gelten die Werte des Gastgebers (Regler gesperrt).
 const TUNE_ROWS=[['regen','stam-regen'],['delay','stam-delay'],['empty','stam-empty'],['rest','rest-regen']];
@@ -434,6 +438,7 @@ addEventListener('keydown',e=>{
  if(shopClip.key(e)){e.preventDefault();return}   // Shop-Clip läuft: Enter/Esc/Leertaste überspringt, andere Tasten werden verschluckt   // Intro läuft: Enter/Esc überspringt, andere Tasten werden verschluckt
  if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen)return;   // Editor für die eigene Figur / Hintergrund-Panel / Online-Lobby haben Vorrang (Tippen in Feldern)
  if(e.code==='KeyH'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){bgUi.open();e.preventDefault();return}   // H = eigenen Hintergrund einfügen (Titelmenü + Auswahl)
+ if(e.code==='KeyH'&&!menuOpen&&!startOpen&&arcade.state!=='select'&&!e.repeat){setHudVisible(!hudVisible());hudShow();e.preventDefault();return}   // H = HUD an/aus (im Kampf, alle Modi)
  if(e.code==='KeyN'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){musicUi.open();e.preventDefault();return}   // N = eigene Musik (Titelmenü + Auswahl)
  if(e.code==='KeyL'&&!menuOpen&&!netMatch&&startOpen&&cloudOn()){cloudOpen();e.preventDefault();return}   // L = Konto & Cloud-Spielstand (Titelmenü)
  if(e.code==='KeyO'&&!menuOpen&&!netMatch&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){netOpen(startOpen?'start':'select');e.preventDefault();return}   // O = Online-Lobby (Titelmenü + Auswahl)

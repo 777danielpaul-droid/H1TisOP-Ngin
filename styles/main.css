@@ -842,23 +842,23 @@ html,body{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
 #menu .fx-slider.off{opacity:.5}
 
 /* ===== M-Menü: Tansanit-/Saphirglas mit Neonrahmen und Leiterbahn-Overlay (wie Bay/Subject Data) ===== */
-#menu{background:radial-gradient(ellipse at 50% 38%,hsla(248,65%,28%,.45),hsla(2,6,20,.92) 72%);
+#menu,#studio{background:radial-gradient(ellipse at 50% 38%,hsla(248,65%,28%,.45),hsla(2,6,20,.92) 72%);
   -webkit-backdrop-filter:blur(10px) saturate(125%);backdrop-filter:blur(10px) saturate(125%)}
-#menu .panel{position:relative;isolation:isolate;overflow:auto;
+#menu .panel,#studio .panel{position:relative;isolation:isolate;overflow:auto;
   background:linear-gradient(135deg,hsla(248,65%,38%,.48) 0%,hsla(232,72%,32%,.42) 48%,hsla(262,60%,35%,.52) 100%) !important;
   -webkit-backdrop-filter:blur(14px) saturate(135%);backdrop-filter:blur(14px) saturate(135%);
   border:0 !important;
   clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px);
   box-shadow:inset 0 0 42px hsla(255,85%,65%,.26),inset 0 1px 1px hsla(215,100%,88%,.45),inset 0 -1px 2px hsla(250,80%,50%,.35),0 20px 50px hsla(245,80%,8%,.75),0 0 18px hsla(225,90%,65%,.28) !important}
-#menu .panel::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;padding:1.5px;
+#menu .panel::before,#studio .panel::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;padding:1.5px;
   background:linear-gradient(135deg,hsla(215,95%,80%,.75) 0%,hsla(245,75%,65%,.45) 35%,hsla(210,90%,72%,.55) 70%,hsla(185,90%,75%,.8) 100%);
   clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-#menu .panel::after{content:"";position:absolute;inset:8px;z-index:0;pointer-events:none;
+#menu .panel::after,#studio .panel::after{content:"";position:absolute;inset:8px;z-index:0;pointer-events:none;
   border:1px solid hsla(220,90%,80%,.24);
   clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)}
-#menu .panel > :not(.menu-pcb){position:relative;z-index:2}
+#menu .panel > :not(.menu-pcb),#studio .panel > :not(.menu-pcb){position:relative;z-index:2}
 
 .menu-pcb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .menu-pcb-base g:first-child{fill:none;stroke:hsla(174,72%,56%,.3);stroke-width:.65;stroke-linecap:round;stroke-linejoin:round}
@@ -869,7 +869,7 @@ html,body{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
 .menu-pcb-glow g:first-child{fill:none;stroke:hsla(174,72%,56%,1);stroke-width:.9;stroke-linecap:round;stroke-linejoin:round;
   filter:drop-shadow(0 0 calc(4px * var(--menu-glow-s,1)) hsla(174,90%,62%,.95)) drop-shadow(0 0 calc(12px * var(--menu-glow-s,1)) hsla(174,80%,54%,.75))}
 .menu-pcb-glow g:last-child{fill:hsla(174,88%,68%,.95);filter:drop-shadow(0 0 calc(6px * var(--menu-glow-s,1)) hsla(174,72%,56%,1))}
-#menu .panel.is-active .menu-pcb-glow{opacity:var(--menu-glow-o,1)}
+#menu .panel.is-active .menu-pcb-glow,#studio .panel.is-active .menu-pcb-glow{opacity:var(--menu-glow-o,1)}
 
 /* ===== Global: alle vier Ecken abgeschnitten – Canvas über hud.kChamfer/kPlate, hier die DOM-Shells und Knöpfe ===== */
 :root{--cut-panel:18px}
@@ -906,3 +906,37 @@ html,body{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
  color:#fff;animation:none;
  text-shadow:0 0 2px #fff,0 0 8px hsla(var(--gh),100%,86%,1),0 0 18px hsla(var(--gh),100%,68%,calc(.95*var(--gi))),0 0 36px hsla(var(--gh),100%,58%,calc(.8*var(--gi))),0 0 64px hsla(var(--gh),100%,50%,calc(.5*var(--gi)))}
 @media(prefers-reduced-motion:reduce){#start .modes button:not(#_):not(#_):not(#_):hover{--gi:1.25;animation:none !important}}
+
+/* ===== Eigene-Figur-Editor: Karten, Zeilen, Eingaben, Tabs und Buttons im Tansanit-Glas der Charakterwahl (Glaskante weiß, Innenlinie violett, Ecken abgeschnitten) ===== */
+#studio .panel h1{filter:drop-shadow(0 0 14px hsla(262,95%,70%,.55))}
+#studio .st-lead,#studio .st-help,#studio .st-form label,#studio .st-status,#studio .st-sm{color:hsla(235,80%,88%,.92)}
+#studio :is(.st-row,.st-drop,#st-prev,.mv-box,.st-report){
+  background:linear-gradient(180deg,hsla(252,75%,82%,.16) 0%,hsla(240,72%,40%,.20) 36%,hsla(246,78%,10%,.52) 100%) !important;
+  border:0 !important;border-radius:0 !important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 5px hsla(262,85%,72%,.10),inset 0 0 22px hsla(258,92%,66%,.22) !important;
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px) !important}
+#studio .st-row.has{box-shadow:inset 0 0 0 1px hsla(176,90%,78%,.75),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 5px hsla(176,80%,70%,.12),inset 0 0 22px hsla(200,92%,66%,.28) !important}
+#studio .st-drop{outline:1px dashed hsla(176,85%,76%,.55);outline-offset:-8px}
+#studio .st-drop.over{box-shadow:inset 0 0 0 1px #fff,inset 0 0 36px hsla(176,95%,70%,.55) !important}
+#studio #st-prev{background:linear-gradient(180deg,hsla(250,80%,16%,.75),hsla(246,85%,6%,.9)) !important}
+#studio :is(input[type=text],input[type=number],input:not([type]),select,textarea){
+  background:linear-gradient(180deg,hsla(244,80%,16%,.8),hsla(250,85%,7%,.9)) !important;
+  border:1px solid hsla(222,92%,82%,.42) !important;border-radius:0 !important;color:#f4f2ff;
+  box-shadow:inset 0 0 14px hsla(258,92%,60%,.22) !important}
+#studio :is(input[type=text],input[type=number],input:not([type]),select,textarea):focus{border-color:hsla(176,95%,78%,.9) !important;box-shadow:inset 0 0 14px hsla(258,92%,60%,.3),0 0 14px hsla(176,95%,70%,.45) !important}
+#studio :is(button,.tabs button):not(#_):not(#_){
+  background:linear-gradient(180deg,hsla(262,75%,66%,.62),hsla(240,78%,30%,.85) 46%,hsla(246,82%,13%,.94)) !important;
+  border-color:hsla(218,95%,86%,.7) !important;color:#f6f4ff}
+#studio :is(button,.tabs button):not(#_):not(#_):hover:not(:disabled){
+  background:linear-gradient(180deg,hsla(176,90%,76%,.55),hsla(232,80%,38%,.88) 46%,hsla(246,82%,16%,.96)) !important;border-color:#fff !important}
+#studio :is(button.on,button.primary,.tabs button.on):not(#_):not(#_){
+  background:linear-gradient(180deg,hsla(176,85%,72%,.62),hsla(224,82%,38%,.9) 44%,hsla(246,84%,15%,.96)) !important;border-color:hsla(176,95%,88%,.95) !important;
+  box-shadow:inset 0 1px 0 #ffffff88,0 0 18px hsla(176,95%,68%,.5) !important}
+#studio button:disabled:not(#_):not(#_){opacity:.45}
+#studio .mv-chip{background:linear-gradient(180deg,hsla(250,72%,72%,.2),hsla(244,78%,14%,.66)) !important;border-color:hsla(222,90%,82%,.4)}
+#studio .mv-chip.on{border-color:hsla(176,95%,80%,.95);box-shadow:inset 0 0 0 1px hsla(176,95%,80%,.9),0 0 12px hsla(176,95%,70%,.45)}
+#studio .st-h,#studio .st-more>summary,#studio .st-help summary{color:hsla(176,90%,78%,1);text-shadow:0 0 8px hsla(176,95%,66%,.6)}
+#studio .st-sm code,#studio .st-help code{background:hsla(246,80%,12%,.8);color:#eaf6ff}
+
+/* HUD aus (Taste H im Kampf / Optionen): auch den Bildschirm-Hinweis unten ausblenden */
+body.hud-off #hint{display:none!important}

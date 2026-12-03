@@ -15,6 +15,7 @@ import{drawLoot,shopSelRect,startSelRect,boosterRect,coinsRect,boosterArt}from'.
 import{HoverFx,drawEndBtns}from'./hover.js';
 import{drawMeleeHud,meleeHalo,meleeStage}from'./meleehud.js';
 import{drawFighter,drawTrail}from'./rig.js';
+import{hudVisible}from'../core/hudvis.js';
 import{SelectScreen}from'./select.js';
 import{Stage,THEMES}from'./stage.js';
 import{Rain}from'./rain.js';
@@ -89,7 +90,7 @@ export class Renderer{
   this.celeb(g,game);
   for(const f of game.fighters)if(!(f.dead>0))drawTrail(g,f,t);
   for(const f of[...game.fighters].filter(f=>!(f.dead>0)).sort((a,b)=>drawPri(a)-drawPri(b)||a.y-b.y))drawFighter(g,f,t,ML&&f.inv>0&&game.frame%6<3?.5:1,ML&&!(f.onStage&&!f.under)?99999:f.floor);   // Melee: nach dem Respawn blinkt die Figur; Schatten nur auf der Plattform;   // Zeichenreihenfolge: Angreifer immer VOR dem Getroffenen (siehe drawPri)
-  if(ST)storyMobBars(g,game);
+  if(ST&&hudVisible())storyMobBars(g,game);
   this.celeb(g,game,true);                                // Aura-Vordergrund: Figur steht IN der Aura
   for(const p of game.projectiles)this.projectile(g,p,p.owner);
   game.particles.draw(g,true);
@@ -100,7 +101,8 @@ export class Renderer{
   if(this.useGL){this.post.dust(g,W,H,t,'#cdbbff',26,.6);this.glFinish(this.sceneParams(game))}else this.post.scene(g,this.cv,game,game.frame);
   this.post.impact(ui,game);if(!this.useGL)this.post.dust(ui,W,H,t,'#cdbbff',26,.6);
   if(game.phase==='intro'&&game.pf<26){ui.save();ui.globalAlpha=1-game.pf/26;ui.fillStyle='#000';ui.fillRect(0,0,W,H);ui.restore()}   // Einblenden aus Schwarz
-  this.stage.overlay(ui);if(ST)drawStoryHud(ui,this.hud,game,t,this.cv);else this.hud.draw(ui,game);if(ML)drawMeleeHud(ui,this.hud,game,t);this.hud.flash(ui,game);this.areaBanner(ui,game,t);if(ST)drawBossCine(ui,this.hud,game,t);   // HUD/UI: unskaliert und scharf
+  this.stage.overlay(ui);const HV=hudVisible();if(HV){if(ST)drawStoryHud(ui,this.hud,game,t,this.cv);else this.hud.draw(ui,game);if(ML)drawMeleeHud(ui,this.hud,game,t)}else if(!ST)this.hud.bare(ui,game);   // HUD aus: nur ROUND/3-2-1/FIGHT!/K.O.
+  this.hud.flash(ui,game);if(HV)this.areaBanner(ui,game,t);if(ST)drawBossCine(ui,this.hud,game,t);   // HUD/UI: unskaliert und scharf
   drawEndBtns(ui,this.hud,this.endBtns,this.endHot,game.frame);drawLoot(ui,this.hud,this.lootUi);this.hov.draw(ui,this.hud);
   if(game.debug)this.debugText(ui,game)}
 // Ausdauer-Anzeige unter den Kämpfern im Demokampf (die Startseite hat kein HUD): kleine Leiste, gleiche Farben und Zustände wie im HUD (gold / orange knapp / rot erschöpft / mint verschnaufen)

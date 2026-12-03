@@ -1452,6 +1452,14 @@ export class Hud {
     this.combos(g, game, t);
     this.banners(g, game, t);
   }
+  // HUD aus: nur die K.O.-Letterbox und die großen Schriften (ROUND, 3-2-1, FIGHT!, K.O.)
+  bare(g, game) {
+    if (game.phase === "ko" && !game.timedOut)
+      this.letterbox(g, hclamp(game.pf / 14, 0, 1) * (1 - hclamp((game.pf - 132) / 18, 0, 1)));
+    else if (game.phase === "result" && !game.timedOut)
+      this.letterbox(g, 1 - hclamp(game.pf / 14, 0, 1));
+    this.banners(g, game, game.frame, true);
+  }
   // ---------- Story-Modus: gleiche Spieler-Leiste wie in den anderen Modi (Porträt, Name, HP-Leiste mit Nachlauf, Hyper-Anzeige) ----------
   storyBase(g, game, t) {
     const { W, H } = this, f = game.p1, p = f.hp / f.maxHp;
@@ -1684,10 +1692,11 @@ export class Hud {
     g.fillRect(0, H - h - 1, W, 1);
     g.restore();
   }
-  banners(g, game, t) {
+  banners(g, game, t, bare) {
     const { W, H } = this,
       ph = game.phase,
       pf = game.pf;
+    if (bare && ph !== "intro" && ph !== "ko") return;   // HUD aus: nur ROUND / 3-2-1 / FIGHT! / K.O.
     if (ph === "intro") {
       if (pf < 72) {
         // ROUND n: gleicher Blitz-Look wie K.O. / FIGHT! (statt des alten Einflugs)
