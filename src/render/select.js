@@ -53,6 +53,7 @@ const STAGE_IMG={};
 export function stagePreview(i){if(STAGE_IMG[i])return STAGE_IMG[i];const key=STD_BG[i%STD_BG.length];if(!key)return null;const im=new Image(),src=typeof window!=='undefined'&&window.__BGS__&&window.__BGS__[key]?window.__BGS__[key]:'assets/bg/'+key+'.webp';im.src=src;return STAGE_IMG[i]=im}
 export const P1C='#6fe3ff',P2C='#b98bff';
 // Menüschrift = Orbitron (wie die Knöpfe oben): Umlaute und ! bleiben, nur Versalien; Pfeil-Symbole entfallen
+const selMixHex=(c,k)=>{const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return c;const n=parseInt(m[1],16),f=v=>Math.round(v+(255-v)*k);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};   // Hex-Farbe um k Richtung Weiß aufhellen
 const dig=s=>String(s==null?'':s).replace(/[◀▶▲▼]/g,'').toUpperCase();
 // 2-Spieler-Kämpferwahl: eigene Karten (4 Kämpfer + Platz für die eigene Figur), unabhängig von der Kämpferliste des Arcade-Menüs
 // 2-Spieler/Melee: je Spieler ein Rondell (P1 oben, P2 unten, auf Höhe seines Profil-Blocks)
@@ -133,6 +134,13 @@ export class SelectScreen{
  plate(g,x,y,w,h,col='#6fdeeb',r=7,accent=true){this.glassPanel(g,{x,y,w,h},col,.92,r,x+w/2>W/2,true,accent)}   // Karten in der rechten Bildhälfte: Form gespiegelt (Schräge), Inhalt unverändert
  // Platte hinter einer einzelnen Textzeile (Breite aus dem Text gemessen); x bezieht sich auf die Ausrichtung des Textes (left | right | center)
  tagPlate(g,txt,x,y,size,align='left',col,pad=8,sp=2){const w=this.hud.mw(g,txt,size)+txt.length*sp+pad*2,x0=align==='right'?x-w+pad:align==='center'?x-w/2:x-pad;this.plate(g,x0,y-size-3,w,size+9,col,5)}
+ glowName(g,hud,txt,x,y,size,align,col,gh,sp=0){if(!(gh>.01))return;const a0=g.globalAlpha,sc=(g.getTransform&&g.getTransform().a)||1,OFF=4000;   // Hover-Leuchten der Namen wie eine Neon-Röhre: Buchstaben innen weiß, Farbe als Rand und als Schein nach außen
+  g.save();g.font=`400 ${size}px ${hud._fam||F_TECH}`;g.textAlign=align;if('letterSpacing' in g)g.letterSpacing=sp+'px';
+  g.shadowOffsetX=OFF;g.shadowColor=col;g.fillStyle=col;   // nur der Schatten wird sichtbar (Text liegt OFF Pixel daneben)
+  for(const[b,a]of[[.5,.9],[1.1,.7],[2,.5]]){g.shadowBlur=size*b*sc;g.globalAlpha=a0*gh*a;g.fillText(txt,x-OFF/sc,y)}
+  g.shadowColor='transparent';g.shadowOffsetX=0;g.shadowBlur=0;g.lineJoin='round';g.lineWidth=Math.max(1.5,size*.07);g.strokeStyle=col;g.globalAlpha=a0*gh*.9;g.strokeText(txt,x,y);   // Farbrand: nach außen nimmt das Licht ab, die Farbe bleibt
+  const f=g.createLinearGradient(0,y-size*.74,0,y);f.addColorStop(0,col);f.addColorStop(.3,selMixHex(col,.6));f.addColorStop(.5,selMixHex(col,.92));f.addColorStop(.7,selMixHex(col,.6));f.addColorStop(1,col);   // Neon-Röhre: Mitte hell/weiß, zu den Rändern Farbe
+  g.fillStyle=f;g.globalAlpha=a0*gh;g.fillText(txt,x,y);g.restore()}
  wrap(g,s,size,maxW){const out=[];let line='';for(const w of String(s).split(' ')){const tr=line?line+' '+w:w;if(line&&this.hud.mw(g,tr,size)>maxW){out.push(line);line=w}else line=tr}if(line)out.push(line);return out}
  draw(g,arcade,t,W,H){if(arcade.pvp)return this.drawVs(g,arcade,t,W,H);const hud=this.hud;
   // Main character bay: dark glass console, machined corners and restrained cyan telemetry. Spiegelbild der Subject-Data-Konsole rechts (profile()).
@@ -197,7 +205,7 @@ export class SelectScreen{
    if(part!=='body'){
     const nm=ch?ch.name:'EIGENE FIGUR',nsz=28*k;
     if(!sel){const nw=nm.length*nsz*.8+26;this.plate(g,cx-nw/2,base+34*k-nsz*.82,nw,nsz*1.08+4,col,6)}   // Lesefläche hinter dem Namen (vor dem hellen Grid)
-    hud.fam(F_TECH,()=>hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1));
+    hud.fam(F_TECH,()=>{hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1);this.glowName(g,hud,dig(nm),cx,base+34*k,nsz,'center',col,this.hg&&this.hg[i]||0,1)});
     if(ch&&sel)this.skinDots(g,ch,arcade.skinOf(id),cx,base+52,true);
     if(ch&&ch.custom&&sel){const e=editRect();hud.kBtn(g,e.x,e.y,e.w-6,e.h,'EDIT',{col,on:true,t,size:10})}}
    g.restore()};
@@ -253,7 +261,7 @@ export class SelectScreen{
   // Name + Beschreibung
   const tx=PX+16+ps+20;
   this.plate(g,tx-10,py+13,PX+PW-tx+10,89,col);   // Name + Beschreibung (unter der Kopfzeile SUBJECT DATA)
-  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>16&&hud.mw(g,nm,nz,800)+nm.length*2>PX+PW-tx-4)nz-=1;hud.fancy(g,nm,tx,py+44,nz,['#ffffff',col],'left',col,t,false,false,400,2)});
+  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>16&&hud.mw(g,nm,nz,800)+nm.length*2>PX+PW-tx-4)nz-=1;hud.fancy(g,nm,tx,py+44,nz,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,nm,tx,py+44,nz,'left',col,this.hg&&this.hg[arcade.cursor]||0,2)});
   const parts=ch.desc.split(' · ');
   hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,py+70,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,py+90,10,col,'left',1,null,'700')});
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
@@ -334,7 +342,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    {const hr=this.hovR,hk=pl+':'+i;this.hg=this.hg||{};const hit=hr&&Math.abs(hr.x+hr.w/2-cx)<dw*.3&&Math.abs(hr.y+hr.h/2-(dy+dh/2))<dh*.3,cv=this.hg[hk]||0,gh=this.hg[hk]=cv+((hit?1:0)-cv)*(1-Math.exp(-dt*.3));if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=pc;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,dx,dy,dw,dh,14);g.fill();g.strokeStyle=pc;g.shadowColor=pc;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,dx,dy,dw,dh,14);g.stroke()});g.restore()}}
    const rw=lerp(66,34,ad),gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
    const f=this.fake(id,t/2),sc=lerp(VCAR.sc,VCAR.scSide,ad)*(FIG[id]||1);f.skin=sel?A.vsSkinOf(pl):0;f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(sc,sc);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore();
-   hud.fam(F_TECH,()=>hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1));
+   hud.fam(F_TECH,()=>{hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1);this.glowName(g,hud,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),'center',pc,this.hg&&this.hg[pl+':'+i]||0,1)});
    if(sel)this.skinDots(g,ch,A.vsSkinOf(pl),cx,base+42,true);
    g.restore()}
   // Kleiner Spieler-Marker oberhalb des Rondells; sitzt bewusst außerhalb der Kämpfer-Silhouette.
@@ -351,7 +359,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   const tx=px+ps+16,rw=PX+PW-8;
   hud.lab(g,(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():''),tx,y0+20,11,pc,'left',2,pc,'800');
   hud.txt(g,lk?'✔ BEREIT':'wählt …',rw,y0+20,12,lk?'#9fe8ff':DIM,'right');
-  hud.fam(F_TECH,()=>hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2));
+  hud.fam(F_TECH,()=>{hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,dig(ch.name),tx,y0+54,32,'left',pc,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,2)});
   const parts=ch.desc.split(' · ');hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,y0+74,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,y0+90,10,col,'left',1,null,'700')});
   const all=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
   const bars=M?all.slice(1):all,by=y0+(M?112:106),lw=72,bw=PW-(tx-PX)-lw-56,st=M?18:15;
