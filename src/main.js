@@ -244,9 +244,9 @@ const openStudio=()=>{clearInputs();
   if(r&&r.saved){arcade.cursor=CI();if(r.fight)startFight(CI())}else if(r&&r.deleted)arcade.cursor=Math.min(arcade.cursor,CI())})};
 const useInputs=(versus,cpu)=>{const aiFight=arcade.mode==='aivsai',two=versus&&!cpu&&!aiFight;p1.input=aiFight?aiCpu1:two?kbV1:kb;p2.input=aiFight?ai:two?kbV2:ai;clearInputs()};   // Melee gegen CPU: Spieler 1 spielt mit der normalen Belegung wie im Arcade
 const startVersus=()=>{if(renderer.sel.launching)return;const v=arcade.vs,ids=Arcade.slotIds(),cpu=arcade.mode==='melee'&&arcade.cpu;
- renderer.sel.launch(ids[v.c1],()=>{useInputs(true,cpu);arcade.vsStart()},(n,o)=>game.sfx(n,o),ids[v.c2])};   // erst Videos + Feuerwerk, dann Kampf
+ useInputs(true,cpu);arcade.vsStart()};   // direkt in den Kampf (Übergangsvideo + Feuerwerk entfernt)
 const startFight=i=>{const id=SLOTS()[i];if(id==='custom'&&!CHARACTERS.custom){openStudio();return}if(renderer.sel.launching)return;useInputs(false);
- renderer.sel.launch(id,()=>{useInputs(false);arcade.start(id)},(n,o)=>game.sfx(n,o))};   // erst Feuerwerk, dann Kampfbildschirm
+ arcade.start(id)};   // direkt in den Kampf (Übergangsvideo + Feuerwerk entfernt)
 ovrApplyAll();   // Anpassungen an den Spielfiguren (Editor) über die Originalwerte legen
 studioLoadSaved();   // gespeicherte eigene Figur aus dem Browser laden
 // Farbwahl (C im Menü; 2 Spieler: C / L) merkt sich der Browser
@@ -416,7 +416,7 @@ function netLaunch(cfg,o){netUi.close();netLeaveAsk=false;
  if(o.rematch){go();return}
  const ids=Arcade.slotIds(),i1=ids.indexOf(cfg.ids[0]),i2=ids.indexOf(cfg.ids[1]);   // Start-Animation (Videos + Feuerwerk) wie im 2-Spieler-Modus; fehlt eine Figur im eigenen Rondell (z. B. noch nicht freigeschaltet), direkt starten
  if(i1>=0&&i2>=0&&arcade.state==='select'&&!renderer.sel.launching){arcade.mode='versus';Object.assign(arcade.vs,{c1:i1,c2:i2,s1:cfg.skins[0],s2:cfg.skins[1],locked:[true,true],step:1,stage:cfg.stage});
-  renderer.sel.launch(cfg.ids[0],go,(n,x)=>game.sfx(n,x),cfg.ids[1])}else go()}
+  go()}else go()}
 function netEnded(reason){netMatch=null;netLeaveAsk=false;ovrSuspend(false);p1.input=kb;p2.input=ai;clearInputs();
  if(arcade.state!=='select')arcade.toSelect();else{arcade.online=false;arcade.vsReset()}
  arcade.mode='versus';netUi.setBar('','');

@@ -110,6 +110,7 @@ export function glitch(g,fn){const fk=glitchFk();g.save();g.globalAlpha*=Math.mi
  g.restore()}
 export const drawLogo=(g,cx,cy,s=42,key='')=>runFx(LG,g,cx,cy,s,key,{text:TITLE_TEXT,approach:C.approach});
 export const drawFight=(g,cx,cy,s=60,key='fight')=>runFx(LF,g,cx,cy,s,key,{text:'FIGHT!',approach:233});
+export const drawCount=(g,cx,cy,s=112,n=3)=>runFx(LK,g,cx,cy,s,'cd:'+n,{text:String(n),approach:130});   // Countdown-Ziffer: gleicher Look wie K.O. (jede Ziffer schlägt neu ein)
 export const drawKO=(g,cx,cy,s=72,text='K.O.')=>runFx(LK,g,cx,cy,s,'ko:'+text,{text,approach:200});
 
 // --- Blitz-Aura für die Siegesanimation von H!T: gleiche Blitze/Farben/Flackern wie der Titel, rund um den Körper (Weltkoordinaten) ---

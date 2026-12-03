@@ -27,7 +27,7 @@ export const CHARACTERS={
  anubis:{id:'anubis',name:'ANUBIS',desc:'Wächter der Unterwelt · Endgegner',boss:true,hp:1043,walk:1.05,dmg:1.013,def:.93,jump:1,dash:1.1,airJumps:1,meter:1.15,pal:'tiger',glow:'#ffd45a',sprites:'anubis',defeat:true,mods:MODS.anubis,
   pros:'Viel HP, harte Normals, Seelenwellen, Schweifhieb gegen Cross-ups, Richterspruch mit Launcher',cons:'Etwas langsamere Sprünge, Richterspruch auf Block bestrafbar, keine Rüstung',
   ai:[{min:100,max:330,b:'S',dx:-1,p:.16},{min:90,max:260,b:'M',dx:1,p:.18},{min:90,max:270,b:'H',dx:1,p:.14},{min:140,max:320,b:'S',dx:0,dy:1,p:.12}]},
- rabe:{id:'rabe',name:'KORVUS',desc:'Schwarzmarkthändler · Schattensicheln & Federsturm',unlockable:true,hp:1033,walk:1.04,dmg:1.056,def:.98,jump:1.1,dash:1.1,airJumps:1,meter:1.05,pal:'tiger',glow:'#9d5cff',sprites:'rabe',defeat:true,mods:MODS.rabe,
+ rabe:{id:'rabe',name:'KORVUS',desc:'Schwarzmarkthändler · Schattensicheln & Federsturm',unlockable:true,hp:1033,walk:1.04,dmg:1.056,def:.98,jump:1.1,dash:1.1,airJumps:1,meter:1.05,pal:'tiger',glow:'#9d5cff',sprites:'rabe',defeat:true,mods:MODS.rabe,spriteScale:1.05,
   pros:'Schattensicheln (J/L), Federsturm gegen Cross-ups, Rabenflug als Anti-Air, hohe Sprünge, schneller Dash',cons:'Wenig Rüstung, Krallen-Rausch auf Block bestrafbar, Sicheln nur mittelschnell',
   ai:[{min:100,max:330,b:'S',dx:0,p:.15},{min:100,max:260,b:'S',dx:-1,p:.12},{min:90,max:260,b:'M',dx:1,p:.16},{min:90,max:260,b:'H',dx:1,p:.12},{min:140,max:320,b:'S',dx:0,dy:1,p:.1}]},
  leon:{id:'leon',name:'LEON',desc:'Löwenkrieger · kraftvoll mit High-Kick-Launcher',unlockable:true,hp:1075,walk:1.05,dmg:1.073,def:.96,jump:1.02,dash:1.15,airJumps:1,meter:1,pal:'tiger',glow:'#ff9a22',sprites:'leon',spriteScale:1.1,defeat:true,mods:MODS.leon,

@@ -1,4 +1,4 @@
-import{drawFight,drawKO,glitchFk}from'./titlefx.js';
+import { drawFight, drawKO, drawCount, glitchFk } from './titlefx.js';
 import{CHARACTERS}from'../core/characters.js';
 import{EFFECT,METER,ROUND,SPAM,STAMINA}from'../core/config.js';
 
@@ -1700,7 +1700,10 @@ export class Hud {
         this.sparks(g, 0, -12, 100, 16, t, 4, 31);
         g.restore();
       } else {
-        drawFight(g, W / 2, 266, 64, "fight");
+        // Countdown 3 - 2 - 1 (gleicher Look wie K.O./FIGHT!), die letzten 80 Frames gehören FIGHT!
+        const IL = game.introLen ? game.introLen() : 150, tF = IL - 80, st = (tF - 72) / 3;
+        if (st > 0 && pf < tF) drawCount(g, W / 2, 266, 112, 3 - Math.min(2, Math.floor((pf - 72) / st)));
+        else drawFight(g, W / 2, 266, 64, "fight");
       }
     }
     if (ph === "ko" && !game.timedOut) {
