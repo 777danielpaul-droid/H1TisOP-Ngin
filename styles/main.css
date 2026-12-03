@@ -792,3 +792,37 @@ button:not(#_):not(:disabled):hover,.tabs button:not(#_):hover,#start #acct:not(
 button:not(#_):active{filter:brightness(.95);transform:translateY(1px)}
 button:not(#_):disabled{opacity:.45;filter:saturate(.5);animation:none}
 @media(prefers-reduced-motion:reduce){button:not(#_),#start #acct:not(#_),#start .lchip:not(#_){animation:none}}
+
+/* ===== V8 — Startmenü/Demo-Fight: pulsierendes Leuchten für alle Knöpfe der Startseite =====
+   Die Knöpfe (#start .modes button, ANMELDEN, AGB, DATENSCHUTZ) behalten Form, Größe, Glasfläche und Hover-Fläche.
+   Leuchtfarbe wie bei allen anderen Knöpfen: Tiffany-Blau (ungerade) und Ultraviolett (gerade/gespiegelte). Puls = 2,64 s, Kante 55 → 95 % Deckkraft.
+   Der Schein liegt INNEN und an der Kante, weil die Schrägen per clip-path beschnitten sind. */
+@keyframes demoGlowBox{
+ 0%,100%{border-color:rgba(var(--gz),.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 0 1px rgba(var(--gz),.30),inset 0 0 22px rgba(var(--gz),.20),0 0 10px rgba(var(--gz),.45),0 8px 20px rgba(0,0,0,.46)}
+ 50%{border-color:rgba(var(--gz),.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 0 1px rgba(var(--gz),.70),inset 0 0 38px rgba(var(--gz),.42),0 0 26px rgba(var(--gz),.85),0 8px 20px rgba(0,0,0,.46)}}
+@keyframes demoGlowBoxOn{
+ 0%,100%{border-color:rgba(var(--gl),.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.88),inset 0 0 0 1px rgba(var(--gz),.65),inset 0 0 34px rgba(var(--gz),.38),0 0 12px rgba(var(--gz),.8),0 10px 24px rgba(0,0,0,.5)}
+ 50%{border-color:rgb(var(--gl));box-shadow:inset 0 1px 0 rgba(255,255,255,.88),inset 0 0 0 1px rgba(var(--gz),.95),inset 0 0 48px rgba(var(--gz),.60),0 0 30px rgba(var(--gz),1),0 10px 24px rgba(0,0,0,.5)}}
+@keyframes demoGlowText{
+ 0%,100%{text-shadow:0 0 3px #fff,0 0 10px rgba(var(--gz),.95),0 0 20px rgba(var(--gz),.65),0 0 34px rgba(var(--gz),.35)}
+ 50%{text-shadow:0 0 3px #fff,0 0 14px rgba(var(--gz),1),0 0 28px rgba(var(--gz),.95),0 0 46px rgba(var(--gz),.65)}}
+#start .modes button:not(#_):not(#_),#start #acct:not(#_):not(#_),#start .lchip:not(#_):not(#_){
+ --gz:56,224,216;--gl:200,255,251;--lz:var(--gz);--laser:var(--gz);--h:var(--gz);--lb:rgba(var(--gz),.75);
+ border-color:rgba(var(--gz),.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 0 1px rgba(var(--gz),.5),inset 0 0 30px rgba(var(--gz),.3),0 0 18px rgba(var(--gz),.65),0 8px 20px rgba(0,0,0,.46);
+ animation:btnLaserPulse 2.2s ease-in-out infinite,demoGlowBox 2.64s ease-in-out infinite}
+#start #acct:not(#_):not(#_),#start .lchip:not(#_):not(#_){text-shadow:0 0 3px #fff,0 0 12px rgba(var(--gz),.95),0 0 24px rgba(var(--gz),.8),0 0 38px rgba(var(--gz),.5);
+ animation:btnLaserPulse 2.2s ease-in-out infinite,demoGlowBox 2.64s ease-in-out infinite,demoGlowText 2.64s ease-in-out infinite}
+#start .modes button:not(#_):not(#_) .mname:not(#_){text-shadow:0 0 3px #fff,0 0 12px rgba(var(--gz),.95),0 0 24px rgba(var(--gz),.8),0 0 38px rgba(var(--gz),.5);
+ animation:demoGlowText 2.64s ease-in-out infinite}
+#start .modes button.on:not(#_):not(#_),#start #acct.in:not(#_):not(#_){
+ animation:btnLaserPulse 2.2s ease-in-out infinite,demoGlowBoxOn 2.64s ease-in-out infinite}
+#start .modes button:not(#_):not(#_):hover,#start #acct:not(#_):not(#_):hover,#start .lchip:not(#_):not(#_):hover{
+ --lz:var(--gz);--h:var(--gz);border-color:rgb(var(--gl)) !important;filter:brightness(1.2) !important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(var(--gz),.8),inset 0 0 34px rgba(var(--gz),.55),0 0 20px rgba(var(--gz),1),0 0 46px rgba(var(--gz),.7) !important}
+@media(prefers-reduced-motion:reduce){#start .modes button:not(#_):not(#_),#start #acct:not(#_):not(#_),#start .lchip:not(#_):not(#_),#start .modes button:not(#_):not(#_) .mname:not(#_){animation:none}}
+
+#start .modes button:not(#_):not(#_):nth-child(even),#start #acct:not(#_):not(#_),#start .lchip.r:not(#_):not(#_){
+ --gz:150,105,255;--gl:222,205,255;--lz:var(--gz);--laser:var(--gz);--h:var(--gz);--lb:rgba(var(--gz),.75)}
+#start .modes button:not(#_):not(#_):nth-child(even):hover,#start #acct:not(#_):not(#_):hover,#start .lchip.r:not(#_):not(#_):hover{
+ --gz:150,105,255;--gl:222,205,255;--lz:var(--gz);--h:var(--gz)}

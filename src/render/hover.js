@@ -1,7 +1,7 @@
 import{H,W}from'../core/config.js';
 // Mausbedienung für die Canvas-Menüs: weicher Hover-Rahmen (gleitet von Ziel zu Ziel) + Knöpfe der End-Bildschirme (Game Over / Stage Clear / Sieg / Revanche).
 // Zustand setzt main.js pro Frame: hov.want = Rechteck unter dem Mauszeiger (oder null), renderer.endBtns/endHot für die Knöpfe unten.
-export const endBtnRect=(i,n)=>{const w=214,h=30,gap=16,x0=W/2-(n*w+(n-1)*gap)/2;return{x:x0+i*(w+gap),y:H-78,w,h}};
+export const endBtnRect=(i,n)=>{const w=150,h=20,gap=8,x0=W/2-(n*w+(n-1)*gap)/2;return{x:x0+i*(w+gap),y:H-40,w,h}};
 export class HoverFx{
  constructor(){this.want=null;this.r=null;this.a=0;this._n=0}
  draw(g,hud){const n=performance.now(),dt=this._n?Math.min(.1,(n-this._n)/1000):.016;this._n=n;const w=this.want;
