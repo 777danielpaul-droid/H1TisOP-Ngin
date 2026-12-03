@@ -50,9 +50,13 @@ export const MODE_PILL={x:14,y:12,w:318,h:26};
 export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie hitChapter
 // Banderole am unteren Bildrand aller Auswahlmenüs: zwei direkte Links (meine anderen Webseiten), Optik wie die Überschrift „WÄHLE DEINEN KÄMPFER“ (Neon-Mint, Leuchten, Glitch).
 // Links und rechts neben dem Tastenhinweis (Mitte, DOM). Text, Adresse und Lage hier ändern; cx = Mitte des Links.
-export const BANDEROLE={x:10,y:513,w:W-20,h:26,size:11,sp:2};
-export const BANDEROLE_LINKS=[{label:'AIToys.tech',url:'http://aitoys.tech',cx:170},{label:'Kawaii-Clothes.onrender.com',url:'https://kawaii-clothes.onrender.com',cx:790}];
-const BLINK_R=BANDEROLE_LINKS.map(l=>{const tw=l.label.length*(BANDEROLE.size*.56+BANDEROLE.sp)+28;return{x:l.cx-tw/2,y:BANDEROLE.y,w:tw,h:BANDEROLE.h}});   // Klickfläche (feste Rechtecke, Identität dient auch dem Hover-Vergleich)
+export const BANDEROLE={x:0,y:512,w:W,h:28,size:11,sp:2,speed:38,gap:110};   // Lauftext über die ganze Breite (ohne Band/Container); speed = Lauftempo nach links in px/s, gap = Mindestabstand zwischen den Einträgen
+export const BANDEROLE_LINKS=[{label:'AIToys.tech',url:'http://aitoys.tech'},{label:'Kawaii-Clothes.onrender.com',url:'https://kawaii-clothes.onrender.com'}];   // Adresse hier ändern
+const BAND_ITEMS=[{label:'AIToys.tech',link:0},{label:'HIER KÖNNTE IHRE WERBUNG STEHEN',link:-1},{label:'Kawaii-Clothes.onrender.com',link:1}];   // Reihenfolge im Lauftext (link = Index in BANDEROLE_LINKS, -1 = nur Text)
+const AD_COL='hsla(262,100%,86%,1)',AD_GLOW='hsla(262,100%,70%,.9)';   // Werbetext: helles Tansanit-Violett statt Mint, damit er sich von den Links abhebt
+const bandW=l=>l.length*(BANDEROLE.size*.56+BANDEROLE.sp)+28;
+const BAND_SUM=BAND_ITEMS.reduce((a,it)=>a+bandW(it.label),0),BAND_GAP=Math.max(BANDEROLE.gap,(W+60-BAND_SUM)/BAND_ITEMS.length),BAND_LEN=BAND_SUM+BAND_GAP*BAND_ITEMS.length;   // Schleifenlänge > Bildbreite, damit jeder Eintrag nie doppelt sichtbar ist
+const BLINK_R=BANDEROLE_LINKS.map(()=>({x:-9999,y:BANDEROLE.y,w:0,h:BANDEROLE.h}));   // Klickflächen wandern mit dem Lauftext (pro Frame aktualisiert; Identität dient auch dem Hover-Vergleich)
 export const linkRect=i=>BLINK_R[i];
 export function hitLink(lx,ly){for(let i=0;i<BLINK_R.length;i++){const r=BLINK_R[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
 export function hitChapter(lx,ly){return lx>=W-300&&lx<=W-16&&ly>=478&&ly<=506}   // Kapitel-Zeile im Story-Menü (rechts unten)
@@ -219,9 +223,11 @@ export class SelectScreen{
     if(ch){const f=this.fake(id,t/2),s=CAR.sc*k*(FIG[id]||1);f.skin=arcade.skinOf(id);f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(s,s);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore()}
     else{const kk=lerp(1.8,1,ad);g.strokeStyle=col;g.lineWidth=3*kk;g.lineCap='round';g.beginPath();g.moveTo(cx-16*kk,base-50*kk);g.lineTo(cx+16*kk,base-50*kk);g.moveTo(cx,base-66*kk);g.lineTo(cx,base-34*kk);g.stroke()}}
    if(part!=='body'){
-    const nm=ch?ch.name:'EIGENE FIGUR',nsz=28*k;
-    if(!sel){const nw=nm.length*nsz*.8+26;this.plate(g,cx-nw/2,base+34*k-nsz*.82,nw,nsz*1.08+4,col,6)}   // Lesefläche hinter dem Namen (vor dem hellen Grid)
-    hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1);this.glowName(g,hud,dig(nm),cx,base+34*k,nsz,'center',col,this.hg&&this.hg[i]||0,1)}));
+    const nm=ch?ch.name:'EIGENE FIGUR',dnm=dig(nm);let nsz=28*k,ntw=0;
+    hud.fam(F_TECH,()=>{while(nsz>9&&hud.mw(g,dnm,nsz,900)+dnm.length*2+4>BAY.w-60)nsz-=.5;ntw=hud.mw(g,dnm,nsz,900)+dnm.length*2+4});   // Schrift nie breiter als die Bay
+    const npw=ntw+26,ntx=Math.max(BAY.x+10+npw/2,Math.min(BAY.x+BAY.w-10-npw/2,cx));   // Namensplatte = gemessene Textbreite, Text mittig darin, Platte bleibt innerhalb der Bay
+    if(!sel)this.plate(g,ntx-npw/2,base+34*k-nsz*.82,npw,nsz*1.08+4,col,6)   // Lesefläche hinter dem Namen (vor dem hellen Grid)
+    hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dnm,ntx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1);this.glowName(g,hud,dnm,ntx,base+34*k,nsz,'center',col,this.hg&&this.hg[i]||0,1)}));
     if(ch&&sel)this.skinDots(g,ch,arcade.skinOf(id),cx,base+52,true);
     if(ch&&ch.custom&&sel){const e=editRect();hud.kBtn(g,e.x,e.y,e.w-6,e.h,'EDIT',{col,on:true,t,size:10})}}
    g.restore()};
@@ -272,16 +278,18 @@ export class SelectScreen{
    hud.txt(g,'Es reicht ein einziges Sheet (Idle); alles andere kannst du nach und nach ergänzen.',PX+16,262,12,DIM,'left');g.restore();return}
   // Porträt
   const py=116,ps=150,ph=170,pcx=PX+16+ps/2,pcy=py+ph/2;
+  const ncw=PX+PW-(PX+16+ps+10),ncx=PNL.x+PNL.w/2-ncw/2;this.plate(g,ncx,py+13,ncw,89,col);   // Name + Beschreibung: Karte mittig im Subject-Data-Panel (gleiche Höhe wie vorher), liegt hinter dem Porträt – das verdeckt sie links etwas
   const pg=g.createRadialGradient(pcx,pcy+30,6,pcx,pcy+30,ps*.8);pg.addColorStop(0,col+'55');pg.addColorStop(1,'#0000');g.fillStyle=pg;g.fillRect(PX+8,py-6,ps+16,ph+12);
   g.save();
   if(!drawFullFrame(g,ch,PX+16,py,ps,ph,arcade.skinOf(id))){g.fillStyle=col;g.font=`900 90px ${F_TECH}`;g.textAlign='center';g.fillText(ch.name[0],pcx,pcy+30)}
   g.restore();
   // Name + Beschreibung
-  const tx=PX+16+ps+20;
-  this.plate(g,tx-10,py+13,PX+PW-tx+10,89,col);   // Name + Beschreibung (unter der Kopfzeile SUBJECT DATA)
-  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>16&&hud.mw(g,nm,nz,800)+nm.length*2>PX+PW-tx-4)nz-=1;glitch(g,()=>{hud.fancy(g,nm,tx,py+44,nz,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,nm,tx,py+44,nz,'left',col,this.hg&&this.hg[arcade.cursor]||0,2)})});
+  const tx=PX+16+ps+20;   // Text bleibt rechts neben dem Porträt (lesbar), Karte dahinter ist nach links gerückt
+  const mcx=ncx+ncw/2,mtw=ncw-30;   // Textmitte = Mitte der Karte, Textbreite mit Rand links/rechts (nichts ragt über den Kartenrand)
+  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>14&&hud.mw(g,nm,nz,900)+nm.length*2+4>mtw)nz-=1;glitch(g,()=>{hud.fancy(g,nm,mcx,py+44,nz,['#ffffff',col],'center',col,t,false,false,400,2);this.glowName(g,hud,nm,mcx,py+44,nz,'center',col,this.hg&&this.hg[arcade.cursor]||0,2)})});
   const parts=ch.desc.split(' · ');
-  hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,py+70,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,py+90,10,col,'left',1,null,'700')});
+  hud.fam(F_TECH,()=>{let dz=10,rows=[];const build=()=>{rows=[];parts.slice(0,2).forEach((q,qi)=>this.wrap(g,dig(q),dz,mtw-q.length).forEach(l=>rows.push([l,qi?col:TXT])))};build();while(rows.length>3&&dz>7){dz-=.5;build()}   // zentrierter Zeilenumbruch, höchstens 3 Zeilen in der Karte
+   const st=Math.min(14,Math.max(10,28/Math.max(1,rows.length-1)));rows.forEach(([l,c],k)=>hud.lab(g,l,mcx,py+68+k*st,dz,c,'center',1,null,'700'))});
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
   // Werte als Balken
   const bars=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
@@ -294,8 +302,8 @@ export class SelectScreen{
    hud.lab(g,String(val),bx+lw+bw+10,y+4,12,'#fff','left',1,null,'700')});
   // Stärken / Schwächen
   let y=by+4*22+12;
-  {let hb=0;hud.fam(F_TECH,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,dig(q),9,cw-40).length*12+6,0)});if(hb)this.plate(g,bx-6,y-15,cw+12,hb+10,col)}   // Stärken / Schwächen
-  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_TECH,()=>{const lines=this.wrap(g,dig(txt),9,cw-40);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+20,y+k*12,9,c,'left'))});y+=n*12+6};
+  {let hb=0;hud.fam(F_TECH,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,dig(q),9,cw-52).length*12+6,0)});if(hb)this.plate(g,bx-6,y-15,cw+12,hb+10,col)}   // Stärken / Schwächen
+  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_TECH,()=>{const lines=this.wrap(g,dig(txt),9,cw-52);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+cw/2,y+k*12,9,c,'center'))});y+=n*12+6};
   block('+',ch.pros,'#9fe8ff');block('–',ch.cons,'#c9b8ff');
   // Arcade-Gegner
   if(arcade.mode==='story'){y=Math.max(y+8,440);const c=CHAPTERS[arcade.chapter-1];   // Story: Kapitelinfo statt Arcade-Gegnerliste (ohne Kartenhintergrund)
@@ -313,13 +321,18 @@ export class SelectScreen{
   if(arcade.mode==='story'){const c=CHAPTERS[arcade.chapter-1],nx=CHAPTERS[arcade.chapter],lock=nx&&!arcade.chapterOpen(arcade.chapter+1);   // Kapitelwahl (K / Klick): Kapitel 2+ erst nach Abschluss des Vorgängers
    hud.fam(F_TECH,()=>{
    })}}
- // Banderole: dunkle Glasleiste mit Neon-Mint-Kante, darauf die beiden Links im Stil der Überschrift (glitch + lab mit Mint-Leuchten). Hover: kräftigeres Leuchten + Unterstrich.
- banderole(g){const hud=this.hud,B=BANDEROLE;
-  g.save();hud.kChamfer(g,B.x,B.y,B.w,B.h,9);const bg=g.createLinearGradient(0,B.y,0,B.y+B.h);bg.addColorStop(0,'rgba(8,34,42,.60)');bg.addColorStop(1,'rgba(2,8,16,.86)');g.fillStyle=bg;g.fill();
-  g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.strokeStyle='rgba(120,255,232,.55)';g.lineWidth=1;g.stroke();g.restore();
-  BANDEROLE_LINKS.forEach((l,i)=>{const r=BLINK_R[i],hov=this.hovR===r,y=B.y+B.h-9;
-   glitch(g,()=>hud.lab(g,l.label,l.cx,y,B.size,NEON_MINT,'center',B.sp,hov?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW,'700'));
-   if(hov){g.save();g.fillStyle=NEON_MINT;g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.fillRect(r.x+14,y+4,r.w-28,1);g.restore()}})}
+ // Banderole: nur Schrift, kein Hintergrund/Container – Lauftext nach links: AIToys.tech · Werbehinweis · Kawaii-Clothes. Hover auf einem Link: kräftigeres Leuchten + Unterstrich.
+ banderole(g){const hud=this.hud,B=BANDEROLE,now=(typeof performance!=='undefined'?performance.now():Date.now())/1000,off=(now*B.speed)%BAND_LEN,y=B.y+B.h-9;
+  g.save();g.beginPath();g.rect(0,B.y,W,B.h);g.clip();
+  const hl=BLINK_R.findIndex(r=>this.hovR===r),best=BLINK_R.map(()=>-1);BLINK_R.forEach(r=>{r.x=-9999;r.w=0});
+  for(let x0=-off;x0<W;x0+=BAND_LEN){let pos=x0;
+   for(const it of BAND_ITEMS){const w=bandW(it.label),x=pos;pos+=w+BAND_GAP;
+    if(x+w>0&&x<W){const isL=it.link>=0,h=isL&&hl===it.link,cx=x+w/2;
+     if(isL){const vis=Math.min(x+w,W)-Math.max(x,0);if(vis>best[it.link]){best[it.link]=vis;BLINK_R[it.link].x=x;BLINK_R[it.link].w=w}}   // Klickfläche = sichtbarste Kopie des Links
+     glitch(g,()=>hud.lab(g,it.label,cx,y,B.size,isL?NEON_MINT:AD_COL,'center',B.sp,isL?(h?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW):AD_GLOW,'700'));
+     if(h){g.save();g.fillStyle=NEON_MINT;g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.fillRect(x+14,y+4,w-28,1);g.restore()}}
+   }}
+  g.restore()}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true,pod:true})});
   }
@@ -345,7 +358,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   // Fuß: Wartehinweis + Steuerung
   const one=v.locked[0]!==v.locked[1];
   if(one)this.plate(g,26,468,300,40,'#8f7bff',9);   // nur der Wartehinweis
-  if(one&&Math.sin(t*.14)>-.4)hud.fam(F_DISP,()=>hud.fancy(g,`${AI?'WARTE AUF KI':'WARTE AUF SPIELER'} ${v.locked[0]?2:1}`,34,496,22,['#ffffff','#9fe8ff'],'left','#8f7bff',t,false,false,400,2));
+  if(one&&Math.sin(t*.14)>-.4)hud.fam(F_DISP,()=>{const wt=`${AI?'WARTE AUF KI':'WARTE AUF SPIELER'} ${v.locked[0]?2:1}`;let wz=22;while(wz>10&&hud.mw(g,wt,wz,800)+wt.length*2>272)wz-=1;hud.fancy(g,wt,34,496,wz,['#ffffff','#9fe8ff'],'left','#8f7bff',t,false,false,400,2)});
   this.tagPlate(g,'ESC = ZURÜCK',W-24,516,10,'right','#8f7bff');hud.lab(g,'ESC = ZURÜCK',W-24,516,10,'#a899e0','right',2,null,'600')}
  // Ein Rondell im 2-Spieler-/Melee-Menü (pl = 1 oben, 2 unten): gleiche Logik wie carousel(), kleiner, mit Spielerfarbe, Name-Tag und ✔ bei Bestätigung
  vsRondell(g,A,t,pl,slots){const hud=this.hud,v=A.vs,N=slots.length,cur=pl===1?v.c1:v.c2,lk=v.locked[pl-1],pc=pl===1?P1C:P2C,y0=vsY0(pl),base0=y0+132,sideB=y0+122,
@@ -383,21 +396,25 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   if(!drawFullFrame(g,ch,px,py,ps,ph,A.vsSkinOf(pl))){g.fillStyle=col;g.font=`900 60px ${F_TECH}`;g.textAlign='center';g.fillText(ch.name[0],pcx,pcy+20)}
   g.restore();
   const tx=px+ps+16,rw=PX+PW-8;
-  hud.lab(g,(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():''),tx,y0+20,11,pc,'left',2,pc,'800');
+  {let hs=(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():'');hud.fam(F_TECH,()=>{while(hs.length>6&&hud.mw(g,hs,11,800)+hs.length*2>rw-tx-84)hs=hs.slice(0,-2)});hud.lab(g,hs,tx,y0+20,11,pc,'left',2,pc,'800')}   // Kopfzeile kürzt sich, bevor sie in „wählt …“ läuft
   hud.txt(g,lk?'✔ BEREIT':'wählt …',rw,y0+20,12,lk?'#9fe8ff':DIM,'right');
-  hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,dig(ch.name),tx,y0+54,32,'left',pc,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,2)}));
-  const parts=ch.desc.split(' · ');hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,y0+74,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,y0+90,10,col,'left',1,null,'700')});
+  let vnz=32;hud.fam(F_TECH,()=>{const dn=dig(ch.name);while(vnz>12&&hud.mw(g,dn,vnz,900)+dn.length*2+4>rw-tx-6)vnz-=1});   // Name passt in die Konsolenbreite
+  hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(ch.name),tx,y0+54,vnz,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,dig(ch.name),tx,y0+54,vnz,'left',pc,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,2)}));
+  const parts=ch.desc.split(' · ');hud.fam(F_TECH,()=>{const dz=q=>{let z=10;while(z>6.5&&hud.mw(g,q,z,700)+q.length>rw-tx-6)z-=.5;return z},p0=dig(parts[0]),p1=parts[1]&&dig(parts[1]);hud.lab(g,p0,tx,y0+74,dz(p0),TXT,'left',1,null,'700');if(p1)hud.lab(g,p1,tx,y0+90,dz(p1),col,'left',1,null,'700')});
   const all=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
   const bars=M?all.slice(1):all,by=y0+(M?112:106),lw=72,bw=PW-(tx-PX)-lw-56,st=M?18:15;
   this.plate(g,tx-8,by-13,rw-tx+8,bars.length*st+6,col,6,true,true);   // Stats-Balken (Kartenform auf den Kopf gestellt)
   bars.forEach(([lab,val,vv],k)=>{const y=by+k*st;vv=Math.max(.04,Math.min(1,vv));
    hud.lab(g,lab,tx,y+4,10,DIM,'left',2,null,'700');hud.kBar(g,tx+lw,y-4,bw,7,vv,col,t,4);
    hud.lab(g,String(val),tx+lw+bw+8,y+4,11,'#fff','left',1,null,'700')});
-  const fit=txt=>{let q=String(txt||'');hud.fam(F_TECH,()=>{while(q.length>3&&hud.mw(g,q,10)>PW-16-40)q=q.slice(0,-2)});return q};
+  // Stärken / Schwächen: Text (GROSS gemessen, wie gezeichnet) mittig in der Karte, zentriert umgebrochen; Schrift schrumpft nur so weit, dass alles in den knappen Platz bis zur nächsten Konsole passt
   const sy=y0+174;
-  if(ch.pros||ch.cons)this.plate(g,px-8,sy-13,rw-px+8,(ch.pros?18:0)+(ch.cons?15:0)+(ch.pros&&ch.cons?0:0)+6,col,6);   // Stärken / Schwächen
-  if(ch.pros){hud.lab(g,'+',px,sy,13,'#9fe8ff','left',0,null,'800');hud.fam(F_TECH,()=>hud.txt(g,dig(fit(ch.pros)),px+16,sy,10,'#9fe8ff','left'))}
-  if(ch.cons){hud.lab(g,'–',px,sy+15,13,'#c9b8ff','left',0,null,'800');hud.fam(F_TECH,()=>hud.txt(g,dig(fit(ch.cons)),px+16,sy+15,10,'#c9b8ff','left'))}}
+  if(ch.pros||ch.cons)hud.fam(F_TECH,()=>{
+   const uw=rw-px-16-34,ccx=(px-8+rw)/2,mk=sz=>{const R=[];[['+',ch.pros,'#9fe8ff'],['–',ch.cons,'#c9b8ff']].forEach(([sg,q,c])=>{if(!q)return;this.wrap(g,dig(q),sz,uw).forEach((l,k)=>R.push({sg:k?'':sg,l,c}))});return R};
+   let sz=10,R=mk(sz);while(sz>7&&R.length*(sz>=10?15:sz*1.25)>(sz>=10?30:31)+.1){sz-=1;R=mk(sz)}
+   const st=sz>=10?15:sz*1.25,n=R.length;
+   this.plate(g,px-8,sy-13,rw-px+8,(n-1)*st+(n>2?18:24),col,6);   // Stärken / Schwächen
+   R.forEach((o,k)=>{if(o.sg)hud.lab(g,o.sg,px,sy+k*st,sz+3,o.c,'left',0,null,'800');hud.txt(g,o.l,ccx,sy+k*st,sz,o.c,'center')})})}
  // Melee-Optionen (rechts oben, klickbar): Spieler 2 = Mensch/CPU (B), CPU-Stärke (▲▼ bzw. Klick), Stocks (T)
  meleeOpts(g,A,t,W){const hud=this.hud,c='#bfe9ff',on='#9fe8ff';
   const row=(i,txt,col,hot)=>{const r=MELEE_OPTS[i];hud.kBtn(g,r.x,r.y,r.w,r.h,txt,{col,on:hot,dim:i===0&&!hot,t,size:i?10:12,flip:true,blur:true})};   // flip: rechte Leiste = Spiegelbild der linken
