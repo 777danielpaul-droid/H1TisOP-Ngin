@@ -1,5 +1,6 @@
 import{Game}from'./core/game.js';
 import{TESLA}from'./render/tesla.js';
+import{PCB,setPcbMode}from'./render/pcb.js';
 import{Fighter}from'./core/fighter.js';
 import{KeyboardInput,VS1_BUTTONS,VS1_DIRS,VS2_BUTTONS,VS2_DIRS}from'./core/input.js';
 import{AIController,AI_LEVELS}from'./core/ai.js';
@@ -102,6 +103,13 @@ canvas.addEventListener('dblclick',fs);
 const on=(id,fn)=>{const e=$(id);if(e)e.onclick=()=>fn(e)};
 on('btn-resume',()=>setMenu(false));
 on('btn-debug',e=>{game.debug=!game.debug;e.textContent=game.debug?'An':'Aus';e.classList.toggle('on',game.debug)});
+// Hintergrund-Effekt in der Combatant Bay / Subject-Data-Konsole: beim Laden immer Leiterbahn, im Menü auf Tesla umschaltbar.
+const fxPcb=$('fx-pcb'),fxTesla=$('fx-tesla');
+const fxShow=()=>{const pcb=PCB.mode==='pcb';if(fxPcb){fxPcb.classList.toggle('on',pcb);fxPcb.setAttribute('aria-pressed',String(pcb))}if(fxTesla){fxTesla.classList.toggle('on',!pcb);fxTesla.setAttribute('aria-pressed',String(!pcb))}};
+const fxSet=m=>{setPcbMode(m);fxShow()};
+if(fxPcb)fxPcb.onclick=()=>fxSet('pcb');
+if(fxTesla)fxTesla.onclick=()=>fxSet('tesla');
+fxShow();
 on('btn-meter',()=>{p1.meter=300});
 // Ausdauer-Schalter (Optionen). Online (netMatch) bestimmt der Gastgeber für beide -> Schalter gesperrt und zeigt nur den aktuellen Wert.
 function stamShow(){const b=$('btn-stam');if(!b)return;const net=!!netMatch,v=net?game.stamOn:game.stamPref;b.textContent=(v?'An':'Aus')+(net?' (Gastgeber)':'');b.classList.toggle('on',!!v);b.disabled=net}

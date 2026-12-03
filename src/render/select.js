@@ -18,6 +18,7 @@ import{drawFullFrame}from'./sprites.js';
 import{THEMES}from'./stage.js';
 import{NeonFog}from'./fog.js';
 import{teslaPanel}from'./tesla.js';
+import{PCB,pcbPanel}from'./pcb.js';
 // Startmenü: Kämpferliste links (kleine Figuren ohne Rahmen), rechts Profil des gewählten/gehoverten Kämpfers (Porträt + Kampfwerte).
 export const GRID={cols:3,w:146,h:176,x:30,y:116};
 // Rondell (Arcade/Story): immer 3 Figuren sichtbar, die mittlere ist die gewählte. Links/Rechts schaltet eine weiter.
@@ -229,7 +230,11 @@ export class SelectScreen{
   g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4),flip);g.strokeStyle=`${col}55`;g.stroke();
   g.restore()}
  consoleFrame(g,r,flip,fill){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
-  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false);teslaPanel(g,r,()=>this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip),[x+w/2>W/2?x:x+w,y+h/2]);void ax}   // Tesla-Kugel im Glas, hinter den Karten
+  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false);
+  // Hintergrund-Effekt im Glas, hinter Figuren/Texten/Karten/Controls: Leiterbahn (Default) oder Tesla (Menü-Umschalter).
+  const clip=()=>this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
+  if(PCB.mode==='tesla')teslaPanel(g,r,clip,[x+w/2>W/2?x:x+w,y+h/2]);
+  else pcbPanel(g,r,clip,flip);void ax}   // Effekt im Glas, hinter den Karten
  // Neon-Nebel (render/fog.js) in der Bay-Fläche: Farbe = Neonfarbe der gewählten Figur
  fogLayer(g,id,t,dt){const ch=CHARACTERS[id];if(!this.fog)this.fog=new NeonFog();
   g.save();this.hud.kChamfer(g,BAY.x,BAY.y,BAY.w,BAY.h,18);g.clip();this.fog.draw(g,t,{x:BAY.x,y:BAY.y,w:BAY.w,h:BAY.h,hole:CAR.cx},(ch&&ch.glow)||'#3fe0ff',dt);g.restore()}

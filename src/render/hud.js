@@ -121,11 +121,16 @@ export class Hud {
   }
   backdropBlur(g, x, y, w, h, corner, flip = false, amount = 9) {
     if (!this.backdrop || !this.backdropCtx) return;
+    // Nur den Ausschnitt (plus Blur-Rand) weichzeichnen statt das ganze Bild: sonst läuft der Filter bei jedem Panel/Knopf über die volle Fläche (sehr teuer)
+    const m = Math.ceil(amount * 3), BW = this.backdropW, BH = this.backdropH, k = this.backdrop.width / BW;
+    const bx = Math.max(0, Math.floor(x - m)), by = Math.max(0, Math.floor(y - m)),
+      bw = Math.min(BW, Math.ceil(x + w + m)) - bx, bh = Math.min(BH, Math.ceil(y + h + m)) - by;
+    if (bw <= 0 || bh <= 0) return;
     g.save();
     this.kChamfer(g, x, y, w, h, corner, flip); g.clip();
     g.filter = `blur(${amount}px) saturate(1.3)`;
     g.globalAlpha = .92;
-    g.drawImage(this.backdrop, 0, 0, this.backdropW, this.backdropH);
+    g.drawImage(this.backdrop, bx * k, by * k, bw * k, bh * k, bx, by, bw, bh);
     g.restore();
     g.filter = 'none';
   }

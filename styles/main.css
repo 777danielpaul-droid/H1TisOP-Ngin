@@ -835,3 +835,7 @@ button:not(#_):disabled{opacity:.45;filter:saturate(.5);animation:none}
 
 /* ===== Lesbarkeit: dezenter dunkler Textschatten auf allen Schriften (kein Effekt-Schatten). Texte mit eigenem Leuchten/Schatten setzen ihren eigenen text-shadow und bleiben unverändert. ===== */
 html,body{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
+
+/* Kompakter Leiterbahn/Tesla-Umschalter in den Optionen: nur Layout, Schriften und Button-Stil bleiben unverändert. */
+#menu .fx-switch{display:inline-flex;gap:4px;flex:0 0 auto}
+#menu .fx-switch button{padding:5px 10px}
