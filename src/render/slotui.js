@@ -5,6 +5,7 @@ import{CHARACTERS}from'../core/characters.js';
 import{LOOT,SLOT_SYMBOLS,SLOT_BONUS,SLOT_COST,spinSlots,slotClaimBonus}from'../core/loot.js';
 import{drawFullFrame}from'./sprites.js';
 import{F_TECH}from'./fonts.js';
+import{drawDemoNotice}from'./demonotice.js';
 
 const SYM={tiger:{n:'H!T',col:'#7fe8ff',hi:'#dffbff'},st3g0:{n:'ST3-G0',col:'#7dff9a',hi:'#e6ffe9'},kitsune:{n:'KITSUNE',col:'#b98bff',hi:'#f0e6ff'},anubis:{n:'ANUBIS',col:'#ffd45a',hi:'#fff4c2'},rabe:{n:'KORVUS',col:'#ff7ae6',hi:'#ffe0f7'}};
 const RES={ticket:{t:'HAUPTGEWINN  ·  H!T x3  ·  TICKET',col:'#ffe27a'},code25:{t:'25 % RABATT  ·  ANUBIS x3',col:'#ffd45a'},code15:{t:'15 % RABATT  ·  KITSUNE x3',col:'#b98bff'},code10:{t:'10 % RABATT  ·  ST3-G0 x3',col:'#7dff9a'},brand:{t:'BRAND-REWARD  ·  KORVUS x3',col:'#ff7ae6'},
@@ -36,10 +37,14 @@ function symbolArt(g,hud,id,x,y,w,h,shift=0,fade=1){const s=SYM[id]||SYM.tiger;g
  if(!drawFullFrame(g,CHARACTERS[id],x+8,y+6,w-16,h-12,0)){hud.txt(g,s.n[0],x+w/2,y+h*.55,Math.min(52,h*.6),s.col,'center',s.col);hud.txt(g,s.n,x+w/2,y+h-10,8,'#dffbff','center')}
  g.restore();g.strokeStyle=s.col;g.lineWidth=1.5;g.shadowColor=s.col;g.shadowBlur=10;hud.kChamfer(g,x,y,w,h,12);g.stroke();g.restore()}
 
+// Eine Stelle für „welches Symbol steht bei Walzenschritt k in der Mitte“ und „auf welchem Schritt bleibt die Walze für ein Ergebnis-Symbol stehen“:
+// Anzeige und Endposition können dadurch nie auseinanderlaufen (früher war die Endposition je Walze um i verschoben – die Walzen zeigten dann andere Symbole als das Ergebnis).
+export const symbolAt=k=>SLOT_SYMBOLS[((Math.round(k)%SLOT_SYMBOLS.length)+SLOT_SYMBOLS.length)%SLOT_SYMBOLS.length];
+export const reelTarget=id=>SLOT_SYMBOLS.length*3+Math.max(0,SLOT_SYMBOLS.indexOf(id));
 function drawStrip(g,hud,r,pos,cellH,dir=1){const L=SLOT_SYMBOLS.length,mid=Math.floor(pos),n=Math.ceil(r.h/cellH/2)+2;
  g.save();hud.kChamfer(g,r.x+2,r.y+2,r.w-4,r.h-4,11);g.clip();
  for(let k=mid-n;k<=mid+n;k++){const y=r.y+r.h/2+dir*(pos-k)*cellH-cellH/2;if(y+cellH<r.y||y>r.y+r.h)continue;
- const id=SLOT_SYMBOLS[((k%L)+L)%L],isWin=Math.abs(k-pos)<.5;
+ const id=symbolAt(k),isWin=Math.abs(k-pos)<.5;
   symbolArt(g,hud,id,r.x+3,y,r.w-6,cellH-2,0,isWin?1:.78)}
  g.strokeStyle='rgba(127,232,255,.28)';g.lineWidth=1;for(let j=1;j<3;j++){const y=r.y+j*cellH;g.beginPath();g.moveTo(r.x+5,y);g.lineTo(r.x+r.w-5,y);g.stroke()}
  g.restore();
@@ -49,7 +54,8 @@ export function drawSlots(g,hud,u){
  const s=u.slot||(u.slot={phase:'idle'}),now=performance.now();
  glass(g,hud,PANEL,'#7fe8ff',.96);
  g.save();hud.lab(g,'SLOTMASCHINE  //  '+SLOT_COST+' COINS PRO SPIN',PANEL.x+20,PANEL.y+22,10,'#7fe8ff','left',2,null,'700');
- hud.txt(g,'H!T x3 TICKET  ·  ANUBIS x3 25 %  ·  KITSUNE x3 15 %  ·  ST3-G0 x3 10 %  ·  KORVUS x3 BRAND-REWARD',W/2,PANEL.y+64,9,'#8fb4ff','center');
+ drawDemoNotice(g,hud,PANEL.x+PANEL.w-20-220,PANEL.y+18);   // leuchtender Demo-Hinweis, rechts neben der Überschrift
+ if(s.phase==='idle')hud.txt(g,'H!T x3 TICKET  ·  ANUBIS x3 25 %  ·  KITSUNE x3 15 %  ·  ST3-G0 x3 10 %  ·  KORVUS x3 BRAND-REWARD',W/2,380,10,'#8fb4ff','center');   // Gewinnübersicht vor dem ersten Spin
  const rw=150,rh=196,gap=26,x0=W/2-(rw*3+gap*2)/2,ry=162;
  // mittlere Gewinnlinie
  let spinning=s.phase==='spin';
@@ -58,7 +64,7 @@ export function drawSlots(g,hud,u){
  g.save();g.strokeStyle=`rgba(127,232,255,${pulse})`;g.lineWidth=spinning?2+Math.sin(now/140)*.7:2;g.shadowColor='#7fe8ff';g.shadowBlur=spinning?18:10;g.beginPath();g.moveTo(x0-16,ry+rh/2);g.lineTo(x0+rw*3+gap*2+16,ry+rh/2);g.stroke();g.restore();
  const cellH=rh/3,L=SLOT_SYMBOLS.length;
  for(let i=0;i<3;i++){const r={x:x0+i*(rw+gap),y:ry,w:rw,h:rh},el=now-s.start,stop=STOPS[i],stopped=!spinning||el>=stop,final=s.final?s.final[i]:SLOT_SYMBOLS[i];
-  const fi=Math.max(0,SLOT_SYMBOLS.indexOf(final)),target=L*3+fi+i,start=i*2;
+  const target=reelTarget(final),start=i*2;
   const pos=stopped?target:start+(target-start)*(1-Math.pow(1-Math.min(1,el/stop),4));   // stetig, monoton, endet exakt auf dem Endsymbol – kein Zurückspringen
   reelFrame(g,hud,r,final,stopped?1:.85);drawStrip(g,hud,r,pos,cellH,i===1?1:-1);
   const hit=Math.max(0,1-(el-stop)/280);if(hit>0){g.save();g.globalAlpha=hit*.9;g.strokeStyle=SYM[final].col;g.lineWidth=2.5;g.shadowColor=SYM[final].col;g.shadowBlur=24;hud.kChamfer(g,r.x,r.y,r.w,r.h,12);g.stroke();g.restore()}}

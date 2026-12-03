@@ -3,6 +3,9 @@
 Stand 01.12.2026. Code: `src/core/loot.js` (Regeln), `src/render/slotui.js` (Slot-Oberfläche), `src/core/devcmds.js` (Demo-Befehle).
 Server-Gegenstück: `supabase/migrations/20261201000000_win_system.sql` (baut auf `20261130010000_rewards.sql` auf). Tests: `tests/winsystem.test.js`, `tests/sql-rewards.test.mjs`.
 
+## Demo-Hinweis
+An der Slotmaschine leuchtet (pulsierend, rechts neben der Überschrift) der Hinweis **„DEMO · KEINE ECHTEN VERLOSUNGEN BIS ZUM OFFIZIELLEN RELEASE“** (`src/render/demonotice.js`). Ein- und ausgeschaltet wird er zentral über `DEMO_MODE` in `src/core/loot.js` – **zum offiziellen Release auf `false` stellen**.
+
 ## Regeln
 
 | Was | Regel |

@@ -143,4 +143,28 @@ console.log('  ✓ Persistenz: Steuerung bleibt erhalten, beschädigter/fehlende
  cmds.packticket(['an']);assert.equal(DEV.packTicket,true);cmds.packticket(['aus']);assert.equal(DEV.packTicket,false);assert.throws(()=>cmds.packticket(['vielleicht']),/Benutzung/);
  LOOT.tickets=0;LOOT.specials=0;LOOT.packs=0;cmds.give(['ticket','3']);assert.equal(LOOT.tickets,3);cmds.give(['special','2']);assert.equal(LOOT.specials,2);assert.equal(LOOT.packs,2);cmds.give(['coins','500']);assert.equal(LOOT.coins,500)}
 console.log('  ✓ Dev-Konsole: golden (on/off/test/status/chance/max/player/from/until/give/reset), slot, packticket, give ticket|special');
+// ---- Demo-Hinweis (keine echten Verlosungen bis zum offiziellen Release) ----
+{const{DEMO_MODE}=L;assert.equal(DEMO_MODE,true,'Demo-Hinweis ist an (zum Release in loot.js auf false)');
+ const{drawDemoNotice,DEMO_TEXT}=await import('../src/render/demonotice.js');assert.match(DEMO_TEXT,/DEMO/);assert.match(DEMO_TEXT,/KEINE ECHTEN VERLOSUNGEN/);assert.match(DEMO_TEXT,/OFFIZIELLEN RELEASE/);
+ const mk=()=>new Proxy(function(){},{get:(t,k)=>k==='canvas'?{width:960,height:540}:k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='measureText'?()=>({width:10}):()=>{},set:()=>true,apply:()=>undefined});
+ const texts=[],hud=new Proxy({},{get:(t,k)=>k==='txt'?(g,s)=>texts.push(s):()=>{}});
+ assert.equal(drawDemoNotice(mk(),hud,480,120),true);assert.ok(texts.includes(DEMO_TEXT),'Hinweistext wird gezeichnet');
+ const S=await import('../src/render/slotui.js');texts.length=0;LOOT.coins=500;const u={t:1};assert.ok(S.slotBegin(u));S.drawSlots(mk(),hud,u);assert.ok(texts.includes(DEMO_TEXT),'Hinweis erscheint auf der Slotmaschine (auch während des Spins)');
+ texts.length=0;S.drawSlots(mk(),hud,{t:2});assert.ok(texts.includes(DEMO_TEXT),'und im Ruhezustand')}
+console.log('  ✓ Demo-Hinweis: leuchtende Plakette an der Slotmaschine, zentral abschaltbar (DEMO_MODE)');
+// ---- Walzen zeigen am Ende GENAU das Ergebnis (Regression: früher war die Endposition je Walze um i verschoben -> bei "KORVUS x3" erschienen drei verschiedene Figuren) ----
+{const S=await import('../src/render/slotui.js');
+ for(const id of SLOT_SYMBOLS)assert.equal(S.symbolAt(S.reelTarget(id)),id,'Endposition zeigt '+id);
+ for(let i=0;i<3;i++)for(const id of SLOT_SYMBOLS)assert.equal(S.symbolAt(S.reelTarget(id)),id,'Walze '+i+' / '+id+': keine Verschiebung je Walze');
+ const run=kind=>{DEV.slot=kind;LOOT.coins=500;const u={t:1};assert.ok(S.slotBegin(u));const centers=[];let alpha=1;
+  const g=new Proxy(function(){},{get:(t,k)=>k==='canvas'?{width:960,height:540}:k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='measureText'?()=>({width:10}):()=>{},set:(t,k,v)=>{if(k==='globalAlpha')alpha=v;return true},apply:()=>undefined});
+  const hud=new Proxy({},{get:(t,k)=>k==='txt'?(gg,s,x,y,size)=>{if(size===8&&alpha===1)centers.push({s,x})}:()=>{}});
+  const real=performance.now;let off=0;performance.now=()=>real.call(performance)+off;try{S.drawSlots(g,hud,u);off=6000;centers.length=0;S.drawSlots(g,hud,u)}finally{performance.now=real}
+  return{r:u.slot.outcome,names:centers.sort((a,b)=>a.x-b.x).map(c=>c.s)}};
+ const nameOf={};
+ for(const[kind,id]of[['ticket','tiger'],['code25','anubis'],['code15','kitsune'],['code10','st3g0'],['brand','rabe']]){const o=run(kind);assert.equal(o.names.length,3,kind+': drei mittlere Felder gezeichnet');assert.deepEqual(o.r.reels,[id,id,id]);assert.equal(new Set(o.names).size,1,kind+': alle drei Walzen zeigen dasselbe Symbol ('+o.names+')');nameOf[id]=o.names[0]}
+ assert.equal(new Set(Object.values(nameOf)).size,5,'fünf verschiedene Symbole');
+ for(const kind of['pack','coins','small','miss'])for(let n=0;n<25;n++){const o=run(kind);assert.deepEqual(o.names,o.r.reels.map(id=>nameOf[id]),kind+': die Walzen zeigen genau '+o.r.reels)}
+ DEV.slot=null}
+console.log('  ✓ Walzen zeigen am Ende exakt das Ergebnis (drei Treffer-Symbole bei Treffern, Paar/Niete passend) – Regression gegen den alten Versatz');
 console.log('Win-System-Tests bestanden');

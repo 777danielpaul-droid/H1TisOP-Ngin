@@ -93,6 +93,7 @@ export const spendTickets=(n=1)=>{if(!(n>=1)||LOOT.tickets<n)return false;LOOT.t
 // >>> WERTE HIER ÄNDERN <<< (Server: reward_config 'slot_outcomes' / 'slot_cost' / 'brand_rewards' – tests/sql-rewards.test.mjs gleicht beides ab)
 export const SLOT_SYMBOLS=['tiger','st3g0','kitsune','anubis','rabe'];   // rabe = KORVUS
 export const SLOT_COST=100;   // Coins pro Spin
+export const DEMO_MODE=true;   // Demo-Hinweis „keine echten Verlosungen bis zum offiziellen Release“ (leuchtet an der Slotmaschine). Zum Release auf false stellen.
 export const SLOT_OUTCOMES=[
  {kind:'ticket',w:20,sym:'tiger',prize:{tickets:1}},      // H!T x3 = Hauptgewinn (2,0 %)
  {kind:'code25',w:5,sym:'anubis',prize:{percent:25}},     // 0,5 %
