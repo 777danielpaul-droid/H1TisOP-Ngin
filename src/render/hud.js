@@ -1,4 +1,4 @@
-import{drawFight,drawKO}from'./titlefx.js';
+import{drawFight,drawKO,glitchFk}from'./titlefx.js';
 import{CHARACTERS}from'../core/characters.js';
 import{EFFECT,METER,ROUND,SPAM,STAMINA}from'../core/config.js';
 
@@ -368,13 +368,14 @@ export class Hud {
   }
   // Abgeschrägtes Rechteck (Pfad)
   // flip = an der senkrechten Mittelachse des Rechtecks gespiegelt (Ecken oben rechts + unten links abgeschrägt)
-  // Saphir-/Ultraviolett-Tönung der großen Glas-Paneele: ungleichmäßig und schillernd (iridisierend), links↔rechts über die Bildbreite gespiegelt.
+  // Tansanit-Tönung der großen Glas-Paneele: tiefes Indigo-Blau mit violettem Schimmer (Pleochroismus: je nach Blickwinkel mal blauer, mal violetter),
+  // dazu feine, helle Facettenbänder wie in einem geschliffenen Stein. Links↔rechts über die Bildbreite gespiegelt.
   // Füllt den aktuellen Pfad (x,y,w,h = dessen Umriss); Verlauf in Bildkoordinaten (0..W), damit linke und rechte Konsole Spiegelbilder sind.
-  sapphire(g, x, y, w, h) {
-    const W = this.W, H = this.H, A = .68;
+  tanzanite(g, x, y, w, h) {
+    const W = this.W, H = this.H, A = .74;
     const base = g.createLinearGradient(0, 0, W, 0);
-    [[0, '84,24,196'], [.09, '112,38,216'], [.2, '50,34,226'], [.31, '14,70,240'], [.41, '26,124,252'], [.5, '14,76,240'],
-     [.59, '26,124,252'], [.69, '14,70,240'], [.8, '50,34,226'], [.91, '112,38,216'], [1, '84,24,196']]
+    [[0, '46,20,128'], [.08, '70,32,170'], [.19, '48,38,186'], [.3, '30,50,194'], [.41, '40,66,210'], [.5, '28,44,180'],
+     [.59, '40,66,210'], [.7, '30,50,194'], [.81, '48,38,186'], [.92, '70,32,170'], [1, '46,20,128']]
       .forEach(([o, c]) => base.addColorStop(o, 'rgba(' + c + ',' + A + ')'));
     g.fillStyle = base; g.fill();
     g.save(); g.clip();
@@ -382,16 +383,24 @@ export class Hud {
       g.save();
       if (m) { g.translate(W, 0); g.scale(-1, 1); }
       const band = g.createLinearGradient(0, -H * .25, W * .5, H * 1.25);
-      [[0, 'rgba(112,40,218,.32)'], [.18, 'rgba(22,140,255,.18)'], [.38, 'rgba(70,30,224,.30)'], [.56, 'rgba(20,100,250,.10)'],
-       [.74, 'rgba(24,160,242,.20)'], [1, 'rgba(96,36,214,.28)']].forEach(([o, c]) => band.addColorStop(o, c));
+      [[0, 'rgba(124,70,230,.30)'], [.2, 'rgba(58,96,240,.15)'], [.4, 'rgba(84,38,198,.30)'], [.58, 'rgba(18,28,128,.24)'],
+       [.76, 'rgba(70,108,245,.15)'], [1, 'rgba(108,48,208,.26)']].forEach(([o, c]) => band.addColorStop(o, c));
       g.fillStyle = band; g.fillRect(0, 0, W * .5, H);
       const bl = g.createRadialGradient(W * .22, H * .34, 0, W * .22, H * .34, H * .62);
-      bl.addColorStop(0, 'rgba(40,170,255,.24)'); bl.addColorStop(.6, 'rgba(40,120,255,.08)'); bl.addColorStop(1, 'rgba(40,120,255,0)');
+      bl.addColorStop(0, 'rgba(104,120,255,.22)'); bl.addColorStop(.6, 'rgba(80,70,230,.08)'); bl.addColorStop(1, 'rgba(80,70,230,0)');
       g.fillStyle = bl; g.fillRect(0, 0, W * .5, H);
+      // Facetten: schräge, sehr dezente Licht- und Schattenbänder
+      g.fillStyle = 'rgba(200,184,255,.055)';
+      g.beginPath(); g.moveTo(W * .05, 0); g.lineTo(W * .17, 0); g.lineTo(W * .02, H); g.lineTo(-W * .1, H); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(160,170,255,.04)';
+      g.beginPath(); g.moveTo(W * .31, 0); g.lineTo(W * .36, 0); g.lineTo(W * .24, H); g.lineTo(W * .19, H); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(8,6,44,.20)';
+      g.beginPath(); g.moveTo(W * .44, 0); g.lineTo(W * .5, 0); g.lineTo(W * .5, H); g.lineTo(W * .36, H); g.closePath(); g.fill();
       g.restore();
     }
     g.restore();
   }
+  sapphire(g, x, y, w, h) { this.tanzanite(g, x, y, w, h); }   // alter Name bleibt als Alias, damit alle Aufrufer (select.js, lootui.js) weiter funktionieren
   kChamfer(g, x, y, w, h, c = 10, flip = false) {
     g.beginPath();
     if (flip) {
@@ -436,11 +445,24 @@ export class Hud {
     if (flip) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-(x + w / 2), 0); }
     path();
     // flach: dunkler Grund + ebene Fläche, dünne Kante, kein Glanz, keine Laserlinie, kein Leuchten
-    g.fillStyle = 'rgba(3,8,18,.55)'; g.fill();
     const hv = o.hot !== undefined ? o.hot : this.kHot(x, y, w, h);
+    if (o.pod) {   // Tansanit-Glas wie die Karten/Paneele der Charakterwahl (select.js glassPanel), nur in Knopfform
+      const gl = g.createLinearGradient(0, y, 0, y + h);
+      gl.addColorStop(0, 'rgba(235,248,255,.16)'); gl.addColorStop(.22, 'rgba(124,110,235,.09)'); gl.addColorStop(.62, 'rgba(7,12,25,.16)'); gl.addColorStop(1, 'rgba(4,8,18,.24)');
+      g.fillStyle = gl; g.fill();
+      this.tanzanite(g, x, y, w, h);   // füllt den aktuellen Pfad (Knopfform) mit Tansanit + Facetten
+      g.save(); path(2, 2); g.clip(); g.fillStyle = `rgba(${rgb},${hv ? .2 : on ? .16 : .063})`; g.fillRect(x, y, w, h); g.restore();
+      g.save(); path(); g.clip(); const sh = g.createLinearGradient(x, 0, x + w, 0);
+      sh.addColorStop(0, 'rgba(255,255,255,.22)'); sh.addColorStop(.18, 'rgba(255,255,255,0)'); sh.addColorStop(.78, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.10)');
+      g.fillStyle = sh; g.fillRect(x, y, w, h); g.restore();
+      g.lineWidth = 1; g.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,.42)'; path(); g.stroke();
+      g.strokeStyle = `rgba(${rgb},.33)`; path(3, 3); g.stroke();
+    } else {
+    g.fillStyle = 'rgba(3,8,18,.55)'; g.fill();
     g.fillStyle = hv ? `rgba(${rgb},.38)` : on ? `rgba(${rgb},.22)` : `rgba(${rgb},.08)`; g.fill();
     g.lineWidth = 1; g.strokeStyle = on ? '#ffffff' : `rgba(${rgb},.7)`;
     path(); g.stroke();
+    }
     g.restore();
     if (hv) {   // Hover: kräftiges Leuchten in der Laserfarbe außerhalb der Fläche (nach restore, damit kein Clip vom Hintergrund-Blur greift), kein weißer Extrarahmen
       g.save();
@@ -514,10 +536,13 @@ export class Hud {
   }
   // Wertebalken in Glasoptik (Glasröhre: Mulde mit Innenschatten, getönte Füllung, Glanzstreifen, Perle an der Spitze)
   kBar(g, x, y, w, h, v, col, t = 0, sk = 5) {
-    v=hclamp(v,0,1);g.save();para(g,x,y,w,h,sk);g.fillStyle='rgba(1,5,11,.96)';g.fill();
+    v=hclamp(v,0,1);const fk=glitchFk(),ga=Math.min(1,.62+fk*.4);g.save();para(g,x,y,w,h,sk);g.fillStyle='rgba(1,5,11,.96)';g.fill();
+    g.save();g.shadowColor=col;g.shadowBlur=8*(.5+fk*.6);g.strokeStyle=col+'88';g.lineWidth=1;para(g,x,y,w,h,sk);g.stroke();g.restore();   // Schein in Leistenfarbe, pulsiert mit dem Titel-Flimmern
     g.save();para(g,x+1,y+1,w-2,h-2,Math.max(1,sk-1));g.clip();const fw=w*v;
     if(fw>1){const fg=g.createLinearGradient(x,y,x+fw,y);fg.addColorStop(0,col+'55');fg.addColorStop(.72,col+'d8');fg.addColorStop(1,'#eaffff');g.fillStyle=fg;g.fillRect(x,y,fw,h);
       const shine=g.createLinearGradient(0,y,0,y+h);shine.addColorStop(0,'rgba(255,255,255,.62)');shine.addColorStop(.38,'rgba(255,255,255,.12)');shine.addColorStop(1,'rgba(0,0,0,.32)');g.fillStyle=shine;g.fillRect(x,y,fw,h);
+      if(ga<1){g.fillStyle=`rgba(0,0,10,${(1-ga)*.6})`;g.fillRect(x,y,fw,h)}
+      if(fk>.95){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.5,(fk-.95)*2.5);g.fillStyle=fg;g.fillRect(x,y,fw,h);g.restore()}
       const sx=x+((t*1.2+x*.03)%(Math.max(1,fw+28)))-14;g.fillStyle='rgba(255,255,255,.35)';g.fillRect(sx,y,2,h)}
     g.restore();g.strokeStyle='rgba(155,210,225,.62)';g.lineWidth=.8;para(g,x,y,w,h,sk);g.stroke();g.restore();
   }
@@ -673,13 +698,14 @@ export class Hud {
   hpBar(g, i, p, lag, t, alarm) {
     const P = HPAL[i],
       { x, y, w, h, sk } = HB,
-      al = alarm > 0;
+      al = alarm > 0,
+      gfk = glitchFk();   // Titel-Flimmern (gleiche Formel wie der Schriftzug)
     // Doppelrahmen (Klinge)
     g.save();
     g.lineWidth = 1;
     g.strokeStyle = al ? `rgba(190,170,255,${0.55 + 0.45 * alarm})` : ICE;
     g.shadowColor = al ? "#d9b8ff" : P.glow;
-    g.shadowBlur = 6 + 4 * Math.sin(t * 0.08 + i * 2);
+    g.shadowBlur = (6 + 4 * Math.sin(t * 0.08 + i * 2)) * (0.5 + gfk * 0.6);   // Rahmenschein pulsiert mit dem Flimmern
     para(g, x - 2, y - 2, w + 4, h + 4, sk);
     g.stroke();
     g.shadowBlur = 0;
@@ -732,6 +758,9 @@ export class Hud {
       g.fillStyle = fg;
       para(g, x, y, fw, h, sk);
       g.fill();
+      const gga = Math.min(1, 0.62 + gfk * 0.4);   // Flimmern: Füllung dunkelt kurz ab …
+      if (gga < 1) { g.fillStyle = `rgba(0,0,12,${(1 - gga) * 0.6})`; g.fill(); }
+      if (gfk > 0.95) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(0.5, (gfk - 0.95) * 2.5); g.fillStyle = fg; g.fill(); g.restore(); }   // … und blitzt bei Spitzen additiv auf
       g.save();
       para(g, x, y, fw, h, sk);
       g.clip();
@@ -1242,7 +1271,10 @@ export class Hud {
       SY = H - 31,
       SH = 6,
       mx = (v) => (i ? W - v : v),
-      al = i ? "right" : "left";
+      al = i ? "right" : "left",
+      gfk = glitchFk(),   // Titel-Flimmern (gleiche Formel wie Schriftzug, Namen und Lebensbalken)
+      gpl = 0.5 + gfk * 0.6,
+      gga = Math.min(1, 0.62 + gfk * 0.4);
     g.save();
     if (i) {
       g.translate(W, 0);
@@ -1264,7 +1296,7 @@ export class Hud {
       g.fillRect(X0 - 40, SY - 30, tw + 80, SH + 60);
       g.globalAlpha = 0.55 + 0.4 * pu;
       g.shadowColor = P.glow;
-      g.shadowBlur = 24 + 16 * pu;
+      g.shadowBlur = (24 + 16 * pu) * gpl;
       g.strokeStyle = P.a;
       g.lineWidth = 1.3;
       para(g, X0 - 6, SY - 6, tw + 12, SH + 12, SK);
@@ -1281,7 +1313,7 @@ export class Hud {
       g.strokeStyle = full ? P.a : "#3a3f7a";
       if (full) {
         g.shadowColor = P.glow;
-        g.shadowBlur = 12 + 10 * pu;
+        g.shadowBlur = (12 + 10 * pu) * gpl;
       }
       para(g, x - 2, SY - 2, SW + 4, SH + 4, SK);
       g.stroke();
@@ -1305,6 +1337,8 @@ export class Hud {
         g.fillStyle = fg;
         para(g, x, SY, fw, SH, SK);
         g.fill();
+        if (gga < 1) { g.fillStyle = `rgba(0,0,12,${(1 - gga) * 0.6})`; g.fill(); }   // Flimmern: kurz abdunkeln …
+        if (gfk > 0.95) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(0.5, (gfk - 0.95) * 2.5); g.fillStyle = fg; g.fill(); g.restore(); }   // … und bei Spitzen additiv aufblitzen
         const sh = g.createLinearGradient(0, SY, 0, SY + SH);
         sh.addColorStop(0, "#ffffff90");
         sh.addColorStop(0.5, "#ffffff20");

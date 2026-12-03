@@ -110,7 +110,7 @@ export class PackOpen{
   g.strokeStyle='rgba(122,203,212,.22)';g.beginPath();g.ellipse(480,250,340,220,0,0,Math.PI*2);g.stroke();g.beginPath();g.ellipse(480,250,300,190,0,0,Math.PI*2);g.stroke();
   const rg=g.createRadialGradient(480,250,120,480,250,360);rg.addColorStop(0,'rgba(87,224,234,.08)');rg.addColorStop(1,'rgba(87,224,234,0)');g.fillStyle=rg;g.fillRect(80,20,800,460);
   g.strokeStyle='rgba(170,218,224,.44)';g.strokeRect(18,18,W-36,H-36);g.strokeStyle='rgba(91,229,237,.34)';g.strokeRect(24,24,W-48,H-48);
-  g.fillStyle='#75eaf0';g.fillRect(34,30,92,2);g.fillRect(W-126,H-32,92,2);g.restore();
+  g.restore();
   if(this.shake>0)g.translate((Math.random()-.5)*this.shake*1.6,(Math.random()-.5)*this.shake*1.6);
   // Strahlen hinter allem
   if(P==='idle')this.rays(g,PO.cx,PO.cy,PO_GOLD,.10+.04*Math.sin(T*2),560,T);

@@ -8,6 +8,7 @@ import{ParticleSystem}from'../core/particles.js';
 import{CHAPTERS}from'../core/story.js';
 
 import{F_DISP,F_TECH}from'./fonts.js';
+import{glitch}from'./titlefx.js';
 import{NEON_MINT,NEON_MINT_GLOW}from'./fonts.js';
 
 import{drawFighter}from'./rig.js';
@@ -16,6 +17,7 @@ import{STD_BG}from'./backdrop.js';
 import{drawFullFrame}from'./sprites.js';
 import{THEMES}from'./stage.js';
 import{NeonFog}from'./fog.js';
+import{teslaPanel}from'./tesla.js';
 // Startmenü: Kämpferliste links (kleine Figuren ohne Rahmen), rechts Profil des gewählten/gehoverten Kämpfers (Porträt + Kampfwerte).
 export const GRID={cols:3,w:146,h:176,x:30,y:116};
 // Rondell (Arcade/Story): immer 3 Figuren sichtbar, die mittlere ist die gewählte. Links/Rechts schaltet eine weiter.
@@ -150,13 +152,12 @@ export class SelectScreen{
   hud.lab(g,'BIO-SIGNATURE',BAY.x+18,475,8,'#668e9c','left',1,null,'700');hud.lab(g,'SYNC  /  READY',BAY.x+BAY.w-18,475,8,'#7be5ee','right',1,null,'700');g.restore();
   // Deck rails: machined dark-chrome hardware ties the character bay and profile console together (links/rechts gespiegelt).
   g.save();g.strokeStyle='rgba(144,198,207,.22)';g.lineWidth=1;g.beginPath();g.moveTo(BAY.x,96);g.lineTo(W-BAY.x,96);g.moveTo(BAY.x,504);g.lineTo(W-BAY.x,504);g.stroke();
-  g.fillStyle='rgba(100,226,235,.8)';for(const ry of[95,503]){g.fillRect(BAY.x,ry,74,2);g.fillRect(W-BAY.x-74,ry,74,2)}
-  hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700');
+    glitch(g,()=>hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700'));
   hud.lab(g,'BAY 01',28,146,8,'#6d9aa4','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#6d9aa4','right',2,null,'700');g.restore();
   this.modePill(g,arcade,t);
   // Titel (klein, links oben) + Unterzeile
   hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'sel:'+arcade.mode));
-  hud.kSub(g,'WÄHLE DEINEN KÄMPFER',W/2,88,13,NEON_MINT,4,t,NEON_MINT_GLOW);
+  glitch(g,()=>hud.kSub(g,'WÄHLE DEINEN KÄMPFER',W/2,88,13,NEON_MINT,4,t,NEON_MINT_GLOW));
   const slots=[...ROSTER,'custom'],cur=arcade.cursor;
   this.carousel(g,slots,cur,arcade,t);
   this.profile(g,slots[cur],arcade,t,W);
@@ -205,7 +206,7 @@ export class SelectScreen{
    if(part!=='body'){
     const nm=ch?ch.name:'EIGENE FIGUR',nsz=28*k;
     if(!sel){const nw=nm.length*nsz*.8+26;this.plate(g,cx-nw/2,base+34*k-nsz*.82,nw,nsz*1.08+4,col,6)}   // Lesefläche hinter dem Namen (vor dem hellen Grid)
-    hud.fam(F_TECH,()=>{hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1);this.glowName(g,hud,dig(nm),cx,base+34*k,nsz,'center',col,this.hg&&this.hg[i]||0,1)});
+    hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(nm),cx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1);this.glowName(g,hud,dig(nm),cx,base+34*k,nsz,'center',col,this.hg&&this.hg[i]||0,1)}));
     if(ch&&sel)this.skinDots(g,ch,arcade.skinOf(id),cx,base+52,true);
     if(ch&&ch.custom&&sel){const e=editRect();hud.kBtn(g,e.x,e.y,e.w-6,e.h,'EDIT',{col,on:true,t,size:10})}}
    g.restore()};
@@ -222,16 +223,13 @@ export class SelectScreen{
  // Die Combatant Bay (BAY, flip=false) und die Subject-Data-Konsole (PNL, flip=true) benutzen dieselbe Funktion -> immer symmetrisch.
   glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
   if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);hud.kChamfer(g,x,y,w,h,corner,flip);const glass=g.createLinearGradient(0,y,0,y+h);
-  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(105,172,240,.08)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
+  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
   g.save();hud.kChamfer(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2),flip);g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
   g.save();hud.kChamfer(g,x,y,w,h,corner,flip);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
   g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4),flip);g.strokeStyle=`${col}55`;g.stroke();
-  g.fillStyle='rgba(255,255,255,.32)';if(accent)g.fillRect(x+corner+8,y+2,Math.max(24,w*.18),1.5);g.restore()}
- consoleFrame(g,r,flip,fill){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
-  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false);g.save();
-  g.fillStyle='rgba(83,222,239,.65)';g.fillRect(ax(18,82),y+2,82,2);g.fillStyle='rgba(132,112,255,.55)';g.fillRect(ax(w-100,82),y+2,82,2);   // oben: cyan außen/violett innen (Bay) bzw. gespiegelt (Konsole)
-  g.fillStyle='rgba(107,226,240,.45)';g.fillRect(ax(18,58),y+h-16,58,2);g.fillStyle='rgba(107,226,240,.14)';g.fillRect(ax(82,w-100),y+h-16,w-100,1);   // unten: Akzent + Haarlinie
   g.restore()}
+ consoleFrame(g,r,flip,fill){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
+  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false);teslaPanel(g,r,()=>this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip),[x+w/2>W/2?x:x+w,y+h/2]);void ax}   // Tesla-Kugel im Glas, hinter den Karten
  // Neon-Nebel (render/fog.js) in der Bay-Fläche: Farbe = Neonfarbe der gewählten Figur
  fogLayer(g,id,t,dt){const ch=CHARACTERS[id];if(!this.fog)this.fog=new NeonFog();
   g.save();this.hud.kChamfer(g,BAY.x,BAY.y,BAY.w,BAY.h,18);g.clip();this.fog.draw(g,t,{x:BAY.x,y:BAY.y,w:BAY.w,h:BAY.h,hole:CAR.cx},(ch&&ch.glow)||'#3fe0ff',dt);g.restore()}
@@ -261,7 +259,7 @@ export class SelectScreen{
   // Name + Beschreibung
   const tx=PX+16+ps+20;
   this.plate(g,tx-10,py+13,PX+PW-tx+10,89,col);   // Name + Beschreibung (unter der Kopfzeile SUBJECT DATA)
-  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>16&&hud.mw(g,nm,nz,800)+nm.length*2>PX+PW-tx-4)nz-=1;hud.fancy(g,nm,tx,py+44,nz,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,nm,tx,py+44,nz,'left',col,this.hg&&this.hg[arcade.cursor]||0,2)});
+  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>16&&hud.mw(g,nm,nz,800)+nm.length*2>PX+PW-tx-4)nz-=1;glitch(g,()=>{hud.fancy(g,nm,tx,py+44,nz,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,nm,tx,py+44,nz,'left',col,this.hg&&this.hg[arcade.cursor]||0,2)})});
   const parts=ch.desc.split(' · ');
   hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,py+70,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,py+90,10,col,'left',1,null,'700')});
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
@@ -342,7 +340,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    {const hr=this.hovR,hk=pl+':'+i;this.hg=this.hg||{};const hit=hr&&Math.abs(hr.x+hr.w/2-cx)<dw*.3&&Math.abs(hr.y+hr.h/2-(dy+dh/2))<dh*.3,cv=this.hg[hk]||0,gh=this.hg[hk]=cv+((hit?1:0)-cv)*(1-Math.exp(-dt*.3));if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=pc;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,dx,dy,dw,dh,14);g.fill();g.strokeStyle=pc;g.shadowColor=pc;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,dx,dy,dw,dh,14);g.stroke()});g.restore()}}
    const rw=lerp(66,34,ad),gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
    const f=this.fake(id,t/2),sc=lerp(VCAR.sc,VCAR.scSide,ad)*(FIG[id]||1);f.skin=sel?A.vsSkinOf(pl):0;f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(sc,sc);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore();
-   hud.fam(F_TECH,()=>{hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1);this.glowName(g,hud,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),'center',pc,this.hg&&this.hg[pl+':'+i]||0,1)});
+   hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1);this.glowName(g,hud,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),'center',pc,this.hg&&this.hg[pl+':'+i]||0,1)}));
    if(sel)this.skinDots(g,ch,A.vsSkinOf(pl),cx,base+42,true);
    g.restore()}
   // Kleiner Spieler-Marker oberhalb des Rondells; sitzt bewusst außerhalb der Kämpfer-Silhouette.
@@ -359,7 +357,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   const tx=px+ps+16,rw=PX+PW-8;
   hud.lab(g,(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():''),tx,y0+20,11,pc,'left',2,pc,'800');
   hud.txt(g,lk?'✔ BEREIT':'wählt …',rw,y0+20,12,lk?'#9fe8ff':DIM,'right');
-  hud.fam(F_TECH,()=>{hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,dig(ch.name),tx,y0+54,32,'left',pc,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,2)});
+  hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(ch.name),tx,y0+54,32,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,dig(ch.name),tx,y0+54,32,'left',pc,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,2)}));
   const parts=ch.desc.split(' · ');hud.fam(F_TECH,()=>{hud.lab(g,dig(parts[0]),tx,y0+74,10,TXT,'left',1,null,'700');if(parts[1])hud.lab(g,dig(parts[1]),tx,y0+90,10,col,'left',1,null,'700')});
   const all=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
   const bars=M?all.slice(1):all,by=y0+(M?112:106),lw=72,bw=PW-(tx-PX)-lw-56,st=M?18:15;

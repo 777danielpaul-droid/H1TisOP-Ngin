@@ -1,4 +1,5 @@
 import{Game}from'./core/game.js';
+import{TESLA}from'./render/tesla.js';
 import{Fighter}from'./core/fighter.js';
 import{KeyboardInput,VS1_BUTTONS,VS1_DIRS,VS2_BUTTONS,VS2_DIRS}from'./core/input.js';
 import{AIController,AI_LEVELS}from'./core/ai.js';
@@ -231,7 +232,7 @@ const shopBuy=i=>{const u=renderer.lootUi;
  const o=SHOP[i];if(!o)return;u.sel=i;
  if(buyPack(i)){u.msg=`+${o.n} BOOSTER gekauft!`;u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t};
 const logical=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540]};
-canvas.addEventListener('mousemove',e=>{mouseL=logical(e)});canvas.addEventListener('mouseleave',()=>{mouseL=null});
+canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
 canvas.addEventListener('wheel',e=>{const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
 const canvasMenu=()=>!menuOpen&&!panelsOpen()&&!intro.active&&!startOpen&&!renderer.sel.launching;
 // Knöpfe auf den End-Bildschirmen (Game Over / Stage Clear / Sieg / Revanche): gleiche Aktionen wie ENTER / ESC / B

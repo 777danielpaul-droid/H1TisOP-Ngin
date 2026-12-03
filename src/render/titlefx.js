@@ -92,14 +92,22 @@ function runFx(S,g,cx,cy,s,key,o){
   g.save();g.beginPath();g.rect(-w*.6,-s*.6,w*1.2,s*.56);g.clip();const bg=g.createLinearGradient(0,-s*.45,0,0);bg.addColorStop(0,'hsla(0,0%,100%,.65)');bg.addColorStop(.75,'hsla(0,0%,100%,.08)');bg.addColorStop(1,'hsla(0,0%,100%,.45)');g.fillStyle=bg;g.fillText(o.text,0,0);g.restore();
   if(fk>.95){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.5,(fk-.95)*2.5);g.fillStyle=gr;g.fillText(o.text,0,0);g.restore()}
   const rim=g.createLinearGradient(-w*.5,0,w*.5,0);rim.addColorStop(0,'hsla(268,100%,44%,1)');rim.addColorStop(.5,'#fff');rim.addColorStop(1,'hsla(220,100%,50%,1)');g.lineWidth=Math.max(1.2,s*.022);g.strokeStyle=rim;g.strokeText(o.text,0,0);g.restore();
-  S.mt+=dt;if(S.mt>.045){S.mt=0;lgMicro(S,cx,cy,w,s,1+Math.floor(Math.random()*4));if(Math.random()<.4)arcBolt(S,cx,cy,w,s);
-   if(Math.random()<.5){const a=Math.random()*7,sp=40+Math.random()*120;S.parts.push({x:cx+gx()*w*.35,y:cy+(Math.random()-.5)*s*.8,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,size:1+Math.random()*1.4,a:1,decay:2.2+Math.random()*1.5,col:Math.random()>.5?C.violetHi:C.cyanHi,drag:.93})}}}
+  const kf=Math.max(0,Math.min(1,1-((el-approach)-1400)/1400));   // Blitze flimmern nach dem Einschlag noch ca. 1,4 s voll weiter, klingen dann bis ca. 2,8 s aus und sind weg (danach übernehmen die Tesla-Blitze der Paneele)
+  S.mt+=dt;if(kf>0&&S.mt>.045/kf){S.mt=0;lgMicro(S,cx,cy,w,s,Math.max(1,Math.round((1+Math.floor(Math.random()*4))*kf)));if(Math.random()<.4*kf)arcBolt(S,cx,cy,w,s);
+   if(Math.random()<.5*kf){const a=Math.random()*7,sp=40+Math.random()*120;S.parts.push({x:cx+gx()*w*.35,y:cy+(Math.random()-.5)*s*.8,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,size:1+Math.random()*1.4,a:1,decay:2.2+Math.random()*1.5,col:Math.random()>.5?C.violetHi:C.cyanHi,drag:.93})}}}
  for(let i=S.bolts.length-1;i>=0;i--){const b=S.bolts[i];b.life-=dt;if(b.life<=0){S.bolts.splice(i,1);continue}S.bolt(b.p,b.col,b.glow,b.w,Math.min(1,b.life/b.max*1.5))}
  if(S.parts.length>110)S.parts.splice(0,S.parts.length-110);if(S.bolts.length>40)S.bolts.splice(0,S.bolts.length-40);
  for(let i=S.parts.length-1;i>=0;i--){const q=S.parts[i],dr=q.drag||.93;q.vx*=dr;q.vy*=dr;q.vy+=80*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a-=q.decay*dt;if(q.a<=0){S.parts.splice(i,1);continue}g.save();g.globalAlpha=Math.max(0,q.a*fk);g.strokeStyle=q.col;g.lineWidth=q.size;g.lineCap='round';g.shadowColor=q.col;g.shadowBlur=4;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.022,q.y-q.vy*.022);g.stroke();g.restore()}
  // Einschlag-Blitz
  if(S.flash>.01){const q=g.createRadialGradient(cx,cy,6,cx,cy,300);q.addColorStop(0,`hsla(0,0%,100%,${S.flash})`);q.addColorStop(.35,`hsla(264,100%,32%,${S.flash*.65})`);q.addColorStop(.7,`hsla(222,100%,40%,${S.flash*.25})`);q.addColorStop(1,'hsla(0,0%,0%,0)');g.save();g.fillStyle=q;g.fillRect(cx-320,cy-320,640,640);g.restore();S.flash*=Math.pow(.015,dt)}
 }
+// --- Titel-Flimmern für andere Schriften (Namen, Mint-Überschriften): gleiche Formel/Frequenz wie S.fk oben, ein Wert pro Frame für alle Texte ---
+let gkT=0,gkV=1;
+export function glitchFk(){const now=performance.now();if(now-gkT>12){gkT=now;const tn=now/1000,sn=Math.sin(tn*53)*Math.sin(tn*31+1.3),rn=Math.random();gkV=Math.max(.4,Math.min(1.15,.72+.28*sn+(rn-.5)*.45-(rn<.04?.35:0)))}return gkV}
+// Zeichnet fn() mit dem Titel-Flimmern: Deckkraft flackert wie beim Schriftzug, bei Spitzen kommt ein additiver Aufheller (Leuchten) dazu
+export function glitch(g,fn){const fk=glitchFk();g.save();g.globalAlpha*=Math.min(1,.62+fk*.4);fn();
+ if(fk>.95){g.globalCompositeOperation='lighter';g.globalAlpha*=Math.min(.5,(fk-.95)*2.5);fn()}
+ g.restore()}
 export const drawLogo=(g,cx,cy,s=42,key='')=>runFx(LG,g,cx,cy,s,key,{text:TITLE_TEXT,approach:C.approach});
 export const drawFight=(g,cx,cy,s=60,key='fight')=>runFx(LF,g,cx,cy,s,key,{text:'FIGHT!',approach:233});
 export const drawKO=(g,cx,cy,s=72,text='K.O.')=>runFx(LK,g,cx,cy,s,'ko:'+text,{text,approach:200});

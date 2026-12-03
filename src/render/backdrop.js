@@ -102,3 +102,33 @@ export class Backdrop{
  // Videos, die gerade nicht gebraucht werden (anderer Bereich aktiv), pausieren: spart GPU/CPU
  startTimer(){if(this._timer||typeof setInterval==='undefined')return;this._timer=setInterval(()=>{const n=performance.now();for(const s in this.media){const m=this.media[s];if(m.kind==='video'&&!m.el.paused&&n-m.use>1500)m.el.pause()}},1000)}
 }
+
+// --- Zufälliger Glitch auf dem Hintergrundbild der Auswahlmenüs ---
+// Wird direkt nach dem Hintergrund gezeichnet (Canvas enthält dann nur das Bild). Alle paar Sekunden ein kurzer Ausbruch (ca. 0,15–0,55 s), der ruckartig neu gewürfelt wird:
+// seitlich versetzte und teils gestreckte Streifen, Farbton-Kippen, Farbsäume (Cyan/Magenta), invertierte Streifen, Scanlines und bei starken Ausbrüchen ein Doppelbild.
+const BG_GL={next:0,until:0,roll:0,sl:[],hue:0,tint:0,mode:0,pw:1},bgExp=m=>-Math.log(1-Math.random())*m;   // bgExp: exponentiell verteilte Wartezeit (unvorhersehbar, kein fester Takt)
+export function bgGlitch(g,W,H){
+ const now=performance.now();
+ if(!BG_GL.next)BG_GL.next=now+2000+bgExp(5000);
+ if(now>=BG_GL.next&&now>BG_GL.until){const dur=40*Math.pow(30,Math.pow(Math.random(),1.35));   // Dauer stufenlos zufällig 40 ms … 1,2 s (logarithmisch, tendenziell eher kurz): mal nur ein Zucken, mal ein richtig langer Ausbruch
+  BG_GL.until=now+dur;
+  BG_GL.next=BG_GL.until+(Math.random()<.18?180+Math.random()*450:Math.min(40000,2500+bgExp(8000)));   // ab und zu ein Nachzucker direkt hinterher, sonst lange und unregelmäßige Pausen (meist 3–15 s, selten deutlich länger)
+  BG_GL.roll=0;BG_GL.mode=Math.min(1,Math.random()*.7+dur/3000);BG_GL.pw=.25+Math.random()*.6+Math.min(.9,dur/900)}   // lange Ausbrüche sind tendenziell auch heftiger (mehr Streifen, eher Doppelbild)
+ if(now>BG_GL.until)return;
+ const cv=g.canvas,tr=g.getTransform?g.getTransform():null,k=tr?tr.a:cv.width/W;
+ if(now>=BG_GL.roll){BG_GL.roll=now+45+Math.random()*60;BG_GL.sl=[];
+  for(let i=0,n=Math.max(1,Math.round((2+Math.random()*8)*BG_GL.pw));i<n;i++){const h=6+Math.random()*(Math.random()<.25?120:46);BG_GL.sl.push({y:Math.random()*(H-h),h,dx:(Math.random()<.5?-1:1)*(8+Math.random()*(Math.random()<.2?140:48)),st:Math.random()<.25?.3+Math.random()*.7:0,inv:Math.random()<.35})}
+  BG_GL.hue=Math.random()*360;BG_GL.tint=Math.random()}
+ g.save();
+ g.globalCompositeOperation='hue';g.globalAlpha=.3+.4*BG_GL.tint;g.fillStyle='hsl('+BG_GL.hue+',100%,50%)';g.fillRect(0,0,W,H);   // Farben kippen kurz
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ for(const s of BG_GL.sl){
+  const sy=Math.max(0,Math.floor(s.y*k)),sh=Math.max(1,Math.min(cv.height-sy,Math.floor(s.h*k)));
+  g.drawImage(cv,0,sy,cv.width,sh,s.dx,s.y-s.h*s.st*.2,W,s.h*(1+s.st*.4));   // Streifen aus dem Bild selbst, seitlich versetzt (teils vertikal gestreckt)
+  g.globalCompositeOperation='lighter';g.fillStyle='rgba(0,255,255,.15)';g.fillRect(0,s.y,W,s.h*.5);g.fillStyle='rgba(255,0,140,.15)';g.fillRect(0,s.y+s.h*.5,W,s.h*.5);   // Farbsäume
+  if(s.inv){g.globalCompositeOperation='difference';g.fillStyle='rgba(110,190,255,.4)';g.fillRect(0,s.y,W,s.h)}
+  g.globalCompositeOperation='source-over'}
+ g.globalCompositeOperation='lighter';
+ for(let i=0;i<4;i++){g.fillStyle='rgba('+(Math.random()<.5?'160,120,255':'120,255,240')+','+(.08+Math.random()*.14)+')';g.fillRect(0,Math.random()*H,W,1+Math.random()*2)}   // dünne Scanlines
+ if(BG_GL.mode>.6){g.globalAlpha=.22;g.drawImage(cv,0,0,cv.width,cv.height,(Math.random()<.5?-1:1)*(6+Math.random()*10),0,W,H)}   // starker Ausbruch: Doppelbild
+ g.restore()}

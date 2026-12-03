@@ -587,11 +587,11 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
   radial-gradient(120% 70% at 12% -8%,rgba(255,255,255,.30),rgba(255,255,255,0) 52%),
   linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 38%),
   /* Tönung: iridisierend – ungleichmäßige Schrägbänder aus Ultraviolett, Indigo, Saphir und Elektroblau, links/rechts gespiegelt */
-  linear-gradient(115deg,rgba(112,40,218,.30),rgba(22,140,255,.16) 18%,rgba(70,30,224,.28) 34%,rgba(20,100,250,.08) 46%,transparent 50%),
-  linear-gradient(245deg,rgba(112,40,218,.30),rgba(22,140,255,.16) 18%,rgba(70,30,224,.28) 34%,rgba(20,100,250,.08) 46%,transparent 50%),
-  radial-gradient(60% 50% at 18% 30%,rgba(40,170,255,.22),transparent 70%),
-  radial-gradient(60% 50% at 82% 30%,rgba(40,170,255,.22),transparent 70%),
-  linear-gradient(90deg,rgba(84,24,196,.68),rgba(112,38,216,.68) 9%,rgba(50,34,226,.68) 20%,rgba(14,70,240,.68) 31%,rgba(26,124,252,.68) 41%,rgba(14,76,240,.68) 50%,rgba(26,124,252,.68) 59%,rgba(14,70,240,.68) 69%,rgba(50,34,226,.68) 80%,rgba(112,38,216,.68) 91%,rgba(84,24,196,.68)),
+  linear-gradient(115deg,rgba(124,70,230,.30),rgba(58,96,240,.16) 18%,rgba(84,38,198,.28) 34%,rgba(70,108,245,.08) 46%,transparent 50%),
+  linear-gradient(245deg,rgba(124,70,230,.30),rgba(58,96,240,.16) 18%,rgba(84,38,198,.28) 34%,rgba(70,108,245,.08) 46%,transparent 50%),
+  radial-gradient(60% 50% at 18% 30%,rgba(104,120,255,.22),transparent 70%),
+  radial-gradient(60% 50% at 82% 30%,rgba(104,120,255,.22),transparent 70%),
+  linear-gradient(90deg,rgba(46,20,128,.68),rgba(70,32,170,.68) 9%,rgba(48,38,186,.68) 20%,rgba(30,50,194,.68) 31%,rgba(40,66,210,.68) 41%,rgba(28,44,180,.68) 50%,rgba(40,66,210,.68) 59%,rgba(30,50,194,.68) 69%,rgba(48,38,186,.68) 80%,rgba(70,32,170,.68) 91%,rgba(46,20,128,.68)),
   linear-gradient(180deg,var(--gl-tint),var(--gl-ink));
  backdrop-filter:blur(26px) saturate(1.8) brightness(1.06);-webkit-backdrop-filter:blur(26px) saturate(1.8) brightness(1.06);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 var(--gl-edge-soft),inset 1px 0 0 var(--gl-edge-soft),inset 0 0 46px rgba(150,190,255,.13),

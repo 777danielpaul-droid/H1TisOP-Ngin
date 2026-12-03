@@ -9,7 +9,9 @@ import{drawFrameScaled,drawFullFrame,groupScale}from'./sprites.js';
 import{skinName}from'./skins.js';
 import{F_TECH}from'./fonts.js';
 import{NEON_MINT,NEON_MINT_GLOW}from'./fonts.js';
+import{glitch}from'./titlefx.js';
 import{drawSlots,slotOpenRect}from'./slotui.js';
+import{teslaPanel}from'./tesla.js';
 // Booster-Overlay (Taste B im Startmenü bzw. nach Story-Ende): Übersicht mit Sammlung, Booster öffnen mit Karten-Aufdeckung, Shop (Taste P / Button) zum Kaufen von Boostern für Coins.
 // u = {open, mode:'main'|'reveal'|'shop'|'sell' (Karten gegen Coins tauschen; u.sell = {kartenId:anzahl}), rewards, t, sel, msg, msgAt}  (Zustand liegt in renderer.lootUi, Tasten in main.js)
 export const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -118,7 +120,7 @@ export function boosterArtVector(g,hud,cx,cy,w,h,col,n,tilt=0){const count=Math.
   // Alien insignia / energy core.
   const rr=Math.min(w*.27,h*.15),ey=y+h*.47;g.save();g.translate(0,ey);g.rotate(Math.PI/4);g.strokeStyle=col;g.lineWidth=1.5;g.shadowColor=col;g.shadowBlur=10;g.strokeRect(-rr,-rr,rr*2,rr*2);g.rotate(-Math.PI/4);g.beginPath();g.arc(0,0,rr*.58,0,Math.PI*2);g.stroke();g.fillStyle='#eaffff';g.shadowBlur=12;g.fillRect(-2,-2,4,4);g.restore();g.restore();
   g.fillStyle='rgba(220,250,255,.86)';g.fillRect(x+7,y+5,w-14,1);g.fillRect(x+7,y+h-6,w-14,1);
-  hud.txt(g,'H!T',0,y+h*.32,Math.round(w*.28),'#efffff','center',col);hud.txt(g,'XENOS / SUPPLY',0,y+h*.72,Math.max(7,Math.round(w*.09)),NEON_MINT,'center',NEON_MINT_GLOW);
+  hud.txt(g,'H!T',0,y+h*.32,Math.round(w*.28),'#efffff','center',col);glitch(g,()=>hud.txt(g,'XENOS / SUPPLY',0,y+h*.72,Math.max(7,Math.round(w*.09)),NEON_MINT,'center',NEON_MINT_GLOW));
   g.restore()}}
 
 export const SHOP_PACK_H=118,SHOP_STYLE=[{d:2,c:8,k:'first'},{d:17,c:2,k:'first'},{d:18,c:6,k:'first'}];   // Motiv/Farbe der Packs im Shop (1 / 3 / 5 Booster)
@@ -135,19 +137,35 @@ function lootBackdrop(g,hud,u){
 function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer(g,x,y,w,h,r);g.clip();g.drawImage(u.bgFrost,0,0,W,H);g.restore()}
 // Große Loot-Panels (Shop, Vault, Tausch): fast durchsichtig, gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel) – dünner Verlauf, heller Rand, kein Glanzstreifen
 function frostDeck(g,hud,u){
- g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(105,172,240,.07)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
- g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.fillStyle='rgba(109,230,237,.85)';g.fillRect(32,26,90,2);g.fillRect(W-122,H-28,90,2);g.restore()}
-function glassCard(g,hud,r,on,u){
- frostFill(g,hud,u||{},r.x,r.y,r.w,r.h,15);g.shadowColor=on?'rgba(127,232,255,.85)':'rgba(0,4,20,.55)';g.shadowBlur=on?24:12;g.fillStyle='rgba(8,18,46,.20)';hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.fill();g.shadowBlur=0;
- const gl=g.createLinearGradient(r.x,r.y,r.x+r.w,r.y+r.h);gl.addColorStop(0,on?'rgba(255,255,255,.34)':'rgba(255,255,255,.22)');gl.addColorStop(.35,'rgba(150,200,255,.07)');gl.addColorStop(1,on?'rgba(127,232,255,.18)':'rgba(120,160,255,.10)');g.fillStyle=gl;hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.fill();
- g.strokeStyle=on?'#ffffff':'rgba(255,255,255,.45)';g.lineWidth=on?1.8:1;hud.kChamfer(g,r.x+1,r.y+1,r.w-2,r.h-2,14);g.stroke();
- g.strokeStyle='rgba(127,232,255,.22)';g.lineWidth=1;hud.kChamfer(g,r.x+6,r.y+6,r.w-12,r.h-12,10);g.stroke();
- g.fillStyle='rgba(255,255,255,.55)';g.fillRect(r.x+16,r.y+4,r.w*.34,1.5)}
+ g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(124,110,235,.08)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
+ g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.restore();
+ teslaPanel(g,{x:14,y:12,w:W-28,h:H-24},()=>hud.kChamfer(g,15,13,W-30,H-26,22))}   // Tesla-Kugel im Glas, hinter den Karten
+// Neon-Leuchtrahmen wie bei den Karten der Charakterwahl (select.js): mehrlagiger Glow in der Kartenfarbe (gh = weich ein-/ausblendende Stärke 0..1)
+function neonGlow(g,hud,r,col,gh,corner=15){
+ if(!(gh>.01))return;
+ g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.fill();
+ g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=30;g.lineJoin='round';
+ [[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.stroke()});
+ g.restore()}
+// Kartenrand wie in select.js (glassPanel): dünne Glaskante + Innenlinie in Kartenfarbe; ausgewählt zusätzlich farbiger Kantenschein + Neon-Glow (kein weißer Rahmen mehr)
+function cardEdge(g,hud,r,on,u,col,key){
+ hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();
+ hud.kChamfer(g,r.x+5,r.y+5,r.w-10,r.h-10,11);g.strokeStyle=`${col}55`;g.lineWidth=1;g.stroke();
+ const gl=u.gl||(u.gl={}),cv=gl[key]||0,gh=gl[key]=cv+((on?1:0)-cv)*.2;
+ if(on){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,r.x-2,r.y-2,r.w+4,r.h+4,15);g.stroke();g.restore()}
+ neonGlow(g,hud,r,col,gh)}
+function glassCard(g,hud,r,on,u,col='#7fe8ff',key=0,edge=true){u=u||{};
+ frostFill(g,hud,u,r.x,r.y,r.w,r.h,15);
+ hud.kChamfer(g,r.x,r.y,r.w,r.h,15);const glass=g.createLinearGradient(0,r.y,0,r.y+r.h);
+ glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,r.x,r.y,r.w,r.h);
+ g.save();hud.kChamfer(g,r.x+2,r.y+2,r.w-4,r.h-4,13);g.clip();g.fillStyle=`${col}10`;g.fillRect(r.x+2,r.y+2,r.w-4,r.h-4);g.restore();
+ g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.clip();const sheen=g.createLinearGradient(r.x,0,r.x+r.w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(r.x,r.y,r.w,r.h);g.restore();
+ if(edge)cardEdge(g,hud,r,on,u,col,key)}
 export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScroll(u);
- g.save();hud.kChamfer(g,V.x-10,V.y-8,V.w+20,V.h+16,16);g.clip();g.translate(-sc,0);
+ g.save();hud.kChamfer(g,V.x-10,V.y-34,V.w+20,V.h+68,16);g.clip();g.translate(-sc,0);
  SHOP.forEach((o,i)=>{const r=shopCardRect(i),on=i===sel,ok=canBuy(i),col=ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
-  glassCard(g,hud,r,on,u);
+  glassCard(g,hud,r,on,u,col,i);
   boosterArt(g,hud,cx,r.y+88,r.w<130?64:76,SHOP_PACK_H,ok?'#69e9ef':'#596c83',o.n,on?-.05:0,SHOP_STYLE[i%SHOP_STYLE.length],ok?1:.5);
   hud.txt(g,o.n===1?'1 BOOSTER':o.n+' BOOSTER',cx,r.y+170,r.w<130?16:19,'#ffffff','center',on?col:null);
   if(o.n>1)hud.txt(g,'SPARE '+Math.round((1-o.price/(o.n*SHOP[0].price))*100)+' %',cx,r.y+188,r.w<130?10:11,'#7dff9a','center');
@@ -157,7 +175,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
  const figW=shopCardRect(SHOP.length).w-(shopCardRect(SHOP.length).w<130?2:24),figS=groupScale(CHAR_SHOP.map(o=>CHARACTERS[o.id]),figW,128);   // gemeinsamer Maßstab nach den Spiel-Größenverhältnissen (sprites.js, SPRITE_CHARS.rs)
  CHAR_SHOP.forEach((o,j)=>{const i=SHOP.length+j,r=shopCardRect(i),on=i===sel,own=ownsChar(o.id),ok=canBuyChar(o.id),ch=CHARACTERS[o.id],col=own?'#7dff9a':ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(sc,sc);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
-  glassCard(g,hud,r,on,u);
+  glassCard(g,hud,r,on,u,ch.glow||col,i);
   g.save();g.shadowColor=ch.glow;g.shadowBlur=on?18:8;if(!(figS&&drawFrameScaled(g,ch,cx,r.y+12+128,figS)))drawFullFrame(g,ch,r.x+(r.w<130?14:30),r.y+12,r.w-(r.w<130?28:60),128);g.restore();
   hud.txt(g,ch.name,cx,r.y+170,r.w<115?14:r.w<130?16:19,'#ffffff','center',on?col:null);
   hud.txt(g,'KÄMPFER FREISCHALTEN',cx,r.y+188,r.w<115?7:r.w<130?8:10,'#9bbcc2','center');
@@ -168,7 +186,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
   g.restore()});
  {const i=shopOnlineIndex(),r=shopCardRect(i),on=i===sel,cx=r.x+r.w/2;
   g.save();g.translate(cx,r.y+r.h/2);const z=on?1.05+.012*Math.sin(u.t*.12):.97;g.scale(z,z);g.translate(-cx,-(r.y+r.h/2));g.globalAlpha=on?1:.88;
-  glassCard(g,hud,r,on,u);
+  glassCard(g,hud,r,on,u,'#ff7ae6',i,false);
   const im=shirtImg();
   g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.clip();
   if(im){const sx=im.naturalWidth*.18,sy=im.naturalHeight*.12,sw=im.naturalWidth*.64,sh=im.naturalHeight*.88,k=Math.max(r.w/sw,r.h/sh),dw=sw*k,dh=sh*k;
@@ -183,7 +201,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
   hud.txt(g,'TICKETS  '+LOOT.tickets,cx,r.y+r.h-32,12,'#ffd23f','center');
   hud.txt(g,'kawaii-clothes.onrender.com',cx,r.y+r.h-14,8,'#b79bc9','center');
   g.restore();
-  g.save();hud.kChamfer(g,r.x+1,r.y+1,r.w-2,r.h-2,14);g.strokeStyle=on?'#ffffff':'rgba(255,255,255,.45)';g.lineWidth=on?1.8:1;g.stroke();g.restore();
+  cardEdge(g,hud,r,on,u,'#ff7ae6',i);
   g.restore()}
  g.restore();
  const max=shopMaxScroll();if(max>0){const V=shopViewport(),s=shopScroll(u),tw=Math.max(48,V.w*V.w/(V.w+max)),tx=V.x+(V.w-tw)*s/max;
@@ -242,7 +260,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,NEON_MINT,'center',NEON_MINT_GLOW)
+ glitch(g,()=>hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,NEON_MINT,'center',NEON_MINT_GLOW))
 
  statStrip(g,hud,u);
  if(u.mode==='shop')drawShop(g,hud,u);
