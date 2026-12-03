@@ -368,6 +368,30 @@ export class Hud {
   }
   // Abgeschrägtes Rechteck (Pfad)
   // flip = an der senkrechten Mittelachse des Rechtecks gespiegelt (Ecken oben rechts + unten links abgeschrägt)
+  // Saphir-/Ultraviolett-Tönung der großen Glas-Paneele: ungleichmäßig und schillernd (iridisierend), links↔rechts über die Bildbreite gespiegelt.
+  // Füllt den aktuellen Pfad (x,y,w,h = dessen Umriss); Verlauf in Bildkoordinaten (0..W), damit linke und rechte Konsole Spiegelbilder sind.
+  sapphire(g, x, y, w, h) {
+    const W = this.W, H = this.H, A = .68;
+    const base = g.createLinearGradient(0, 0, W, 0);
+    [[0, '84,24,196'], [.09, '112,38,216'], [.2, '50,34,226'], [.31, '14,70,240'], [.41, '26,124,252'], [.5, '14,76,240'],
+     [.59, '26,124,252'], [.69, '14,70,240'], [.8, '50,34,226'], [.91, '112,38,216'], [1, '84,24,196']]
+      .forEach(([o, c]) => base.addColorStop(o, 'rgba(' + c + ',' + A + ')'));
+    g.fillStyle = base; g.fill();
+    g.save(); g.clip();
+    for (let m = 0; m < 2; m++) {   // m=1: Spiegelbild für die rechte Hälfte
+      g.save();
+      if (m) { g.translate(W, 0); g.scale(-1, 1); }
+      const band = g.createLinearGradient(0, -H * .25, W * .5, H * 1.25);
+      [[0, 'rgba(112,40,218,.32)'], [.18, 'rgba(22,140,255,.18)'], [.38, 'rgba(70,30,224,.30)'], [.56, 'rgba(20,100,250,.10)'],
+       [.74, 'rgba(24,160,242,.20)'], [1, 'rgba(96,36,214,.28)']].forEach(([o, c]) => band.addColorStop(o, c));
+      g.fillStyle = band; g.fillRect(0, 0, W * .5, H);
+      const bl = g.createRadialGradient(W * .22, H * .34, 0, W * .22, H * .34, H * .62);
+      bl.addColorStop(0, 'rgba(40,170,255,.24)'); bl.addColorStop(.6, 'rgba(40,120,255,.08)'); bl.addColorStop(1, 'rgba(40,120,255,0)');
+      g.fillStyle = bl; g.fillRect(0, 0, W * .5, H);
+      g.restore();
+    }
+    g.restore();
+  }
   kChamfer(g, x, y, w, h, c = 10, flip = false) {
     g.beginPath();
     if (flip) {

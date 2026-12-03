@@ -135,7 +135,7 @@ function lootBackdrop(g,hud,u){
 function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer(g,x,y,w,h,r);g.clip();g.drawImage(u.bgFrost,0,0,W,H);g.restore()}
 // Große Loot-Panels (Shop, Vault, Tausch): fast durchsichtig, gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel) – dünner Verlauf, heller Rand, kein Glanzstreifen
 function frostDeck(g,hud,u){
- g.save();hud.kChamfer(g,14,12,W-28,H-24,22);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(105,172,240,.07)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
+ g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(105,172,240,.07)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
  g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.fillStyle='rgba(109,230,237,.85)';g.fillRect(32,26,90,2);g.fillRect(W-122,H-28,90,2);g.restore()}
 function glassCard(g,hud,r,on,u){
  frostFill(g,hud,u||{},r.x,r.y,r.w,r.h,15);g.shadowColor=on?'rgba(127,232,255,.85)':'rgba(0,4,20,.55)';g.shadowBlur=on?24:12;g.fillStyle='rgba(8,18,46,.20)';hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.fill();g.shadowBlur=0;

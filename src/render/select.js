@@ -222,7 +222,7 @@ export class SelectScreen{
  // Die Combatant Bay (BAY, flip=false) und die Subject-Data-Konsole (PNL, flip=true) benutzen dieselbe Funktion -> immer symmetrisch.
   glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
   if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);hud.kChamfer(g,x,y,w,h,corner,flip);const glass=g.createLinearGradient(0,y,0,y+h);
-  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(105,172,240,.08)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();
+  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(105,172,240,.08)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
   g.save();hud.kChamfer(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2),flip);g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
   g.save();hud.kChamfer(g,x,y,w,h,corner,flip);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
   g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4),flip);g.strokeStyle=`${col}55`;g.stroke();

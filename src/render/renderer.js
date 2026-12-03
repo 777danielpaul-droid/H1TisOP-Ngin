@@ -25,6 +25,15 @@ import{drawStoryHud,storyMobBars,storyWorld}from'./storyhud.js';
 // Story-Hintergrund: ein Bild über die ganze Levellänge (Kamera-Bereich von LV.x0 bis LV.x1 + Finale-Gebäude), bewegt sich mit px der Kamera (< 1 = Fernparallaxe, damit das Bild nicht übermäßig vergrößert werden muss)
 const STORY_ZOOM=.88,STORY_FINALE_VIEW=460,STORY_BG_PX=.3;
 const storyBgAnchor=()=>{const hw=W/2/STORY_ZOOM;return{wy:GROUND,dy:40,px:STORY_BG_PX,zb:STORY_ZOOM,cy0:H-H/2/STORY_ZOOM,rise:JUMP_RISE+20,range:{min:Math.max(LV.x0,WORLD.x0)+hw,max:Math.min(LV.x1+STORY_FINALE_VIEW,WORLD.x1)-hw}}};
+// Lesbarkeit: JEDE Canvas-Schrift (Menüs, HUD, Kampf) bekommt einen ganz dezenten dunklen Schatten (2 px nach unten, ~90 % Schwarz, leicht weich) – kein 3D-Effekt.
+// Gilt auch bei Grafik „Niedrig“ (dort ist shadowBlur abgeschaltet; der harte 2-px-Schatten bleibt). Text mit eigenem Leuchten (shadowBlur/shadowColor gesetzt) bleibt unverändert.
+if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.__txtShadow){
+ const P=CanvasRenderingContext2D.prototype,ft=P.fillText;P.__txtShadow=true;
+ P.fillText=function(s,x,y,mw){
+  if(this.shadowBlur>0||this.shadowOffsetX||this.shadowOffsetY||(this.shadowColor&&this.shadowColor!=='rgba(0, 0, 0, 0)'&&this.shadowColor!=='transparent'))return mw===undefined?ft.call(this,s,x,y):ft.call(this,s,x,y,mw);
+  this.shadowColor='rgba(0,0,0,.9)';this.shadowOffsetY=2;this.shadowBlur=3;
+  mw===undefined?ft.call(this,s,x,y):ft.call(this,s,x,y,mw);
+  this.shadowColor='rgba(0, 0, 0, 0)';this.shadowOffsetY=0;this.shadowBlur=0}}
 const DEMO_PAD=60;   // Titel-Demo: Abstand der Kämpfer zum Bildrand (px), damit sie am Rand nicht halb aus dem Bild ragen
 // Render-Pipeline:  [Screen-Shake] → [Kamera-Transform: Stage, Fighter, Projektile, Partikel, Debug-Boxen] → restore → [HUD unskaliert]
 export class Renderer{
