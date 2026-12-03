@@ -22,7 +22,7 @@ import{skinCount,skinName}from'./render/skins.js';
 import{THEMES}from'./render/stage.js';
 import{hitDealerOpt}from'./render/storyhud.js';
 import{ITEMS}from'./core/items.js';
-import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
+import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,coinsRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
 import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRect,slotBackRect,slotBonusRect,slotBegin,slotPickBonus}from'./render/slotui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
@@ -254,6 +254,7 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(st!=='select'){const bs=endBtns();for(let i=0;i<bs.length;i++){const r=endBtnRect(i,bs.length);if(inR(r,...L)){endHot=i;return r}}return null}
  if(start&&hitStartSel(...L))return startSelRect();
  if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect();if(inR(boosterRect(),...L))return boosterRect()}
+ if(inR(coinsRect(),...L))return coinsRect();   // Coins-Anzeige leuchtet beim Hover wie die anderen Knöpfe oben
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
  const md=hitMode(...L);if(md>=0)return{x:MODE_PILL.x+md*MODE_PILL.w/4,y:MODE_PILL.y,w:MODE_PILL.w/4,h:MODE_PILL.h};
  if(a.mode==='melee'&&a.vs.step===0&&!a.vs.locked[0]&&!a.vs.locked[1]){const mo=hitMeleeOpt(...L,a.cpu);if(mo>=0)return MELEE_OPTS[mo]}

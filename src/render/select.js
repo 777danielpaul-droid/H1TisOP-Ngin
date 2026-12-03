@@ -295,7 +295,7 @@ export class SelectScreen{
    hud.fam(F_TECH,()=>{
    if(lock){const ft=dig('KAPITEL '+(arcade.chapter+1)+' GESPERRT – schließe Kapitel '+arcade.chapter+' ab');this.tagPlate(g,ft,W-24,480,10,'right','#8f7bff');hud.lab(g,ft,W-24,480,10,'#a899e0','right',2,null,'600')}})}}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
-  ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true})});
+  ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true,pod:true})});
   }
  title(g,t,W,sub,col='#9fe8ff'){const hud=this.hud;
   hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'t:'+sub));

@@ -53,14 +53,14 @@ export class Renderer{
   const u=this.g;u.setTransform(s,0,0,s,0,0);if(!this.sel.launching){const h=this.hud,t=this.selT,pk=LOOT.packs>0,bb=boosterRect(),cb=coinsRect();   // Booster + Coins oben rechts (Anzahl der gesammelten)
    // Obere Leiste rechts = exaktes Spiegelbild der Modus-Leiste links (modePill in select.js): Schräge gespiegelt (flip), Farbwechsel cyan/violett spiegelbildlich, gleiche Schriftgröße
    //   links:  ARCADE(cyan) · STORY(violett) · 2 SPIELER(cyan) · MELEE(violett)   rechts: STARTSEITE(violett) · SHOP/KI-KAMPF(cyan) · BOOSTER(violett) · COINS(cyan)
-   h.kBtn(u,bb.x,bb.y,bb.w,bb.h,'',{col:'#b98bff',on:pk,dim:!pk,t,size:12,flip:true,blur:true});
+   h.kBtn(u,bb.x,bb.y,bb.w,bb.h,'',{col:'#b98bff',on:pk,dim:!pk,t,size:12,flip:true,blur:true,pod:true});
    boosterArt(u,h,bb.x+22,bb.y+13,14,18,'#b98bff',1,0,null,pk?1:.55);
    h.txt(u,'× '+LOOT.packs,bb.x+49,bb.y+18,12,pk?'#f8fdff':'#c9d4e0','center','#b98bff');
-   h.kBtn(u,cb.x,cb.y,cb.w,cb.h,'COINS '+LOOT.coins,{col:'#7fe8ff',t,size:12,flip:true,blur:true});
-   {const r=startSelRect();h.kBtn(u,r.x,r.y,r.w,r.h,'START',{col:'#b98bff',t,size:12,flip:true,blur:true})}   // 4. Knopf rechts: zurück zur Startseite (Demokampf)
-   if(!A.pvp){const sb=shopSelRect();h.kBtn(u,sb.x,sb.y,sb.w,sb.h,'SHOP',{col:'#7fe8ff',t,size:12,flip:true,blur:true});   // Shop-Knopf neben dem Booster-Zähler
+   h.kBtn(u,cb.x,cb.y,cb.w,cb.h,'COINS '+LOOT.coins,{col:'#7fe8ff',t,size:12,flip:true,blur:true,pod:true});
+   {const r=startSelRect();h.kBtn(u,r.x,r.y,r.w,r.h,'START',{col:'#b98bff',t,size:12,flip:true,blur:true,pod:true})}   // 4. Knopf rechts: zurück zur Startseite (Demokampf)
+   if(!A.pvp){const sb=shopSelRect();h.kBtn(u,sb.x,sb.y,sb.w,sb.h,'SHOP',{col:'#7fe8ff',t,size:12,flip:true,blur:true,pod:true});   // Shop-Knopf neben dem Booster-Zähler
     }
-   else if(A.mode==='versus'||A.mode==='aivsai'){const sb=shopSelRect(),ai=A.mode==='aivsai';h.kBtn(u,sb.x,sb.y,sb.w,sb.h,ai?'2 SPIELER':'KI-KAMPF',{col:'#7fe8ff',on:ai,t,size:12,flip:true,blur:true});
+   else if(A.mode==='versus'||A.mode==='aivsai'){const sb=shopSelRect(),ai=A.mode==='aivsai';h.kBtn(u,sb.x,sb.y,sb.w,sb.h,ai?'2 SPIELER':'KI-KAMPF',{col:'#7fe8ff',on:ai,t,size:12,flip:true,blur:true,pod:true});
     }}
   drawLoot(u,this.hud,this.lootUi);this.hov.draw(u,this.hud)}
  draw(game){if(this.useGL&&!this.glp.ok)this.applyGfx();if(game.arcade&&game.arcade.state==='select')return this.drawSelect(game);

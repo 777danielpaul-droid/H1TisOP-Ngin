@@ -423,6 +423,10 @@ export class Hud {
       if (flip) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-(x + w / 2), 0); }
       // Leuchten aus gestapelten, immer dickeren, transparenten Linien: funktioniert auch bei Grafik „Niedrig“ (ohne shadowBlur); mit shadowBlur wird es noch weicher
       g.strokeStyle = `rgb(${rgb})`; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 24; g.lineJoin = 'round';
+      if (o.pod) {   // gleicher Leuchtrahmen wie die Kämpferkarten: additive Flächenaufhellung + gestapelte Kantenlinien
+        g.globalCompositeOperation = 'lighter'; g.shadowBlur = 30; g.fillStyle = `rgb(${rgb})`; g.globalAlpha = .16; path(); g.fill();
+        [[22, .07], [14, .12], [8, .2], [3, .6], [1.5, 1]].forEach(([lw, ga]) => { g.lineWidth = lw; g.globalAlpha = ga; path(); g.stroke(); });
+      } else
       [[26, .07], [18, .11], [12, .17], [7, .28], [3, 1]].forEach(([lw, ga]) => { g.lineWidth = lw; g.globalAlpha = ga; path(); g.stroke(); });
       g.restore();
     }
