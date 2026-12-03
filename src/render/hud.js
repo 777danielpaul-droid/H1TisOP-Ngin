@@ -376,7 +376,8 @@ export class Hud {
   // Tansanit-Tönung der großen Glas-Paneele: tiefes Indigo-Blau mit violettem Schimmer (Pleochroismus: je nach Blickwinkel mal blauer, mal violetter),
   // dazu feine, helle Facettenbänder wie in einem geschliffenen Stein. Links↔rechts über die Bildbreite gespiegelt.
   // Füllt den aktuellen Pfad (x,y,w,h = dessen Umriss); Verlauf in Bildkoordinaten (0..W), damit linke und rechte Konsole Spiegelbilder sind.
-  tanzanite(g, x, y, w, h) {
+  tanzanite(g, x, y, w, h, k = 1) {   // k < 1 nimmt Deckkraft aus der Tönung (Standard 1 = unverändert)
+    g.save(); g.globalAlpha *= k;
     const W = this.W, H = this.H, A = .74;
     const base = g.createLinearGradient(0, 0, W, 0);
     [[0, '46,20,128'], [.08, '70,32,170'], [.19, '48,38,186'], [.3, '30,50,194'], [.41, '40,66,210'], [.5, '28,44,180'],
@@ -404,8 +405,9 @@ export class Hud {
       g.restore();
     }
     g.restore();
+    g.restore();
   }
-  sapphire(g, x, y, w, h) { this.tanzanite(g, x, y, w, h); }   // alter Name bleibt als Alias, damit alle Aufrufer (select.js, lootui.js) weiter funktionieren
+  sapphire(g, x, y, w, h, k = 1) { this.tanzanite(g, x, y, w, h, k); }   // alter Name bleibt als Alias, damit alle Aufrufer (select.js, lootui.js) weiter funktionieren
   kChamfer(g, x, y, w, h, c = 10, flip = false) {
     // Alle vier Ecken abgeschnitten (Oktagon) – global für alle Glaspaneele und Karten. flip bleibt aus Kompatibilitätsgründen erhalten.
     g.beginPath();

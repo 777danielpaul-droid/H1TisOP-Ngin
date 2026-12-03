@@ -19,6 +19,7 @@ import{THEMES}from'./stage.js';
 import{NeonFog}from'./fog.js';
 import{teslaPanel}from'./tesla.js';
 import{PCB,pcbPanel}from'./pcb.js';
+const CONSOLE_TINT=.64;   // Deckkraft der Tansanit-Tönung in den großen Konsolen (Combatant Bay, Subject Data, 2P/Melee-Hälften): 1 = wie die kleinen Karten, kleiner = durchsichtiger
 // Startmenü: Kämpferliste links (kleine Figuren ohne Rahmen), rechts Profil des gewählten/gehoverten Kämpfers (Porträt + Kampfwerte).
 export const GRID={cols:3,w:146,h:176,x:30,y:116};
 // Rondell (Arcade/Story): immer 3 Figuren sichtbar, die mittlere ist die gewählte. Links/Rechts schaltet eine weiter.
@@ -228,16 +229,16 @@ export class SelectScreen{
    g.save();for(let k=0;k<N;k++){const on=k===cur;g.globalAlpha=on?1:.4;g.fillStyle=on?'#ffffff':'#8f95d8';g.beginPath();g.arc(CAR.cx+(k-(N-1)/2)*16,CAR.base+82+0,on?4:3,0,7);g.fill()}g.restore()}}
  // Rahmen einer Konsole: Fläche, Außenkante, innere Haarlinie, Akzentstriche oben + unten. flip=true ergibt das exakte Spiegelbild (Schrägen, Akzente, Farben vertauscht).
  // Die Combatant Bay (BAY, flip=false) und die beiden Hälften der Subject-Data-Konsole (PNL_*, flip=true) benutzen dieselbe Funktion -> gleiche Optik.
-  glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
+  glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
    const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
   if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);const glass=g.createLinearGradient(0,y,0,y+h);
-  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
+  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h,tint);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
   g.save();cp(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2));g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
   g.save();cp(g,x,y,w,h,corner);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
   g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();cp(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4));g.strokeStyle=`${col}55`;g.stroke();
   g.restore()}
  consoleFrame(g,r,flip,fill,cutAll=false){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
-  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll);
+  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll,CONSOLE_TINT);   // große Konsolen: Tönung etwas transparenter
   // Hintergrund-Effekt im Glas, hinter Figuren/Texten/Karten/Controls: Leiterbahn (Default) oder Tesla (Menü-Umschalter).
   const clip=()=>cutAll?cutAllCorners(g,x+1,y+1,w-2,h-2,18):this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
   if(PCB.mode==='tesla')teslaPanel(g,r,clip,[x+w/2>W/2?x:x+w,y+h/2]);
