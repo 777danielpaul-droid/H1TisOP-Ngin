@@ -31,7 +31,7 @@ import{Renderer}from'./render/renderer.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
-import{hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,CHAPTER_RECT}from'./render/select.js';
+import{BANDEROLE_LINKS,hitLink,linkRect,hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,CHAPTER_RECT}from'./render/select.js';
 import{studioOpen,studioIsOpen,studioLoadSaved}from'./render/customstudio.js';
 import{BgPanel}from'./render/bgpanel.js';
 import{Intro}from'./render/intro.js';
@@ -310,6 +310,7 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect();if(inR(boosterRect(),...L))return boosterRect()}
  if(inR(coinsRect(),...L))return coinsRect();   // Coins-Anzeige leuchtet beim Hover wie die anderen Knöpfe oben
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
+ {const li=hitLink(...L);if(li>=0)return linkRect(li)}   // Banderole unten: Links
  const md=hitMode(...L);if(md>=0)return{x:MODE_PILL.x+md*MODE_PILL.w/4,y:MODE_PILL.y,w:MODE_PILL.w/4,h:MODE_PILL.h};
  if(a.mode==='melee'&&a.vs.step===0&&!a.vs.locked[0]&&!a.vs.locked[1]){const mo=hitMeleeOpt(...L,a.cpu);if(mo>=0)return MELEE_OPTS[mo]}
  if(a.pvp){const v=a.vs;if(v.step===1){const SN=THEMES.length+1,j=hitStage(...L,SN);if(j>=0&&a.stageOpen(j)){const b=stageRect(j,SN),sc=v.stage===j?1.06:.96,w=b.w*sc,h=b.h*sc,cx=b.x+b.w/2;return{x:cx-w/2,y:b.y+b.h/2-h/2,w,h}}return null}const h=hitVsCar(...L);return h?vcarPodRect(h.pl,h.off):null}
@@ -335,6 +336,7 @@ canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&
  if(arcade.state==='select'&&!arcade.pvp&&lootCan()){const L=logical(e);if(hitShopSel(...L)){lootOpen('shop');return}if(inR(boosterRect(),...L)){lootOpen('main');return}}
  if(arcade.state!=='select'&&canvasMenu()){const L=logical(e),bs=endBtns();for(let i=0;i<bs.length;i++)if(inR(endBtnRect(i,bs.length),...L)){bs[i].fn();return}return}
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;const L=logical(e);
+ {const li=hitLink(...L);if(li>=0){window.open(BANDEROLE_LINKS[li].url,'_blank','noopener,noreferrer');return}}   // Banderole unten: Link direkt öffnen
  const md=hitMode(...L);if(md>=0){arcade.setMode(['arcade','story','versus','melee'][md]);return}
  if((arcade.mode==='versus'||arcade.mode==='aivsai')&&hitShopSel(...L)){arcade.setMode(arcade.mode==='versus'?'aivsai':'versus');return}
  if(arcade.mode==='melee'&&arcade.vs.step===0&&!arcade.vs.locked[0]&&!arcade.vs.locked[1]){const mo=hitMeleeOpt(...L,arcade.cpu);if(mo>=0){if(mo===0)arcade.toggleCpu();else if(mo===1)setDiff((arcade.difficulty+1)%AI_LEVELS.length);else if(mo===2)arcade.cycleStocks();return}}

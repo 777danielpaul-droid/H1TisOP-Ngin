@@ -112,6 +112,9 @@ export const drawLogo=(g,cx,cy,s=42,key='')=>runFx(LG,g,cx,cy,s,key,{text:TITLE_
 export const drawFight=(g,cx,cy,s=60,key='fight')=>runFx(LF,g,cx,cy,s,key,{text:'FIGHT!',approach:233});
 export const drawCount=(g,cx,cy,s=112,n=3)=>runFx(LK,g,cx,cy,s,'cd:'+n,{text:String(n),approach:130});   // Countdown-Ziffer: gleicher Look wie K.O. (jede Ziffer schlägt neu ein)
 export const drawKO=(g,cx,cy,s=72,text='K.O.')=>runFx(LK,g,cx,cy,s,'ko:'+text,{text,approach:200});
+// Zusatzzeilen unter dem K.O. (Gewinner, Punkte): gleicher Look/Blitz-Einschlag wie K.O. und FIGHT!, je Zeile ein eigener Zustand (i = 0..2), schlägt neu ein, sobald sich der Text ändert
+const LS=[mkFx(),mkFx(),mkFx()];
+export const drawLine=(g,cx,cy,s,text,i=0)=>runFx(LS[i],g,cx,cy,s,'ln'+i+':'+text,{text,approach:200});
 
 // --- Blitz-Aura für die Siegesanimation von H!T: gleiche Blitze/Farben/Flackern wie der Titel, rund um den Körper (Weltkoordinaten) ---
 // cx,cy = Körpermitte, w = Breite, hh = „Texthöhe“ des Körpers, u = Längeneinheit (wie die Schriftgröße), k = Einblend-Faktor 0..1

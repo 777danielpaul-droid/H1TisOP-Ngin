@@ -48,6 +48,13 @@ export const MELEE_OPTS=[{x:710.5,y:12,w:73.5,h:26},{x:710.5,y:46,w:113.25,h:26}
 export function hitMeleeOpt(lx,ly,cpu=true){for(let i=0;i<3;i++){if(i&&!cpu)break;const r=MELEE_OPTS[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
 export const MODE_PILL={x:14,y:12,w:318,h:26};
 export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie hitChapter
+// Banderole am unteren Bildrand aller Auswahlmenüs: zwei direkte Links (meine anderen Webseiten), Optik wie die Überschrift „WÄHLE DEINEN KÄMPFER“ (Neon-Mint, Leuchten, Glitch).
+// Links und rechts neben dem Tastenhinweis (Mitte, DOM). Text, Adresse und Lage hier ändern; cx = Mitte des Links.
+export const BANDEROLE={x:10,y:513,w:W-20,h:26,size:11,sp:2};
+export const BANDEROLE_LINKS=[{label:'AIToys.tech',url:'http://aitoys.tech',cx:170},{label:'Kawaii-Clothes.onrender.com',url:'https://kawaii-clothes.onrender.com',cx:790}];
+const BLINK_R=BANDEROLE_LINKS.map(l=>{const tw=l.label.length*(BANDEROLE.size*.56+BANDEROLE.sp)+28;return{x:l.cx-tw/2,y:BANDEROLE.y,w:tw,h:BANDEROLE.h}});   // Klickfläche (feste Rechtecke, Identität dient auch dem Hover-Vergleich)
+export const linkRect=i=>BLINK_R[i];
+export function hitLink(lx,ly){for(let i=0;i<BLINK_R.length;i++){const r=BLINK_R[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
 export function hitChapter(lx,ly){return lx>=W-300&&lx<=W-16&&ly>=478&&ly<=506}   // Kapitel-Zeile im Story-Menü (rechts unten)
 export function hitMode(lx,ly){const m=MODE_PILL;if(ly<m.y||ly>m.y+m.h||lx<m.x||lx>m.x+m.w)return -1;return Math.min(3,Math.floor((lx-m.x)/(m.w/4)))}
 // Stage-Karten (Versus): 5 Level + Zufall – jetzt mit echten Vorschaubildern der Kampf-Hintergründe
@@ -152,7 +159,7 @@ export class SelectScreen{
   const f=g.createLinearGradient(0,y-size*.74,0,y);f.addColorStop(0,col);f.addColorStop(.3,selMixHex(col,.6));f.addColorStop(.5,selMixHex(col,.92));f.addColorStop(.7,selMixHex(col,.6));f.addColorStop(1,col);   // Neon-Röhre: Mitte hell/weiß, zu den Rändern Farbe
   g.fillStyle=f;g.globalAlpha=a0*gh;g.fillText(txt,x,y);g.restore()}
  wrap(g,s,size,maxW){const out=[];let line='';for(const w of String(s).split(' ')){const tr=line?line+' '+w:w;if(line&&this.hud.mw(g,tr,size)>maxW){out.push(line);line=w}else line=tr}if(line)out.push(line);return out}
- draw(g,arcade,t,W,H){if(arcade.pvp)return this.drawVs(g,arcade,t,W,H);const hud=this.hud;
+ draw(g,arcade,t,W,H){this.banderole(g);if(arcade.pvp)return this.drawVs(g,arcade,t,W,H);const hud=this.hud;
   // Main character bay: dark glass console, machined corners and restrained cyan telemetry. Spiegelbild der Subject-Data-Konsole rechts (profile()).
   const bay=g.createLinearGradient(0,BAY.y,0,BAY.y+BAY.h);bay.addColorStop(0,'rgba(7,19,28,.54)');bay.addColorStop(1,'rgba(10,10,18,.40)');
   this.consoleFrame(g,BAY,BAY_FLIP,bay);g.save();
@@ -306,6 +313,13 @@ export class SelectScreen{
   if(arcade.mode==='story'){const c=CHAPTERS[arcade.chapter-1],nx=CHAPTERS[arcade.chapter],lock=nx&&!arcade.chapterOpen(arcade.chapter+1);   // Kapitelwahl (K / Klick): Kapitel 2+ erst nach Abschluss des Vorgängers
    hud.fam(F_TECH,()=>{
    })}}
+ // Banderole: dunkle Glasleiste mit Neon-Mint-Kante, darauf die beiden Links im Stil der Überschrift (glitch + lab mit Mint-Leuchten). Hover: kräftigeres Leuchten + Unterstrich.
+ banderole(g){const hud=this.hud,B=BANDEROLE;
+  g.save();hud.kChamfer(g,B.x,B.y,B.w,B.h,9);const bg=g.createLinearGradient(0,B.y,0,B.y+B.h);bg.addColorStop(0,'rgba(8,34,42,.60)');bg.addColorStop(1,'rgba(2,8,16,.86)');g.fillStyle=bg;g.fill();
+  g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.strokeStyle='rgba(120,255,232,.55)';g.lineWidth=1;g.stroke();g.restore();
+  BANDEROLE_LINKS.forEach((l,i)=>{const r=BLINK_R[i],hov=this.hovR===r,y=B.y+B.h-9;
+   glitch(g,()=>hud.lab(g,l.label,l.cx,y,B.size,NEON_MINT,'center',B.sp,hov?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW,'700'));
+   if(hov){g.save();g.fillStyle=NEON_MINT;g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.fillRect(r.x+14,y+4,r.w-28,1);g.restore()}})}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true,pod:true})});
   }

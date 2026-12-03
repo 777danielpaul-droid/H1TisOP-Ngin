@@ -8,6 +8,7 @@ import{CHAPTERS,LV}from'../core/story.js';
 import{drawPortrait,drawSpriteFrame}from'./sprites.js';
 import{drawParkourScene}from'./parkourdeco.js';
 import{drawQuestHud,drawQuestWorld}from'./questdeco.js';
+import{glitchFk}from'./titlefx.js';
 // Story-Modus: nur Spiellogik (Kanten, Parkour-Plattformen, Händler). Die gezeichnete Kulisse entfällt zugunsten des Hintergrundbilds.
 export function storyWorld(g,game,t){const L=(game.story&&game.story.cfg||CHAPTERS[0]).look;g.save();g.restore();drawLedges(g,game,t,L);drawParkourScene(g,game,t,L);drawQuestWorld(g,game,t);drawDealer(g,game,t)}
 // Kanten/Ebenen (Kapitel-Config: ledges, core/terrain.js): Steinblock mit leuchtender Oberkante und Seitenkanten. Die Figuren stehen auf der Oberkante (Standfläche = GROUND - h).
@@ -28,8 +29,10 @@ export function drawDealer(g,game,t){const d=game.story&&game.story.dealer;if(!d
  g.save();g.globalAlpha=a;   // nur Corvus selbst – kein Marktstand (Kisten, Tuch, Laterne) mehr
  drawSpriteFrame(g,DEALER.id,d.frame(game.frame),x,y0,d.facing,.96,a);
  // Hinweis: E – ansprechen
- if(d.near&&!d.active&&a>.9){const bob=Math.sin(t*4)*3,bx=x,by=y0-262+bob;g.fillStyle='rgba(10,6,20,.82)';g.strokeStyle='#b98bff';g.lineWidth=2;g.beginPath();g.roundRect?g.roundRect(bx-74,by-16,148,28,8):g.rect(bx-74,by-16,148,28);g.fill();g.stroke();
-  g.fillStyle='#ffffff';g.font='700 15px Rajdhani, "Segoe UI", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('E  –  ANSPRECHEN',bx,by-1)}
+ if(d.near&&!d.active&&a>.9){const bob=Math.sin(t*4)*3,bx=x,by=y0-262+bob,pu=.6+.4*Math.sin(t*6),rr=(x0,y1,w,h,r)=>g.roundRect?g.roundRect(x0,y1,w,h,r):g.rect(x0,y1,w,h);   // Neon-Hinweis: pulsierender Doppelrahmen
+  g.save();g.shadowColor='hsla(268,100%,65%,1)';g.shadowBlur=14+10*pu;g.fillStyle='hsla(255,70%,7%,.9)';g.strokeStyle='hsla(268,100%,72%,1)';g.lineWidth=2;g.beginPath();rr(bx-92,by-17,184,32,9);g.fill();g.stroke();g.shadowBlur=0;
+  g.strokeStyle='hsla(200,100%,75%,.7)';g.lineWidth=1;g.beginPath();rr(bx-88,by-13,176,24,6);g.stroke();
+  g.shadowColor='hsla(200,100%,70%,1)';g.shadowBlur=10;g.fillStyle='#ffffff';g.font='italic 900 15px Rajdhani, "Segoe UI", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('[E]  ANSPRECHEN',bx,by-1);g.restore()}
  g.restore()}
 // Dialog-Panel (Bildschirmraum): Porträt, Name, Text (tippt sich ein), Auswahlzeilen rechts (Maus + Tasten), Coins/Booster oben.
 export const DLG={x:24,y:76,w:W-48,h:214};   // oben, damit der Händler (Sprech-Gesten) und der Spieler darunter sichtbar bleiben
@@ -73,40 +76,47 @@ export function storyMobBars(g,game){const s=game.story;if(!s)return;
  for(const m of s.alive()){const z=m.char.size||1,w=52*z,x=m.x-w/2,y=m.y-168*z,a=m.char.id==='mantisAlpha';if(m.char.storyBoss||(!a&&m.hp>=m.maxHp))continue;
   g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y-1,w+2,7);g.fillStyle=a?'#ff7a3a':'#8dff6a';g.fillRect(x,y,w*Math.max(0,m.hp/m.maxHp),5)}}
 export const bar=(g,x,y,w,h,v,c0,c1)=>{g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-2,y-2,w+4,h+4);const gr=g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,c0);gr.addColorStop(1,c1);g.fillStyle=gr;g.fillRect(x,y,w*Math.max(0,Math.min(1,v)),h)};
-export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=game.arcade;if(!s)return;const E=s.encs,L=s.cfg.look,ACC=L.acc;
+export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=game.arcade;if(!s)return;const E=s.encs,L=s.cfg.look,ACC=L.acc,T2=(g,txt,x,y,sz,col,al)=>hud.elec(g,String(txt),x,y,sz>=30?sz:Math.round(sz*.88),al,t,sz>=30?.9:0,0);   // Elektro-Schrift (Titel-/K.O.-Look) für alle Story-Hinweise
  g.save();
  hud.storyBase(g,game,game.frame);   // gleiche Leiste wie in den anderen Modi
- const wv=Math.min(s.enc+(s.state==='fight'?1:0),E.length);g.save();g.globalAlpha=.82;hud.lab(g,`KAPITEL ${s.ch}  ·  WELLE ${wv}/${E.length}`,W-28,26,9,'#d4f6fa','right',2,'#63e5ee');hud.lab(g,`BESIEGT  ${s.kills}`,W-28,40,8,'#8fa6c8','right',2);hud.lab(g,`BOOSTER ${LOOT.packs}  ·  COINS ${LOOT.coins}`,W-28,53,8,'#c9a93a','right',2);g.restore();   // klein + dezent
+ const wv=Math.min(s.enc+(s.state==='fight'?1:0),E.length);hud.elec(g,`KAPITEL ${s.ch}  ·  WELLE ${wv}/${E.length}`,W-28,28,14,'right',t,.35,0);hud.elec(g,`BESIEGT ${s.kills}`,W-28,52,11,'right',t,0,0);hud.elec(g,`BOOSTER ${LOOT.packs}  ·  COINS ${LOOT.coins}`,W-28,70,11,'right',t,0,0);
 
  {const pk=s.cfg.parkour;if(pk&&p.y<GROUND-110){const hgt=Math.max(0,(GROUND-p.y)/100),tot=pk.height/100,bx=W-22,by=140,bh=250,f=Math.min(1,hgt/tot);   // Höhenanzeige beim Klettern
   g.save();g.fillStyle='rgba(185,196,255,.25)';g.fillRect(bx,by,4,bh);g.fillStyle='#ffd23f';g.shadowColor='#ffd23f';g.shadowBlur=8;g.fillRect(bx,by+bh*(1-f),4,bh*f);g.beginPath();g.arc(bx+2,by+bh*(1-f),6,0,7);g.fill();g.restore();
   hud.lab(g,`HÖHE ${hgt.toFixed(0)} m`,W-34,by+bh*(1-f)+4,11,'#ffd23f','right',2,'#ffd23f');hud.lab(g,`SCHATZ ${tot.toFixed(0)} m`,W-34,by-8,9,'#ffd23f','right',2)}}
- {const px=W/2-40,pw=260,py=30,TQ='#63e5ee',pr=Math.max(0,Math.min(1,(p.x-LV.start)/(LV.x1-LV.start))),pxp=px+pr*pw;   // Fortschrittsleiste: schmale Glaskapsel, türkis leuchtende Linie
-  g.save();g.globalAlpha=.78;
-  g.fillStyle='rgba(6,12,30,.4)';g.strokeStyle='rgba(99,229,238,.2)';g.lineWidth=1;hud.kChamfer(g,px-12,py-8,pw+24,18,5);g.fill();g.stroke();
-  g.lineCap='round';g.strokeStyle='rgba(99,229,238,.28)';g.lineWidth=1.2;g.beginPath();g.moveTo(px,py+1);g.lineTo(px+pw,py+1);g.stroke();   // Gesamtstrecke
-  g.save();g.strokeStyle=TQ;g.shadowColor=TQ;g.shadowBlur=7;g.lineWidth=1.6;g.beginPath();g.moveTo(px,py+1);g.lineTo(pxp,py+1);g.stroke();g.restore();   // geschafft
-  for(let i=0;i<E.length;i++){const x=px+(E[i].x-LV.start)/(LV.x1-LV.start)*pw,done=i<s.cp,bs=!!E[i].boss,c=done?'#7dffc8':bs?'#ff9a5a':'#aebfe0',z=bs?3.2:2.5;
-   g.save();g.fillStyle=c;if(done||bs){g.shadowColor=c;g.shadowBlur=6}g.globalAlpha=done||bs?1:.75;g.translate(x,py+1);g.rotate(Math.PI/4);g.fillRect(-z,-z,z*2,z*2);g.restore()}
-  g.save();g.fillStyle='#e4fdff';g.shadowColor=TQ;g.shadowBlur=10;g.beginPath();g.arc(pxp,py+1,3,0,7);g.fill();g.restore();   // Spieler
-  g.restore()}
- if(s.msg){const m=s.msg,a=Math.min(1,m.t/25,(170-Math.min(170,m.t))/12+.2);g.globalAlpha=Math.max(0,Math.min(1,a));hud.txt(g,m.title,W/2,150,38,'#ffffff','center',ACC);hud.txt(g,m.say,W/2,182,16,'#e8ecff','center');g.globalAlpha=1}
- if(s.state==='walk'&&s.goT>70&&s.enc<E.length&&!(s.dealer&&s.dealer.active)){g.save();g.globalAlpha=.55+.4*Math.sin(t*4);hud.txt(g,'WEITER  ➜',W-96,250,15,'#7ff0f8','center','#63e5ee');g.restore()}
+ {const pw=224,px=424,py=34,pr=Math.max(0,Math.min(1,(p.x-LV.start)/(LV.x1-LV.start))),pxp=px+pr*pw,T=game.frame,pu=.5+glitchFk()*.6;   // Fortschrittsleiste: Glasrohr ohne Hintergrundkasten, rechts neben dem Lebensbalken (HB reicht bis x≈400); Blitze am Kopf
+  const tube=()=>{g.beginPath();g.roundRect?g.roundRect(px-5,py-5,pw+10,10,5):g.rect(px-5,py-5,pw+10,10)};
+  g.save();
+  tube();const gl=g.createLinearGradient(0,py-5,0,py+5);gl.addColorStop(0,'rgba(215,228,255,.30)');gl.addColorStop(.5,'rgba(150,170,255,.07)');gl.addColorStop(1,'rgba(215,228,255,.2)');g.fillStyle=gl;g.fill();
+  if(pxp>px+1){g.save();g.shadowColor='hsla(230,100%,66%,1)';g.shadowBlur=14*pu;g.strokeStyle='hsla(230,100%,70%,.55)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(px,py);g.lineTo(pxp,py);g.stroke();g.restore();   // Schein um die Füllung
+   g.save();tube();g.clip();const gr=g.createLinearGradient(px,0,pxp,0);gr.addColorStop(0,'hsla(268,100%,62%,.9)');gr.addColorStop(.72,'hsla(218,100%,66%,.9)');gr.addColorStop(1,'hsla(200,100%,92%,.95)');g.fillStyle=gr;g.fillRect(px-5,py-5,pxp-px+5,10);   // Flüssigglas
+   g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1.4;g.beginPath();for(let x=px-14+(T*.9)%14;x<pxp;x+=14){g.moveTo(x,py+4);g.lineTo(x+5,py-4)}g.stroke();   // fließende Energiestreifen
+   g.fillStyle='rgba(255,255,255,.32)';g.fillRect(px-5,py-4.5,pxp-px+5,3);g.restore()}
+  tube();g.strokeStyle='rgba(238,244,255,.6)';g.lineWidth=1;g.stroke();   // Glaskante
+  g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.roundRect?g.roundRect(px-2,py-4.2,pw+4,2.4,1.2):g.rect(px-2,py-4.2,pw+4,2.4);g.fill();   // Glanzstreifen oben
+  for(let i=0;i<E.length;i++){const x=px+(E[i].x-LV.start)/(LV.x1-LV.start)*pw,done=i<s.cp,bs=!!E[i].boss,nxt=i===s.cp,h=done?150:bs?275:200,z=bs?4.6:3.6;
+   g.save();g.translate(x,py);g.shadowColor=`hsla(${h},100%,70%,1)`;g.shadowBlur=(done||bs||nxt?11:4)*(nxt?pu:1);g.fillStyle=`hsla(${h},100%,72%,${done?.9:.3})`;g.strokeStyle=`hsla(${h},100%,88%,1)`;g.lineWidth=1.3;g.rotate(Math.PI/4);g.beginPath();g.rect(-z,-z,z*2,z*2);g.fill();g.stroke();g.restore()}   // Glas-Marker: mint = geschafft, lila = Boss, pulsiert = nächste Welle
+  g.save();g.globalCompositeOperation='lighter';const hr=g.createRadialGradient(pxp,py,0,pxp,py,16*pu);hr.addColorStop(0,'#ffffff');hr.addColorStop(.35,'hsla(215,100%,68%,.8)');hr.addColorStop(1,'hsla(268,100%,55%,0)');g.fillStyle=hr;g.beginPath();g.arc(pxp,py,16*pu,0,7);g.fill();g.restore();   // Kopf (Spieler)
+  for(let b=0;b<2;b++){if(Math.random()<.4)continue;const up=Math.random()<.5?-1:1,pts=hud.zig(pxp,py,pxp+(Math.random()-.5)*46,py+up*(10+Math.random()*13),5,3);g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.strokeStyle='hsla(200,100%,78%,1)';g.shadowColor='hsla(200,100%,70%,1)';g.shadowBlur=9;g.lineWidth=1.6;g.stroke();g.strokeStyle='#fff';g.shadowBlur=0;g.lineWidth=.7;g.stroke();g.restore()}   // Blitze am Kopf
+  g.restore();
+  hud.elec(g,Math.round(pr*100)+'%',px+pw+26,py+1,13,'left',t,0,0)}
+ if(s.msg){const m=s.msg,a=Math.min(1,m.t/25,(170-Math.min(170,m.t))/12+.2);g.globalAlpha=Math.max(0,Math.min(1,a));T2(g,m.title,W/2,150,38,'#ffffff','center',ACC);T2(g,m.say,W/2,182,16,'#e8ecff','center');g.globalAlpha=1}
+ if(s.state==='walk'&&s.goT>70&&s.enc<E.length&&!(s.dealer&&s.dealer.active)){g.save();g.globalAlpha=.55+.4*Math.sin(t*4);hud.elec(g,'WEITER  >>',W-96,250,17,'center',t,.5,0);g.restore()}
  const bo=s.alive().find(m=>m.char.storyBoss);   // Boss-Leiste (oben Mitte): Name, Lebensbalken, Marke bei 50 % (Wutphase)
- if(bo&&game.phase==='fight'){const bw=480,bx=W/2-bw/2,by=92;hud.lab(g,bo.char.name,W/2,78,14,'#ffffff','center',5,bo.char.glow);hud.kBar(g,bx,by,bw,12,bo.hp/bo.maxHp,'#ff4a5a',game.frame,8);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(bx+bw/2-1,by-3,2,18);if(s.rage&&Math.floor(t*3)%2===0)hud.txt(g,'WUT',bx+bw+34,by+13,12,'#ff6a7a','center')}
- if(game.phase==='fight'&&s.cp===0&&s.ft<420&&s.state==='walk')hud.txt(g,'A / D laufen · W springen · J K L Angriff · U Special · O Dash · 1 2 3 Items',W/2,H-24,13,'#c9d0ff','center');
+ if(bo&&game.phase==='fight'){const bw=480,bx=W/2-bw/2,by=92;hud.elec(g,bo.char.name,W/2,76,20,'center',t,.8,0);hud.kBar(g,bx,by,bw,12,bo.hp/bo.maxHp,'#ff4a5a',game.frame,8);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(bx+bw/2-1,by-3,2,18);if(s.rage&&Math.floor(t*3)%2===0)hud.elec(g,'WUT',bx+bw+34,by+6,16,'center',t,1,0)}
+ if(game.phase==='fight'&&s.cp===0&&s.ft<420&&s.state==='walk')T2(g,'A / D laufen · W springen · J K L Angriff · U Special · O Dash · 1 2 3 Items',W/2,H-24,13,'#c9d0ff','center');
  if(game.phase==='intro'&&s.cp===0){const a=game.pf<190?1:Math.max(0,1-(game.pf-190)/70);g.globalAlpha=.78*a;g.fillStyle='#04020a';g.fillRect(0,0,W,H);g.globalAlpha=a;
-  hud.txt(g,'KAPITEL '+s.ch,W/2,190,16,ACC,'center');hud.txt(g,s.cfg.name,W/2,240,s.cfg.name.length>14?40:50,'#ffffff','center',ACC);
-  hud.txt(g,s.cfg.intro[0],W/2,290,15,'#e8ecff','center');hud.txt(g,s.cfg.intro[1],W/2,314,15,'#e8ecff','center');g.globalAlpha=1}
+  T2(g,'KAPITEL '+s.ch,W/2,190,16,ACC,'center');T2(g,s.cfg.name,W/2,240,s.cfg.name.length>14?40:50,'#ffffff','center',ACC);
+  T2(g,s.cfg.intro[0],W/2,290,15,'#e8ecff','center');T2(g,s.cfg.intro[1],W/2,314,15,'#e8ecff','center');g.globalAlpha=1}
  if(A&&(A.state==='gameover'||A.state==='victory')){const v=A.state==='victory';g.globalAlpha=.7;g.fillStyle='#04020a';g.fillRect(0,0,W,H);g.globalAlpha=1;
-  hud.txt(g,v?s.cfg.win.title:'BESIEGT',W/2,230,v&&s.cfg.win.title.length>14?46:54,'#ffffff','center',v?ACC:'#ff4a5a');
-  hud.txt(g,v?s.cfg.win.say:'ENTER – weiter ab Checkpoint',W/2,280,18,'#e8ecff','center');
-  if(v&&A.hasNextChapter){const nx=CHAPTERS[s.ch];hud.txt(g,`ENTER – Kapitel ${nx.id}: ${nx.name}`,W/2,318,20,'#ffffff','center',nx.look.acc)}
-  if(v&&s.ch===5&&!ownsChar('cyberdemon'))hud.txt(g,`NEU IM SHOP: ${CHARACTERS.cyberdemon.name} – als Kämpfer kaufbar (Taste P)`,W/2,A.hasNextChapter?378:340,18,'#ffb347','center','#ffb347');   // Finale (Kapitel 5) geschafft (steht unter der ESC-Zeile): A1LIEN wird im Shop kaufbar
-  if(v&&s.ch===4&&!ownsChar('anubis')){const au=CLEAR_UNLOCKS.find(u=>u.id==='anubis');hud.txt(g,`${CHARACTERS.anubis.name}: im Shop kaufbar (Taste P)${au?` oder nach ${au.n} Durchläufen frei`:''}`,W/2,A.hasNextChapter?378:340,18,'#ffd45a','center','#ffd45a')}   // Kapitel 4 geschafft: Hinweis auf Anubis
-  if(v&&s.ch===3&&!ownsChar('bear')){const bu=CLEAR_UNLOCKS.find(u=>u.id==='bear');hud.txt(g,`${CHARACTERS.bear.name}: im Shop kaufbar (Taste P)${bu?` oder nach ${bu.n} Durchläufen frei`:''}`,W/2,A.hasNextChapter?378:340,18,'#e08a4a','center','#e08a4a')}   // Kapitel 3 geschafft: Hinweis auf URSUS
-  if(v&&A.newUnlock)hud.txt(g,`NEUER KÄMPFER FREIGESCHALTET: ${CHARACTERS[A.newUnlock].name}`,W/2,372,18,'#7dff4a','center','#7dff4a');   // z. B. ST3-G0 nach dem 3. Durchlauf
-  hud.txt(g,'ESC – Menü'+(LOOT.packs>0?`   ·   B – Booster öffnen (${LOOT.packs})`:''),W/2,v&&A.hasNextChapter?348:308,14,'#9aa4e8','center')}
+  T2(g,v?s.cfg.win.title:'BESIEGT',W/2,230,v&&s.cfg.win.title.length>14?46:54,'#ffffff','center',v?ACC:'#ff4a5a');
+  T2(g,v?s.cfg.win.say:'ENTER – weiter ab Checkpoint',W/2,280,18,'#e8ecff','center');
+  if(v&&A.hasNextChapter){const nx=CHAPTERS[s.ch];T2(g,`ENTER – Kapitel ${nx.id}: ${nx.name}`,W/2,318,20,'#ffffff','center',nx.look.acc)}
+  if(v&&s.ch===5&&!ownsChar('cyberdemon'))T2(g,`NEU IM SHOP: ${CHARACTERS.cyberdemon.name} – als Kämpfer kaufbar (Taste P)`,W/2,A.hasNextChapter?378:340,18,'#ffb347','center','#ffb347');   // Finale (Kapitel 5) geschafft (steht unter der ESC-Zeile): A1LIEN wird im Shop kaufbar
+  if(v&&s.ch===4&&!ownsChar('anubis')){const au=CLEAR_UNLOCKS.find(u=>u.id==='anubis');T2(g,`${CHARACTERS.anubis.name}: im Shop kaufbar (Taste P)${au?` oder nach ${au.n} Durchläufen frei`:''}`,W/2,A.hasNextChapter?378:340,18,'#ffd45a','center','#ffd45a')}   // Kapitel 4 geschafft: Hinweis auf Anubis
+  if(v&&s.ch===3&&!ownsChar('bear')){const bu=CLEAR_UNLOCKS.find(u=>u.id==='bear');T2(g,`${CHARACTERS.bear.name}: im Shop kaufbar (Taste P)${bu?` oder nach ${bu.n} Durchläufen frei`:''}`,W/2,A.hasNextChapter?378:340,18,'#e08a4a','center','#e08a4a')}   // Kapitel 3 geschafft: Hinweis auf URSUS
+  if(v&&A.newUnlock)T2(g,`NEUER KÄMPFER FREIGESCHALTET: ${CHARACTERS[A.newUnlock].name}`,W/2,372,18,'#7dff4a','center','#7dff4a');   // z. B. ST3-G0 nach dem 3. Durchlauf
+  T2(g,'ESC – Menü'+(LOOT.packs>0?`   ·   B – Booster öffnen (${LOOT.packs})`:''),W/2,v&&A.hasNextChapter?348:308,14,'#9aa4e8','center')}
  drawQuestHud(g,hud,game,t);
  drawItemBar(g,hud,game,t);
  drawDealerUi(g,hud,game,t);

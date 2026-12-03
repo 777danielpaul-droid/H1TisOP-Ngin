@@ -1,4 +1,4 @@
-import { drawFight, drawKO, drawCount, glitchFk } from './titlefx.js';
+import { drawFight, drawKO, drawCount, drawLine, glitchFk } from './titlefx.js';
 import{CHARACTERS}from'../core/characters.js';
 import{EFFECT,METER,ROUND,SPAM,STAMINA}from'../core/config.js';
 
@@ -636,37 +636,24 @@ export class Hud {
     g.stroke();
     g.restore();
   }
-  // Totenkopf (Rundensieg): on = Kristall-Verlauf mit Glow, sonst nur dunkler Umriss
+  // Stern (Rundensieg): on = Kristall-Verlauf mit Glow, sonst nur dunkler Umriss
   skull(g, x, y, s, on, P, rot = 0) {
     g.save();
     g.translate(x, y);
     g.rotate(rot);
+    const R = s * 0.62, r = s * 0.26;
     const shape = () => {
       g.beginPath();
-      g.moveTo(-s * 0.24, s * 0.5);
-      g.lineTo(-s * 0.24, s * 0.3);
-      g.bezierCurveTo(-s * 0.54, s * 0.14, -s * 0.5, -s * 0.54, 0, -s * 0.54);
-      g.bezierCurveTo(s * 0.5, -s * 0.54, s * 0.54, s * 0.14, s * 0.24, s * 0.3);
-      g.lineTo(s * 0.24, s * 0.5);
-      g.closePath();
-    };
-    const eyes = (fill) => {
-      for (const e of [-1, 1]) {
-        g.beginPath();
-        g.ellipse(e * s * 0.2, -s * 0.07, s * 0.13, s * 0.15, 0, 0, PI2);
-        fill ? g.fill() : g.stroke();
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? r : R;
+        k ? g.lineTo(Math.cos(a) * d, Math.sin(a) * d) : g.moveTo(Math.cos(a) * d, Math.sin(a) * d);
       }
-      g.beginPath();
-      g.moveTo(0, s * 0.08);
-      g.lineTo(-s * 0.06, s * 0.21);
-      g.lineTo(s * 0.06, s * 0.21);
       g.closePath();
-      fill ? g.fill() : g.stroke();
     };
     if (on) {
       g.shadowColor = P.glow;
       g.shadowBlur = s * 0.55;
-      const gr = g.createLinearGradient(0, -s * 0.54, 0, s * 0.5);
+      const gr = g.createLinearGradient(0, -R, 0, R * 0.8);
       gr.addColorStop(0, "#ffffff");
       gr.addColorStop(0.55, P.a);
       gr.addColorStop(1, P.b);
@@ -674,24 +661,18 @@ export class Hud {
       shape();
       g.fill();
       g.shadowBlur = 0;
-      g.fillStyle = "#04051a";
-      eyes(true);
-      // Zähne
-      g.strokeStyle = "#04051a";
-      g.lineWidth = Math.max(0.7, s * 0.05);
-      g.beginPath();
-      for (const tx of [-0.08, 0.08]) {
-        g.moveTo(tx * s, s * 0.33);
-        g.lineTo(tx * s, s * 0.5);
-      }
+      g.strokeStyle = "#ffffffaa";
+      g.lineWidth = Math.max(0.6, s * 0.04);
+      g.lineJoin = "round";
+      shape();
       g.stroke();
     } else {
       g.globalAlpha = 0.6;
       g.strokeStyle = ICE_DIM;
       g.lineWidth = 1;
+      g.lineJoin = "round";
       shape();
       g.stroke();
-      eyes(false);
     }
     g.restore();
   }
@@ -715,9 +696,6 @@ export class Hud {
     para(g, x - 5, y - 5, w + 10, h + 10, sk);
     g.stroke();
     g.globalAlpha = 1;
-    dia(g, x - 10, y + h / 2, 2.4);
-    g.fillStyle = al ? "#d9b8ff" : ICE;
-    g.fill();
     // Skala: 30 Haarstriche, jeder 3. länger
     g.strokeStyle = ICE_DIM;
     g.globalAlpha = 0.85;
@@ -936,7 +914,6 @@ export class Hud {
       g.stroke();
     }
     g.restore();
-    this.seal(g, cx + m * r * 0.82, cy + r * 0.9, 13, P.kan, 1, m * 0.1);
   }
   // ---------- Ausdauer-Leiste (unter dem Lebensbalken, für Spieler 2 gespiegelt) ----------
   // Gold = normal, orange = knapp, rot pulsierend = erschöpft (weiße Marke = ab hier wieder handlungsfähig), mint = Verschnaufen, rote Umrandung = Aktion nicht bezahlbar.
@@ -1083,12 +1060,21 @@ export class Hud {
     g.textAlign = al;
     if ("letterSpacing" in g) g.letterSpacing = "4px";
     g.lineJoin = "round";
-    const ng = g.createLinearGradient(0, ny - 12, 0, ny + 2);
+    // Name leuchtet in der Neonfarbe des Kämpfers (char.glow): weiße Mitte, farbiger Rand, mehrschichtiger Schein mit Flimmern
+    const neon = f.char.glow || P.glow,
+      ngk = 0.7 + 0.3 * glitchFk(),
+      ng = g.createLinearGradient(0, ny - 12, 0, ny + 2);
     ng.addColorStop(0, "#ffffff");
-    ng.addColorStop(1, ICE_HI);
+    ng.addColorStop(0.55, "#ffffffcc");
+    ng.addColorStop(1, neon);
+    g.shadowColor = neon;
+    g.fillStyle = neon;
+    g.shadowBlur = 24 * ngk;
+    g.fillText(nm, nx, ny);
+    g.shadowBlur = 11 * ngk;
+    g.fillText(nm, nx, ny);
     g.fillStyle = ng;
-    g.shadowColor = P.glow;
-    g.shadowBlur = 6;
+    g.shadowBlur = 4;
     g.fillText(nm, nx, ny);
     const nm0 = g.measureText(nm),
       nwd = nm0 ? nm0.width : nm.length * 11,
@@ -1104,20 +1090,7 @@ export class Hud {
     g.globalCompositeOperation = "source-over";
     const nw = g.measureText(nm);
     g.restore();
-    const ex = nx + m * ((nw ? nw.width : nm.length * 11) + 8);
-    g.save();
-    const lg = g.createLinearGradient(ex, 0, ex + m * 70, 0);
-    lg.addColorStop(0, ICE);
-    lg.addColorStop(1, "#b9c4ff00");
-    g.fillStyle = lg;
-    g.fillRect(Math.min(ex, ex + m * 70), ny - 4.5, 70, 0.9);
-    dia(g, ex, ny - 4, 2.2);
-    g.fillStyle = P.a;
-    g.shadowColor = P.glow;
-    g.shadowBlur = 6;
-    g.fill();
-    g.restore();
-    // Rundensiege: Totenköpfe (gewonnen = leuchtend, noch offen = dunkle Umrisse)
+    // Rundensiege: Sterne (gewonnen = leuchtend, noch offen = dunkle Umrisse)
     for (let k = 0; k < (noWins ? 0 : ROUND.wins); k++) {
       const on = k < f.wins,
         px = mx(HB.x + HB.w - 10 - k * 22);
@@ -1138,22 +1111,6 @@ export class Hud {
     g.save();
     g.translate(cx, cy);
     g.scale(pu, pu);
-    g.save();
-    for (const s of [-1, 1]) {
-      const lg = g.createLinearGradient(s * 38, 0, s * 80, 0);
-      lg.addColorStop(0, ICE);
-      lg.addColorStop(1, "#b9c4ff00");
-      g.strokeStyle = lg;
-      g.lineWidth = 0.9;
-      g.beginPath();
-      g.moveTo(s * 38, 0);
-      g.lineTo(s * 80, 0);
-      g.stroke();
-      dia(g, s * 42, 0, 2);
-      g.fillStyle = ICE;
-      g.fill();
-    }
-    g.restore();
     const ig = g.createRadialGradient(0, -6, 2, 0, 0, 30);
     ig.addColorStop(0, "#14163a");
     ig.addColorStop(1, "#04051a");
@@ -1236,29 +1193,6 @@ export class Hud {
       500,
       1,
     );
-    // Rundenschild: Haarlinien mit Rauten
-    const ry = 90;
-    g.save();
-    for (const s of [-1, 1]) {
-      const lg = g.createLinearGradient(cx + s * 48, 0, cx + s * 92, 0);
-      lg.addColorStop(0, ICE);
-      lg.addColorStop(1, "#b9c4ff00");
-      g.fillStyle = lg;
-      g.fillRect(Math.min(cx + s * 48, cx + s * 92), ry - 3.5, 44, 0.8);
-      dia(g, cx + s * 45, ry - 3.2, 2);
-      g.fillStyle = ICE;
-      g.fill();
-    }
-    g.restore();
-    this.lab(g, "ROUND " + game.round, cx + 2, ry, 9.5, ICE_HI, "center", 4);
-    // Stage-Anzeige (Arcade): STAGE n / total
-    const A = game.arcade;
-    if (A && A.mode === "versus") {
-      const th = THEMES[(game.stageIndex || 0) % THEMES.length];
-      this.lab(g, "2 SPIELER · " + th.name, cx + 2, ry + 16, 9, "#b9c4ff", "center", 4);
-    } else if (A && A.opponents.length) {
-      this.lab(g, A.isBoss() ? "ENDGEGNER" : `STAGE ${A.stage + 1} / ${A.total}`, cx + 2, ry + 16, 9, "#b9c4ff", "center", 4, null, "500");
-    }
   }
   // ---------- Hyper-Meter ----------
   hyper(g, i, f, t) {
@@ -1388,26 +1322,13 @@ export class Hud {
       this.lab(g, "MAX", mx(X0 + 3 * SW + 2 * GAP + SK), H - 41, 10, "#ffffff", i ? "left" : "right", 5, P.glow, "800");
       g.restore();
     }
-    const lx = mx(30);
-    this.lab(
-      g,
-      "HYPER",
-      lx,
-      H - 41,
-      10,
-      lv > 0 ? P.a : "#6a6fb0",
-      al,
-      5,
-      lv > 0 ? P.glow : null,
-      "700",
-    );
     // Spam-Sperre: drei Kristalle zeigen, wie oft dieselbe Taste hintereinander benutzt wurde (voll = gesperrt)
     const sp = f.spam;
     if (sp && sp.n > 0 && sp.t < SPAM.reset) {
       const locked = sp.n >= SPAM.max;
       g.save();
       for (let k = 0; k < SPAM.max; k++) {
-        dia(g, mx(112 + k * 11), H - 45, 3.4);
+        dia(g, mx((i ? 112 : 200) + k * 11), H - 45, 3.4);   // P1: hinter dem HYPER-READY-Hinweis
         if (k < sp.n) {
           g.fillStyle = locked ? "#9b7bff" : P.a;
           g.shadowColor = locked ? "#9b7bff" : P.glow;
@@ -1440,7 +1361,7 @@ export class Hud {
     if (!i && lv > 0) {
       const on = Math.sin(t * 0.3) > -0.2,
         kx = 30,
-        ky = H - 80;
+        ky = H - 53;   // direkt über der Hyper-Leiste (Leiste beginnt bei H - 31)
       g.save();
       g.globalAlpha = on ? 1 : 0.5;
       g.strokeStyle = P.a;
@@ -1552,6 +1473,124 @@ export class Hud {
     this.player(g, 0, f, t, true);
     this.hyper(g, 0, f, t);
   }
+  // Zackiger Blitz (Midpoint Displacement), liefert Punktliste
+  zig(x1, y1, x2, y2, disp, detail = 4) {
+    let p = [[x1, y1], [x2, y2]], d = disp;
+    for (let i = 0; i < detail; i++) {
+      const n = [];
+      for (let j = 0; j < p.length - 1; j++) {
+        const a = p[j], b = p[j + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, o = (Math.random() - 0.5) * 2 * d;
+        n.push(a, [(a[0] + b[0]) / 2 - (dy / l) * o, (a[1] + b[1]) / 2 + (dx / l) * o]);
+      }
+      n.push(p[p.length - 1]);
+      p = n;
+      d *= 0.54;
+    }
+    return p;
+  }
+  // Elektro-Schrift (gleicher Look wie Titel / K.O.): Extrusion, Chroma-Split Violett/Cyan, Verlauf mit Glanz, heller Rand,
+  // Titel-Flimmern und zuckende Blitze rund um den Text. heat 0..1 = Intensität, bolts = Blitze pro Frame (max.)
+  elec(g, text, x, y, s, al, t, heat = 0, bolts = 0) {
+    const fk = glitchFk(), pulse = 0.5 + fk * 0.6, sc = s / 60, K = Math.max(0.5, sc);
+    g.save();
+    g.font = `italic 900 ${s}px ${F_TECH}`;
+    g.textBaseline = "middle";
+    const w = g.measureText(text).width,
+      cx = al === "left" ? x + w / 2 : al === "right" ? x - w / 2 : x;
+    g.textAlign = "center";
+    g.globalAlpha *= Math.min(1, 0.62 + fk * 0.4);
+    for (let d = 5; d >= 1; d--) {
+      g.fillStyle = d > 2 ? "hsla(275,80%,8%,1)" : "hsla(270,90%,20%,1)";
+      g.fillText(text, cx + d * 0.7 * sc, y + d * 0.9 * sc);
+    }
+    g.save();
+    g.shadowColor = "hsla(264,100%,45%,1)";
+    g.shadowBlur = (22 + heat * 22) * pulse * K;
+    g.fillStyle = "hsla(264,100%,36%,.7)";
+    g.fillText(text, cx - 3 * sc, y);
+    g.shadowColor = "hsla(222,100%,52%,1)";
+    g.fillStyle = "hsla(222,100%,46%,.6)";
+    g.fillText(text, cx + 3 * sc, y);
+    g.restore();
+    g.lineJoin = "round";
+    g.lineWidth = Math.max(3, s * 0.085);
+    g.strokeStyle = "hsla(275,70%,6%,1)";
+    g.strokeText(text, cx, y);
+    const gr = g.createLinearGradient(cx - w * 0.5, y - s * 0.4, cx + w * 0.5, y + s * 0.4);
+    gr.addColorStop(0, "hsla(268,100%,56%,1)");
+    gr.addColorStop(0.38, "hsla(264,100%,46%,1)");
+    gr.addColorStop(0.5, "#fff");
+    gr.addColorStop(0.62, "hsla(218,100%,62%,1)");
+    gr.addColorStop(1, "hsla(222,100%,50%,1)");
+    g.fillStyle = gr;
+    g.fillText(text, cx, y);
+    g.save();
+    g.beginPath();
+    g.rect(cx - w * 0.6, y - s * 0.6, w * 1.2, s * 0.56);
+    g.clip();
+    const bg = g.createLinearGradient(0, y - s * 0.45, 0, y);
+    bg.addColorStop(0, "hsla(0,0%,100%,.65)");
+    bg.addColorStop(0.75, "hsla(0,0%,100%,.08)");
+    bg.addColorStop(1, "hsla(0,0%,100%,.45)");
+    g.fillStyle = bg;
+    g.fillText(text, cx, y);
+    g.restore();
+    const rim = g.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
+    rim.addColorStop(0, "hsla(268,100%,60%,1)");
+    rim.addColorStop(0.5, "#fff");
+    rim.addColorStop(1, "hsla(220,100%,60%,1)");
+    g.lineWidth = Math.max(1, s * 0.022);
+    g.strokeStyle = rim;
+    g.strokeText(text, cx, y);
+    if (fk > 0.95) {
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha *= Math.min(0.5, (fk - 0.95) * 2.5);
+      g.fillStyle = gr;
+      g.fillText(text, cx, y);
+    }
+    g.restore();
+    // Blitze: zucken zufällig um den Text (violett / cyan), mehr Intensität = mehr und längere Blitze
+    for (let b = 0; b < bolts; b++) {
+      if (Math.random() > 0.5 + heat * 0.35) continue;
+      const vert = Math.random() < 0.25, side = Math.random() < 0.5 ? -1 : 1, v = Math.random() > 0.5;
+      let x1, y1, a, d;
+      if (vert) {
+        x1 = cx + (Math.random() - 0.5) * w * 0.9;
+        const vs = Math.random() < 0.5 ? -1 : 1;
+        y1 = y + vs * s * 0.35;
+        a = (vs < 0 ? -Math.PI / 2 : Math.PI / 2) + (Math.random() - 0.5) * 0.9;
+        d = s * (0.5 + Math.random() * 0.9);
+      } else {
+        x1 = cx + side * w * 0.5 * (0.75 + Math.random() * 0.25);
+        y1 = y + (Math.random() - 0.5) * s * 0.6;
+        a = (side > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.1;
+        d = s * (0.7 + Math.random() * 1.7);
+      }
+      const pts = this.zig(x1, y1, x1 + Math.cos(a) * d, y1 + Math.sin(a) * d, d * 0.18, 4),
+        col = v ? "hsla(264,100%,55%,1)" : "hsla(218,100%,55%,1)",
+        gl = v ? "hsla(268,100%,72%,1)" : "hsla(200,100%,76%,1)";
+      g.save();
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+      g.strokeStyle = col;
+      g.lineWidth = 3.4 * K;
+      g.shadowColor = gl;
+      g.shadowBlur = 16 * K;
+      g.stroke();
+      g.strokeStyle = gl;
+      g.lineWidth = 1.7 * K;
+      g.shadowBlur = 8 * K;
+      g.stroke();
+      g.strokeStyle = "#fff";
+      g.lineWidth = 0.8 * K;
+      g.shadowColor = "#fff";
+      g.shadowBlur = 4;
+      g.stroke();
+      g.restore();
+    }
+  }
   // ---------- Combo-Zähler (clean, ohne Boxen) ----------
   combos(g, game, t) {
     const { W } = this;
@@ -1591,62 +1630,23 @@ export class Hud {
       g.scale(sc, sc);
       g.rotate(-dir * 0.04);
       g.translate(-x, -y);
-      // Combo-Zahl – keine Box, nur Glow-Text
-      this.big(g, num, x, y, 46, cc, al, cc[1], t, false, 1 + pp * 2, 500);
-      this.sparks(g, x + (dir * nw) / 2, y - 16, nw / 2 + 20, 22, t, 2 + Math.min(3, c.hits >> 2), 21 + i, cc[1]);
-      const hx = x + dir * (nw + 10),
+      // Elektrisch: Zahl, Label, Rang und Schaden im Titel-/K.O.-Look mit zuckenden Blitzen
+      const heat = hclamp(c.hits / 20, 0, 1),
+        nb = 2 + Math.min(3, c.hits >> 2) + (pp > 0.3 ? 2 : 0);
+      this.elec(g, num, x, y, 52, al, t, heat, nb);
+      g.save();
+      g.font = `italic 900 52px ${F_TECH}`;
+      const nw2 = g.measureText(num).width;
+      g.restore();
+      const hx = x + dir * (nw2 + 14),
         airN = v.comboHits >= 2 ? v.airHits : v.comboShow.air | 0,
         lbl = airN >= 3 ? "AIR COMBO" : c.hits >= 10 ? "HIT COMBO" : "HITS";
-      this.fancy(
-        g,
-        lbl,
-        hx,
-        y - 18,
-        11,
-        ["#fff", ICE_HI],
-        al,
-        null,
-        t,
-        false,
-        false,
-        600,
-        4,
-      );
+      this.elec(g, lbl, hx, y - 16, 15, al, t, heat, 1);
       // Rang (GOOD! GREAT! EXCELLENT! ...)
       const rk = RANKS.find((r) => c.hits >= r[0]);
-      if (rk) {
-        const rs = 13 + Math.min(3, c.hits * 0.15),
-          ry = y + 31;
-        this.glitz(
-          g,
-          rk[1],
-          x,
-          ry,
-          rs,
-          c.hits >= 16 ? ["#fff", "#cdb4ff"] : ["#fff", "#bfe9ff"],
-          t,
-          al,
-          3,
-          11 + i,
-        );
-      }
-      // Schaden (ohne Diamanten-Skala, ohne "DMG"-Box)
-      const dv = String(c.dmg);
-      this.fancy(
-        g,
-        dv,
-        x,
-        y + 52,
-        12,
-        ["#fff", ICE_HI],
-        al,
-        null,
-        t,
-        false,
-        false,
-        600,
-        1,
-      );
+      if (rk) this.elec(g, rk[1], x, y + 40, 20 + Math.min(4, c.hits * 0.2), al, t, heat, 2);
+      // Schaden
+      this.elec(g, String(c.dmg), x, y + 68, 16, al, t, 0, 0);
       g.restore();
     });
   }
@@ -1690,17 +1690,8 @@ export class Hud {
       pf = game.pf;
     if (ph === "intro") {
       if (pf < 72) {
-        const u = hclamp(pf / 18, 0, 1),
-          e = easeOutBack(u),
-          out = pf > 58 ? hclamp((pf - 58) / 14, 0, 1) : 0,
-          dir = game.round % 2 ? -1 : 1;
-        g.save();
-        g.globalAlpha = 1 - out;
-        g.translate(W / 2 + dir * (1 - e) * 500 + out * -dir * 400, 251);
-        g.scale(1 + (1 - e) * 0.2, 1 + (1 - e) * 0.2);
-        this.big(g, game.melee ? "MELEE" : "ROUND " + game.round, 0, 0, 34, ["#ffffff", "#9fe8ff"], "center", "#8f7bff", t, false, 1, 500, 8);
-        this.sparks(g, 0, -12, 100, 16, t, 4, 31);
-        g.restore();
+        // ROUND n: gleicher Blitz-Look wie K.O. / FIGHT! (statt des alten Einflugs)
+        drawKO(g, W / 2, 266, 64, game.melee ? "MELEE" : "ROUND " + game.round);
       } else {
         // Countdown 3 - 2 - 1 (gleicher Look wie K.O./FIGHT!), die letzten 80 Frames gehören FIGHT!
         const IL = game.introLen ? game.introLen() : 150, tF = IL - 80, st = (tF - 72) / 3;
@@ -1708,73 +1699,21 @@ export class Hud {
         else drawFight(g, W / 2, 266, 64, "fight");
       }
     }
-    if (ph === "ko" && !game.timedOut) {
-      drawKO(g, W / 2, 270, 72, game.melee ? "GAME!" : "K.O.");
-    }
-    if (ph === "result") {
-      const e = easeOutBack(hclamp(pf / 16, 0, 1)),
-        nm = game.winner ? game.winner.char.name + " WINS" : "DRAW";
-      g.save();
-      g.translate(W / 2, 158);
-      g.scale(0.7 + 0.3 * e, 0.7 + 0.3 * e);
-      this.glitz(g, nm, 0, 0, 22, ["#ffffff", "#9fe8ff"], t, "center", 4, 3);
-      if (game.timedOut)
-        this.lab(g, "TIME UP", 0, 20, 11, "#cfd8ff", "center", 6, "#7b6bff", "600");
-      g.restore();
-    }
-    const A = game.arcade;
-    if (ph === "match" && A && A.state !== "fight") {
-      const e = easeOutBack(hclamp(A.t / 20, 0, 1)),
-        st = A.state,
-        bad = st === "gameover",
-        title =
-          st === "clear"
-            ? "STAGE CLEAR"
-            : st === "victory"
-              ? "ARCADE GESCHAFFT"
-              : st === "vsover"
-                ? "SPIELER " + (game.fighters[0].wins > game.fighters[1].wins ? 1 : 2) + " GEWINNT"
-                : "GAME OVER",
-        sub =
-          st === "clear"
-            ? (A.isBoss(A.stage + 1) ? "ENDGEGNER:  " : "NÄCHSTER GEGNER:  ") + A.opponentName(A.stage + 1)
-            : st === "victory"
-              ? (A.newUnlock ? "NEUER KÄMPFER FREIGESCHALTET:  " + CHARACTERS[A.newUnlock].name : "Du hast alle Gegner besiegt!")
-              : st === "vsover"
-                ? (game.fighters[0].wins > game.fighters[1].wins ? game.fighters[0] : game.fighters[1]).char.name + " besiegt " + (game.fighters[0].wins > game.fighters[1].wins ? game.fighters[1] : game.fighters[0]).char.name + "   ·   " + game.fighters[0].wins + " : " + game.fighters[1].wins
-                : "Gegner:  " + A.opponentName(),
-        pr =
-          st === "clear"
-            ? "ENTER  weiter"
-            : st === "victory"
-              ? "ENTER  Charakterwahl"
-              : st === "vsover"
-                ? "ENTER  Revanche   ·   ESC  Kämpferwahl"
-                : "ENTER  nochmal   ·   ESC  Charakterwahl";
-      g.save();
-      g.translate(W / 2, 158);
-      g.scale(0.7 + 0.3 * e, 0.7 + 0.3 * e);
-      this.glitz(g, title, 0, 0, st === "victory" ? 20 : 24, bad ? ["#ffffff", "#b79cff"] : ["#ffffff", "#9fe8ff"], t, "center", 4, 5);
-      this.lab(g, sub, 0, 24, 11, bad ? "#d9ccff" : "#d6e4ff", "center", 3, bad ? "#8f7bff" : "#6fe3ff", "600");
-      const SC = A.mode === "arcade" ? A.lastScore : null;   // Punkte (core/score.js): Stage-Punkte + Gesamt, am Ende Highscore
-      if (SC) {
-        this.lab(g, "+" + SC.total + " PUNKTE   ·   GESAMT " + (SC.final ? SC.entry.score : SC.run), 0, 40, 11, "#ffd23f", "center", 4, "#ff9a3c", "700");
-        this.lab(g, SC.final ? (SC.rank === 1 && SC.entry.score > SC.best ? "★  NEUER HIGHSCORE  ★" : "BESTWERT  " + SC.best) : SC.hits + " TREFFER  ·  " + SC.taken + " EINGESTECKT" + (SC.parts.flawless ? "  ·  FLAWLESS" : ""), 0, 54, 10, SC.final && SC.rank === 1 && SC.entry.score > SC.best ? "#fff3a8" : "#cfd8ff", "center", 3, "#ffd23f", "600");
+    // Rundenende: K.O. (weiter oben) bleibt stehen, direkt darunter der Gewinner, danach (Arcade) die Punkte.
+    // Alles im gleichen Blitz-Look wie K.O. / FIGHT!; keine kleinen Zusatztexte, Weiter/Revanche laufen über die Knöpfe unten.
+    if (ph === "ko" || ph === "result" || ph === "match") {
+      const KY = 118, A = game.arcade;   // K.O. weit oben, damit die Siegerpose der Kämpfer frei bleibt
+      drawKO(g, W / 2, KY, game.timedOut ? 56 : 72, game.timedOut ? "TIME UP" : game.melee ? "GAME!" : "K.O.");
+      if (ph !== "ko") {
+        const w = game.winner || (ph === "match" ? game.fighters.find((f) => f.wins >= ROUND.wins) : null),
+          nm = w ? w.char.name.toUpperCase() + (ph === "match" && !A ? " WINS THE MATCH" : " WINS") : "DRAW";
+        drawLine(g, W / 2, KY + 62, 28, nm, 0);
+        const SC = ph === "match" && A && A.mode === "arcade" && A.state !== "fight" ? A.lastScore : null;   // Punkte (core/score.js)
+        if (SC) {
+          drawLine(g, W / 2, KY + 98, 22, "+" + SC.total + " PUNKTE", 1);
+          drawLine(g, W / 2, KY + 128, 17, "GESAMT " + (SC.final ? SC.entry.score : SC.run), 2);
+        }
       }
-      g.restore();
-      if (Math.sin(t * 0.15) > -0.2)
-        this.lab(g, pr, W / 2, 218, 11, "#9fe8ff", "center", 4, "#8f7bff", "600");
-    } else if (ph === "match") {
-      const w = game.fighters.find((f) => f.wins >= ROUND.wins),
-        e = easeOutBack(hclamp(pf / 20, 0, 1)),
-        P = HPAL[game.fighters.indexOf(w)];
-      g.save();
-      g.translate(W / 2, 160);
-      g.scale(0.7 + 0.3 * e, 0.7 + 0.3 * e);
-      this.glitz(g, w.char.name + " WINS THE MATCH", 0, 0, 20, ["#ffffff", "#bfe9ff"], t, "center", 3, 7);
-      g.restore();
-      if (Math.sin(t * 0.15) > -0.2)
-        this.lab(g, "ENTER  ·  REMATCH", W / 2, 206, 11, "#cfd8ff", "center", 5, P.glow, "600");
     }
   }
   // ---------- Super-Cinematic ----------
