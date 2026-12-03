@@ -37,7 +37,7 @@ export const MELEE={stocks:3,pl:150,pr:810,x0:-260,x1:1220,y0:-430,y1:GROUND+300
 export const SPEED=1.5; // Standard-Spieltempo (Logik-Schritte pro 1/60 s); im Menü einstellbar
 export const COMBO_SCALE=[1,.95,.9,.85,.8,.7,.6,.5,.4,.3]; // Schadensskalierung je Treffer im Combo
 export const METER={max:300,bar:100};
-export const ROUND={time:99,wins:2,intro:150,ko:150,result:260};   // result = Siegesfeier nach dem Rundenende (Frames)
+export const ROUND={time:99,wins:2,intro:150,ko:180,result:260};   // result = Siegesfeier nach dem Rundenende (Frames)
 // Weltgrenzen: Der Hintergrund reicht über den Bildschirm (0..960 x 0..540) hinaus, damit die Kamera herauszoomen/hochschwenken kann.
 export const WORLD={x0:-1200,y0:-360,x1:3420,y1:540}; // 4620 px breit: reicht über beide voll geöffnete Gebäude (Arena 1260 + 2×BARRIER.width) und über das Story-Finale-Gebäude (Außenwand bis x≈2360 + BARRIER.width) hinaus
 // Gasse zwischen zwei Hochhäusern: Start in der engen Gasse (WALL_L..WALL_R), jede Seite hat eine brechbare Wand (steps.L / steps.R = Durchbrüche je Seite).

@@ -1,4 +1,4 @@
-import{drawFight}from'./titlefx.js';
+import{drawFight,drawKO}from'./titlefx.js';
 import{CHARACTERS}from'../core/characters.js';
 import{EFFECT,METER,ROUND,SPAM,STAMINA}from'../core/config.js';
 
@@ -1643,24 +1643,7 @@ export class Hud {
       }
     }
     if (ph === "ko" && !game.timedOut) {
-      if (pf < 12) {
-        g.fillStyle = `rgba(215,230,255,${(1 - pf / 12) * 0.5})`;
-        g.fillRect(0, 0, W, H);
-      }
-      const e = easeOutBack(hclamp(pf / 10, 0, 1)),
-        jx = pf < 40 ? (Math.random() - 0.5) * 4 : 0,
-        txt = game.melee ? "GAME!" : "K.O.";
-      g.save();
-      g.translate(W / 2 + jx, 270);
-      g.scale(0.5 + 0.5 * e, 0.5 + 0.5 * e);
-      // Kristall-Brechung: zwei versetzte Schichten, dann die Hauptschrift ohne Rahmen
-      g.globalCompositeOperation = "lighter";
-      this.fancy(g, txt, -2, 0, 68, ["#b98bff", "#b98bff"], "center", null, t, false, true, 700, 3);
-      this.fancy(g, txt, 2, 0, 68, ["#6fe3ff", "#6fe3ff"], "center", null, t, false, true, 700, 3);
-      g.globalCompositeOperation = "source-over";
-      this.fancy(g, txt, 0, 0, 68, ["#ffffff", "#9fe8ff"], "center", "#8f7bff", t, false, false, 700, 3);
-      this.sparks(g, 0, -24, 90, 28, t, 6, 35);
-      g.restore();
+      drawKO(g, W / 2, 270, 72, game.melee ? "GAME!" : "K.O.");
     }
     if (ph === "result") {
       const e = easeOutBack(hclamp(pf / 16, 0, 1)),

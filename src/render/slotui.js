@@ -49,7 +49,6 @@ export function drawSlots(g,hud,u){
  const s=u.slot||(u.slot={phase:'idle'}),now=performance.now();
  glass(g,hud,PANEL,'#7fe8ff',.96);
  g.save();hud.lab(g,'SLOTMASCHINE  //  '+SLOT_COST+' COINS PRO SPIN',PANEL.x+20,PANEL.y+22,10,'#7fe8ff','left',2,null,'700');
- hud.txt(g,`COINS  ${LOOT.coins}   ·   TICKETS  ${LOOT.tickets}${LOOT.golden.length?'   ·   GOLDEN TICKETS  '+LOOT.golden.length:''}   ·   BOOSTER  ${LOOT.packs}`,W/2,PANEL.y+44,13,'#9cebf2','center');
  hud.txt(g,'H!T x3 TICKET  ·  ANUBIS x3 25 %  ·  KITSUNE x3 15 %  ·  ST3-G0 x3 10 %  ·  KORVUS x3 BRAND-REWARD',W/2,PANEL.y+64,9,'#8fb4ff','center');
  const rw=150,rh=196,gap=26,x0=W/2-(rw*3+gap*2)/2,ry=162;
  // mittlere Gewinnlinie
@@ -95,5 +94,5 @@ export function drawSlots(g,hud,u){
  }
  const last=LOOT.codes[LOOT.codes.length-1];if(last)hud.txt(g,(last.kind==='brand'?'BRAND-REWARD  '+last.label:'RABATTMARKE  '+last.percent+' %')+'  ·  '+last.code,W/2,474,10,'#ffb3ec','center','#ff4fd8');
  const b=slotBackRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'ZURÜCK',{col:'#b98bff',t:u.t});
- hud.txt(g,s.phase==='bonus'?'◀ ▶ – wählen   ·   ENTER / Klick – nehmen   ·   ESC – zurück':s.phase==='spin'?'WALZEN LAUFEN …':'ENTER / Klick – spin   ·   ESC – zurück',W/2,H-12,12,'#d6c8ff','center');
+ if(s.phase==='spin')hud.txt(g,'WALZEN LAUFEN …',W/2,H-12,12,'#d6c8ff','center');
  g.restore()}

@@ -9,6 +9,7 @@ import{Backdrop,STD_BG,demoBounds}from'./backdrop.js';
 import{PostFX}from'./fx.js';
 import{GLPost}from'./gl.js';
 import{NeonFog}from'./fog.js';
+import{drawAuraBolts}from'./titlefx.js';
 import{Hud}from'./hud.js';
 import{drawLoot,shopSelRect,startSelRect,boosterRect,coinsRect,boosterArt}from'./lootui.js';
 import{HoverFx,drawEndBtns}from'./hover.js';
@@ -58,9 +59,9 @@ export class Renderer{
    h.kBtn(u,cb.x,cb.y,cb.w,cb.h,'COINS '+LOOT.coins,{col:'#7fe8ff',t,size:12,flip:true,blur:true});
    {const r=startSelRect();h.kBtn(u,r.x,r.y,r.w,r.h,'START',{col:'#b98bff',t,size:12,flip:true,blur:true})}   // 4. Knopf rechts: zurück zur Startseite (Demokampf)
    if(!A.pvp){const sb=shopSelRect();h.kBtn(u,sb.x,sb.y,sb.w,sb.h,'SHOP',{col:'#7fe8ff',t,size:12,flip:true,blur:true});   // Shop-Knopf neben dem Booster-Zähler
-    this.sel.tagPlate(u,'B – BOOSTER ÖFFNEN  ·  P – SHOP',cb.x+cb.w-6,cb.y+cb.h+16,10,'right','#6fdeeb',6,0);h.txt(u,'B – BOOSTER ÖFFNEN  ·  P – SHOP',cb.x+cb.w-6,cb.y+cb.h+16,10,'#a9b4f0','right')}
+    }
    else if(A.mode==='versus'||A.mode==='aivsai'){const sb=shopSelRect(),ai=A.mode==='aivsai';h.kBtn(u,sb.x,sb.y,sb.w,sb.h,ai?'2 SPIELER':'KI-KAMPF',{col:'#7fe8ff',on:ai,t,size:12,flip:true,blur:true});
-    this.sel.tagPlate(u,ai?'B – 2 SPIELER':'B – KI-KAMPF',cb.x+cb.w-6,cb.y+cb.h+16,10,'right','#6fdeeb',6,0);h.txt(u,ai?'B – 2 SPIELER':'B – KI-KAMPF',cb.x+cb.w-6,cb.y+cb.h+16,10,'#a9b4f0','right')}}
+    }}
   drawLoot(u,this.hud,this.lootUi);this.hov.draw(u,this.hud)}
  draw(game){if(this.useGL&&!this.glp.ok)this.applyGfx();if(game.arcade&&game.arcade.state==='select')return this.drawSelect(game);
   const g=this.gs,ui=this.g,s=this.scale,t=game.frame/60,cam=game.camera;this.stage=this.stages[(game.stageIndex||0)%this.stages.length];this.stage.camX=cam.x;for(const st of this.stages)if(st!==this.stage&&st!==this.stages[0]){st.cache=null;st.cacheT=null;st.cacheS=null;st.cacheNF=null;st.cacheNT=null;st.cacheNS=null} // Speicher sparen: nur aktuelles Level + Menü-Hintergrund halten
@@ -147,7 +148,7 @@ drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTr
    if(br)bolt(mx,my,ma+(H(seed+50)<.5?-1:1)*(.7+H(seed+51)*.6),len*.5,seed+9,wd*.7,al,0)};   // Abzweig
   // Nebel-Aura (render/fog.js): Neonnebel in der Figurenfarbe um den Gewinner; ersetzt Flammen-/Spritesheet-Aura aller Figuren, H!T hat ihn zusätzlich zur Blitzaura.
   // Hinten (front=false) wird der Nebel gemalt, vorn (front=true) nur noch einmal schwach über die Figur gelegt (sie steht IM Nebel).
-  {const fm=this.auraFog||(this.auraFog={}),fg=fm[id]||(fm[id]=new NeonFog()),fw=bh*3.3,fh=bh*2.05,r={x:cx-fw/2,y:gy-bh*1.5,w:fw,h:fh,hole:cx};
+  if(false){const fm=this.auraFog||(this.auraFog={}),fg=fm[id]||(fm[id]=new NeonFog()),fw=bh*3.3,fh=bh*2.05,r={x:cx-fw/2,y:gy-bh*1.5,w:fw,h:fh,hole:cx};
    g.save();g.globalAlpha=k*.95;if(!front){fg.draw(g,c.t,r,gl,1);g.globalCompositeOperation='lighter';g.globalAlpha=k*.85;fg.blit(g,r,1)}else{g.globalCompositeOperation='lighter';fg.blit(g,r,.3)}g.restore()}   // Normal malen + additiv nachlegen = leuchtender Nebel
   g.save();g.globalCompositeOperation='lighter';
   // Boden: pulsierendes Glühen + auslaufende Druckringe (flache Ellipsen)
@@ -162,12 +163,8 @@ drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTr
   // Glanzpunkte an der Körperkontur: poppen kurz auf (Kreuzglanz) und springen dann an eine neue Stelle
   for(let q=0,N=Math.round(3*fx)+1;q<N;q++){if((q%2===1)!==!!front)continue;const per=.7+H(q*3+90)*.9,u=T/per+H(q*5+90),cyc=Math.floor(u),ph=u-cyc,a=Math.sin(ph*Math.PI),th=H(q*7+cyc*3.3+90)*6.283,
     x=cx+Math.cos(th)*bw*1.15,y=gy-bh*(.08+.92*H(q*3+cyc*1.7+90));g.globalAlpha=k*Math.min(1,a*1.6);sparkDraw(g,x,y,(3.4+H(q*11+cyc)*3.6)*sz*(.4+.8*a*a),q%2?36:sparkIdx(P.s[q%3]),a*a,2)}
-  // Blitzaura (H!T): zuckende Blitze um den Körper + zwei lange Blitze Fuß→Kopf, alle 3–4 Frames neu gewürfelt
-  if(kind==='bolt'&&front){const fi=Math.floor(c.t/2),str=H(fi*.77+3);   // alle 2 Frames neu gewürfelt = Zucken; je Blitz an/aus = Blinken
-   for(let q=0,N=Math.round(13*(.5+fx*.5));q<N;q++){const sd=fi*17+q*5.3;if(H(sd+7)<.4)continue;const a0=H(sd)*6.283,rr=(.6+H(sd+1)*.9)*bw,yy=gy-bh*(.05+H(sd+2)*.95);bolt(cx+Math.cos(a0)*rr,yy,a0+(H(sd+3)-.5)*1.2,(40+H(sd+4)*90)*sz,sd,1.2+H(sd+5)*1.6,.65+H(sd+6)*.35)}
-   for(let sdn=0;sdn<3;sdn++){const sd=Math.floor(c.t/3)*31+sdn*100;if(H(sd+9)<.3)continue;const sx=cx+(sdn-1)*bw*(.9+H(sd)*.35);bolt(sx,gy,-Math.PI/2+(H(sd+2)-.5)*.5,bh*(.9+H(sd+4)*.4),sd,1.8+H(sd+5)*1.2,.8+H(sd+6)*.2)}   // lange Blitze Fuß→Kopf
-   if(str>.84){g.globalAlpha=k*(.16+(str-.84)*1.4);g.fillStyle=P.c;g.beginPath();g.arc(cx,gy,bh*1.3,Math.PI,6.283);g.closePath();g.fill()}                       // unregelmäßiges Aufblitzen (obere Halbkreis-Scheibe statt Kasten)
-   if(c.t%11<2){const R0=bh*.85,rg=g.createRadialGradient(cx,gy-bh*.5,6,cx,gy-bh*.5,R0);rg.addColorStop(0,P.c+'aa');rg.addColorStop(.5,P.m+'44');rg.addColorStop(1,P.m+'00');g.globalAlpha=k*.55;g.fillStyle=rg;g.fillRect(cx-R0,gy-bh*.5-R0,R0*2,R0*2)}}   // Kern-Blinken
+  // H!T: Blitze des Titels (feine Blitze, lange Ausschläge, Funken) um den Körper; die alte Blitzaura und die blinkende Kuppel sind entfernt
+  if(kind==='bolt'&&front){g.save();g.globalCompositeOperation='source-over';drawAuraBolts(g,cx,gy-bh*.5,bw*2.2,bh*.75,60*sz,k);g.restore()}
   g.restore()}
  // Banner nach dem Durchbruch (Bildschirmraum)
  areaBanner(g,game,t){const m=game.arena.msg;if(!m)return;const a=Math.min(1,m.t/30)*Math.min(1,(170-m.t)/8+.2);

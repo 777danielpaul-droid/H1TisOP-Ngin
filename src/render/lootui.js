@@ -190,7 +190,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
   const ar=shopArrowRects();[-1,1].forEach((d,k)=>{const r=ar[k];g.fillStyle='rgba(127,232,255,.12)';hud.kChamfer(g,r.x,r.y,r.w,r.h,6);g.fill();g.strokeStyle='rgba(255,255,255,.4)';g.stroke();g.fillStyle='#dffbff';g.beginPath();const mx=r.x+r.w/2,my=r.y+r.h/2;if(d<0){g.moveTo(mx+5,my-9);g.lineTo(mx-4,my);g.lineTo(mx+5,my+9)}else{g.moveTo(mx-5,my-9);g.lineTo(mx+4,my);g.lineTo(mx-5,my+9)}g.closePath();g.fill()});g.restore()}
  const b=shopBackRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'ZURÜCK',{col:'#b98bff',t:u.t});
  const age=u.t-(u.msgAt==null?-999:u.msgAt);if(u.msg&&age<110){g.save();g.globalAlpha=Math.min(1,(110-age)/30);hud.txt(g,u.msg,W/2,H-112,20,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
- hud.txt(g,'◀ ▶ / Mausrad – scrollen   ·   ENTER / Klick – kaufen   ·   ESC / P – zurück',W/2,H-34,14,'#ffffff','center')}
+}
 // ---- Karten-Ansicht (Klick auf eine Karte = groß anzeigen) ----
 export const gridGeom=()=>{const n=CARDS.length,gx=8,AVAIL=292;let cols=6,cw=112,ch=152;for(cols=6;cols<=24;cols++){cw=Math.min(112,Math.floor((W-110-(cols-1)*gx)/cols));ch=Math.round(cw*152/112);if(Math.ceil(n/cols)*(ch+gx)<=AVAIL||cols===24)break}return{cols,cw,ch,gx,y0:104,rows:Math.ceil(n/cols)}};   // wächst mit der Kartenzahl: so wenige Spalten wie nötig, damit alle Reihen auf den Bildschirm passen
 export const cardGridRect=i=>{const G=gridGeom(),x0=W/2-(G.cols*G.cw+(G.cols-1)*G.gx)/2;return{x:x0+(i%G.cols)*(G.cw+G.gx),y:G.y0+Math.floor(i/G.cols)*(G.ch+G.gx),w:G.cw,h:G.ch}};
@@ -220,13 +220,30 @@ function drawPackPick(g,hud,u){const L=availablePacks(),n=L.length;if(!n)return;
  if(n>1){const a=.55+.3*Math.sin(T*.08);g.save();g.globalAlpha=a;hud.txt(g,'◀',W/2-PK.dx*2.2,PK.cy,34,'#7fe8ff','center');hud.txt(g,'▶',W/2+PK.dx*2.2,PK.cy,34,'#7fe8ff','center');g.restore()}
  const o=lootOpenRect(),c=lootCloseRect();hud.kBtn(g,o.x,o.y,o.w,o.h,'ÖFFNEN',{col:'#7fe8ff',on:true,t:u.t});hud.kBtn(g,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
  hud.txt(g,n>1?'◀ ▶ – Booster wählen   ·   ENTER / Klick – öffnen   ·   ESC – zurück':'ENTER / Klick – öffnen   ·   ESC – zurück',W/2,H-16,12,'#ffffff','center')}
+// ---- Kopfleiste: Packs · Credits · Tickets · (Golden) · Karten als Knopf-Karten (gleiche Form wie die Knöpfe) mit Symbol statt Schrift ----
+function statIcon(g,hud,kind,cx,cy){g.save();
+ if(kind==='pack'){g.restore();boosterArt(g,hud,cx,cy,13,17,'#b98bff',1,0,null,1);return}
+ if(kind==='coin'){const gr=g.createRadialGradient(cx-2,cy-3,1,cx,cy,9);gr.addColorStop(0,'#fff3b0');gr.addColorStop(1,'#e9a82a');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,8.5,0,7);g.fill();g.strokeStyle='#fff6c8';g.lineWidth=1.2;g.stroke();g.strokeStyle='rgba(120,70,0,.55)';g.lineWidth=1.3;g.beginPath();g.arc(cx,cy,5,0,7);g.stroke()}
+ else if(kind==='ticket'||kind==='golden'){const c=kind==='golden'?['#fff0a0','#e9a82a']:['#ff9fe8','#b64fd6'],w=20,h=12,x=cx-w/2,y=cy-h/2,gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,c[0]);gr.addColorStop(1,c[1]);
+  g.fillStyle=gr;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,cy-2.5);g.arc(x+w,cy,2.5,-Math.PI/2,Math.PI/2,true);g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.lineTo(x,cy+2.5);g.arc(x,cy,2.5,Math.PI/2,-Math.PI/2,true);g.closePath();g.fill();
+  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=1;g.stroke();g.setLineDash([2,2]);g.strokeStyle='rgba(60,10,70,.55)';g.beginPath();g.moveTo(cx+3,y+2);g.lineTo(cx+3,y+h-2);g.stroke()}
+ else{const w=13,h=17,x=cx-w/2,y=cy-h/2;g.fillStyle='rgba(127,232,255,.22)';g.strokeStyle='#9fe8ff';g.lineWidth=1.3;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,2.5):g.rect(x,y,w,h);g.fill();g.stroke();
+  g.fillStyle='#e8fbff';g.beginPath();g.moveTo(cx,cy-4.5);g.lineTo(cx+3.5,cy);g.lineTo(cx,cy+4.5);g.lineTo(cx-3.5,cy);g.closePath();g.fill()}
+ g.restore()}
+function statStrip(g,hud,u){const items=[['pack',String(LOOT.packs)+(LOOT.specials>0?'  ·  '+LOOT.specials+' SPEZIAL':'')],['coin',String(LOOT.coins)],['ticket',String(LOOT.tickets)]];
+ if(LOOT.golden.length)items.push(['golden',String(LOOT.golden.length)]);items.push(['card',cardsOwned()+'/'+CARDS.length]);
+ const h=26,y=66,gap=10,sk=Math.round(h*.21),iw=38;let ws=[];hud.fam(F_TECH,()=>{ws=items.map(it=>Math.max(78,Math.round(sk+iw+hud.mw(g,it[1],13)+it[1].length+14)))});
+ let x=W/2-(ws.reduce((a,b)=>a+b,0)+gap*(items.length-1))/2;
+ items.forEach((it,k)=>{const col=k%2?'#b98bff':'#7fe8ff';hud.kPlate(g,x,y,ws[k],h,{col,t:u.t,hot:false});statIcon(g,hud,it[0],x+sk+19,y+h/2);
+  hud.fam(F_TECH,()=>hud.txt(g,it[1],x+sk+iw,y+h/2+5,13,'#f8fdff','left',col));x+=ws[k]+gap})}
 export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return}u.t=(u.t||0)+1;
  g.save();lootBackdrop(g,hud,u);
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea');hud.lab(g,'ALIEN CONTROL NETWORK  //  SECURE INVENTORY',W/2,72,9,'#6faebb','center',2,null,'700');
- hud.txt(g,`SEALED PACKS  ${LOOT.packs}${LOOT.specials>0?' (davon '+LOOT.specials+' SPEZIAL)':''}   /   CREDITS  ${LOOT.coins}   /   TICKETS  ${LOOT.tickets}${LOOT.golden.length?'   /   GOLDEN  '+LOOT.golden.length:''}   /   DATA CARDS  ${cardsOwned()}/${CARDS.length}`,W/2,96,13,'#9cebf2','center');
+ hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,'#eaffff','center','#62ddea')
+
+ statStrip(g,hud,u);
  if(u.mode==='shop')drawShop(g,hud,u);
  else if(u.mode==='packs')drawPackPick(g,hud,u);
  else if(u.mode==='slots')drawSlots(g,hud,u);
@@ -260,8 +277,8 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
    hud.kBtn(g,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
    const age=u.t-(u.msgAt==null?-999:u.msgAt);
    if(u.msg&&age<260){g.save();g.globalAlpha=Math.min(1,(260-age)/40);hud.txt(g,u.msg,W/2,H-76,17,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
-   else hud.txt(g,sp.n?`AUSGEWÄHLT: ${sp.n} ${sp.n===1?'Karte':'Karten'}   ·   mindestens ${sp.min} Coins  +  Zufallsbonus 0–${sp.bonus}`:'Doppelte Karten und Beutel-Items gegen Coins tauschen – eine Karte pro Sorte bleibt in der Sammlung',W/2,H-76,14,sp.n?'#ffd23f':'#9cebf2','center');
-   hud.txt(g,'Klick: +1   ·   Rechtsklick / Backspace: −1   ·   ◀ ▶ ▲ ▼ + ENTER   ·   ESC – zurück',W/2,H-16,12,'#ffffff','center')}
+   else if(sp.n)hud.txt(g,`AUSGEWÄHLT: ${sp.n} ${sp.n===1?'Karte':'Karten'}   ·   mindestens ${sp.min} Coins  +  Zufallsbonus 0–${sp.bonus}`,W/2,H-76,14,'#ffd23f','center');
+  }
   else{{const b=sellBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'T – TAUSCHEN',{col:'#7fe8ff',t:u.t})}
   {const b=slotOpenRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'S – SLOTS',{col:'#ff7ae6',on:true,t:u.t})}
   {const b=shopBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'P – SHOP',{col:'#b98bff',on:true,t:u.t})}

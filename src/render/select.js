@@ -264,8 +264,8 @@ export class SelectScreen{
    hud.lab(g,String(val),bx+lw+bw+10,y+4,12,'#fff','left',1,null,'700')});
   // Stärken / Schwächen
   let y=by+4*22+10;
-  {let hb=0;hud.fam(F_DIG,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,11,PW-16-30).length*15+6,0)});if(hb)this.plate(g,bx-10,y-17,lw+bw+80,hb+9,col)}   // Stärken / Schwächen
-  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_DIG,()=>{const lines=this.wrap(g,txt,11,PW-16-30);n=lines.length;hud.lab(g,sign,bx,y,14,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+22,y+k*15,11,c,'left'))});y+=n*15+6};
+  {let hb=0;hud.fam(F_DIG,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,q,9,PW-16-30).length*12+6,0)});if(hb)this.plate(g,bx-10,y-15,lw+bw+80,hb+6,col)}   // Stärken / Schwächen
+  const block=(sign,txt,c)=>{if(!txt)return;let n=0;hud.fam(F_DIG,()=>{const lines=this.wrap(g,txt,9,PW-16-30);n=lines.length;hud.lab(g,sign,bx,y,12,c,'left',0,null,'800');lines.forEach((l,k)=>hud.txt(g,dig(l),bx+20,y+k*12,9,c,'left'))});y+=n*12+6};
   block('+',ch.pros,'#9fe8ff');block('–',ch.cons,'#c9b8ff');
   // Arcade-Gegner
   if(arcade.mode==='story'){y=Math.max(y+8,440);const c=CHAPTERS[arcade.chapter-1];this.plate(g,bx-10,y-16,lw+bw+80,68,col);   // Story: Kapitelinfo statt Arcade-Gegnerliste
@@ -273,29 +273,19 @@ export class SelectScreen{
     s1=dig('STORY – KAPITEL '+c.id),s2=dig(c.name),s3=dig(c.enc.length-1+' Wellen · Boss: '+CHARACTERS[c.enc[c.enc.length-1].boss===1?'mantisAlpha':c.enc[c.enc.length-1].boss].name);
     hud.lab(g,s1,bx,y,fit(s1,11),DIM,'left',2,null,'700');hud.txt(g,s2,bx,y+24,fit(s2,16),'#7dff9a','left','#7dff9a');
     hud.txt(g,s3,bx,y+44,fit(s3,12),'#c9d0ff','left')})}
-  else{const lad=Arcade.ladderFor(ch.id);y=Math.max(y+8,440);this.plate(g,bx-10,y-16,lw+bw+80,48,col);
-   hud.lab(g,'ARCADE – DEINE GEGNER',bx,y,11,DIM,'left',2,null,'700');
-   const cw=(PW-16-6*(lad.length-1))/lad.length;
-   lad.forEach((gid,k)=>{const gc=CHARACTERS[gid],x=bx+k*(cw+6);
-    hud.lab(g,`${k+1}`,x,y+22,11,DIM,'left',0,null,'800');
-    hud.fam(F_DIG,()=>hud.fancy(g,dig(gid===BOSS&&!ROSTER.includes(BOSS)?'???':gc.name),x+14,y+23,15,['#ffffff','#bfb0ff'],'left',null,t,false,true,400,.5))})}
   g.restore()}
 
  skinDots(g,ch,cur,cx,y,sel){const n=skinCount(ch.sprites);if(n<2)return;   // kleine Farbpunkte unter dem Namen, aktive Farbe mit Ring
   g.save();for(let k=0;k<n;k++){const x=cx+(k-(n-1)/2)*16;const own=ownsSkin(ch.sprites,k);g.globalAlpha=own?1:.28;g.fillStyle=own?SKINS[ch.sprites][k].col:'#6a6f9a';g.beginPath();g.arc(x,y,k===cur?4.5:3.2,0,7);g.fill();g.globalAlpha=1;   // noch nicht freigeschaltete Farben (Booster): blass, grau
    if(k===cur){g.strokeStyle=sel?'#fff':'#ffffffaa';g.lineWidth=1.5;g.beginPath();g.arc(x,y,7,0,7);g.stroke()}}g.restore()}
  foot(g,arcade,t,W,label,hasCustom){const hud=this.hud,d=arcade.difficulty;
-  this.plate(g,26,480,326,60,'#8f7bff',9);   // Start-Hinweis + Bedienhinweise links
-  {const id=[...ROSTER,'custom'][arcade.cursor],ch=CHARACTERS[id];if(ch&&skinCount(ch.sprites)>1){const ft='C = FARBE: '+skinName(ch.sprites,arcade.skinOf(id));this.tagPlate(g,ft,W-24,516,10,'right','#b98bff');hud.lab(g,ft,W-24,516,10,'#d6c8ff','right',2,null,'700')}}
-  if(!this.ln&&Math.sin(t*.14)>-.4)hud.fam(F_DIG,()=>{const lb=dig(label);let sz=15;while(sz>8&&hud.mw(g,lb,sz)>270)sz-=.5;hud.fancy(g,lb,38,503,sz,['#ffffff','#9fe8ff'],'left','#8f7bff',t,false,false,400,1)});
-  hud.lab(g,'◀ ▶  KÄMPFER',38,520,10,DIM,'left',2,null,'700');hud.lab(g,'▲ ▼  SCHWIERIGKEIT',38,535,10,DIM,'left',2,null,'700');hud.lab(g,DIFF[d],190,535,10,DCOL[d],'left',2,DCOL[d],'800');
   if(hasCustom){const ft='E = EIGENE FIGUR BEARBEITEN';this.tagPlate(g,ft,W-24,532,10,'right','#8f7bff');hud.lab(g,ft,W-24,532,10,'#a899e0','right',2,null,'600')}
   if(arcade.mode==='story'){const c=CHAPTERS[arcade.chapter-1],nx=CHAPTERS[arcade.chapter],lock=nx&&!arcade.chapterOpen(arcade.chapter+1);   // Kapitelwahl (K / Klick): Kapitel 2+ erst nach Abschluss des Vorgängers
    hud.fam(F_DIG,()=>{
    if(lock){const ft=dig('KAPITEL '+(arcade.chapter+1)+' GESPERRT – schließe Kapitel '+arcade.chapter+' ab');this.tagPlate(g,ft,W-24,480,10,'right','#8f7bff');hud.lab(g,ft,W-24,480,10,'#a899e0','right',2,null,'600')}})}}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true})});
-  this.tagPlate(g,'TAB = Modus wechseln',m.x+6,m.y+m.h+14,10,'left','#6fdeeb',6,0);hud.txt(g,'TAB = Modus wechseln',m.x+6,m.y+m.h+14,10,'#a9b4f0','left')}
+  }
  title(g,t,W,sub,col='#9fe8ff'){const hud=this.hud;
   hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'t:'+sub));
   hud.kSub(g,sub,W/2,88,13,col,4,t)}
@@ -316,10 +306,9 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   g.restore();
   this.vsProfile(g,A,t,1,slots[v.c1],104,P1C,M);this.vsProfile(g,A,t,2,slots[v.c2],304,P2C,M);
   // Fuß: Wartehinweis + Steuerung
-  const one=v.locked[0]!==v.locked[1],l1=AI?'KI 1:  A / D wählen · C Farbe · G bestätigen':'P1:  A / D wählen · C Farbe · G bestätigen',l2=AI?'KI 2:  ◀ / ▶ wählen · L Farbe · ENTER bestätigen':M&&A.cpu?'CPU (P2):  ◀ / ▶ wählt den Gegner · ENTER bestätigen':'P2:  ◀ / ▶ wählen · L Farbe · ENTER bestätigen',fw=Math.max(hud.mw(g,l1,11),hud.mw(g,l2,11))+24;
-  if(one)this.plate(g,26,474,Math.max(fw,300),66,'#8f7bff',9);else this.plate(g,26,502,fw,38,'#8f7bff',8);   // Lesefläche hinter Wartehinweis + Steuerung
+  const one=v.locked[0]!==v.locked[1];
+  if(one)this.plate(g,26,468,300,40,'#8f7bff',9);   // nur der Wartehinweis
   if(one&&Math.sin(t*.14)>-.4)hud.fam(F_DISP,()=>hud.fancy(g,`${AI?'WARTE AUF KI':'WARTE AUF SPIELER'} ${v.locked[0]?2:1}`,34,496,22,['#ffffff','#9fe8ff'],'left','#8f7bff',t,false,false,400,2));
-  hud.txt(g,l1,34,516,11,P1C,'left');hud.txt(g,l2,34,532,11,P2C,'left');
   this.tagPlate(g,'ESC = ZURÜCK',W-24,516,10,'right','#8f7bff');hud.lab(g,'ESC = ZURÜCK',W-24,516,10,'#a899e0','right',2,null,'600')}
  // Ein Rondell im 2-Spieler-/Melee-Menü (pl = 1 oben, 2 unten): gleiche Logik wie carousel(), kleiner, mit Spielerfarbe, Name-Tag und ✔ bei Bestätigung
  vsRondell(g,A,t,pl,slots){const hud=this.hud,v=A.vs,N=slots.length,cur=pl===1?v.c1:v.c2,lk=v.locked[pl-1],pc=pl===1?P1C:P2C,y0=vsY0(pl),base0=y0+132,sideB=y0+122,
