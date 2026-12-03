@@ -53,3 +53,6 @@ Das Spiel rechnet komplett im Browser (Kampf, Booster, Slotmaschine, Rabattcodes
 - Rabattcodes im Shop nur über `admin_redeem_code`/`check_code` prüfen, nie Codes im Shop selbst „erkennen“.
 - Wöchentlich `admin_overview` ansehen (Risiko-Liste, offene Ansprüche); Pro-Tarif für Backups und geleakte-Passwörter-Schutz.
 - Reale Preise (Shirt) nur nach manueller Freigabe auszahlen – genau das erzwingt `prize_claims`.
+
+## Nachtrag 01.12.2026: Win-System
+Die offene Entscheidung zu den Tickets ist gefallen: Tickets sind **nicht mehr kaufbar** (kein Shop-Eintrag, `buy_ticket` entfernt) und kein Slot-Einsatz mehr; die Slotmaschine kostet 100 Coins. Damit passt die Tagesgrenze der Reward Engine (`tickets_per_day`), und die Brücke Coins → Ticket entfällt. Neu serverseitig: `slot_spins_per_day` und `pack_bonus_per_day` (Coins kann der Server nicht prüfen), Golden Ticket nur über `pack_bonus` mit Kontingent unter Sperre und manueller Freigabe. Details: `docs/WIN-SYSTEM.md`.

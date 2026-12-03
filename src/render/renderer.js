@@ -61,7 +61,7 @@ export class Renderer{
     this.sel.tagPlate(u,'B – BOOSTER ÖFFNEN  ·  P – SHOP',cb.x+cb.w-6,cb.y+cb.h+16,10,'right','#6fdeeb',6,0);h.txt(u,'B – BOOSTER ÖFFNEN  ·  P – SHOP',cb.x+cb.w-6,cb.y+cb.h+16,10,'#a9b4f0','right')}
    else if(A.mode==='versus'||A.mode==='aivsai'){const sb=shopSelRect(),ai=A.mode==='aivsai';h.kBtn(u,sb.x,sb.y,sb.w,sb.h,ai?'2 SPIELER':'KI-KAMPF',{col:'#7fe8ff',on:ai,t,size:12,flip:true,blur:true});
     this.sel.tagPlate(u,ai?'B – 2 SPIELER':'B – KI-KAMPF',cb.x+cb.w-6,cb.y+cb.h+16,10,'right','#6fdeeb',6,0);h.txt(u,ai?'B – 2 SPIELER':'B – KI-KAMPF',cb.x+cb.w-6,cb.y+cb.h+16,10,'#a9b4f0','right')}}
-  drawLoot(u,this.hud,this.lootUi);this.hov.draw(u)}
+  drawLoot(u,this.hud,this.lootUi);this.hov.draw(u,this.hud)}
  draw(game){if(this.useGL&&!this.glp.ok)this.applyGfx();if(game.arcade&&game.arcade.state==='select')return this.drawSelect(game);
   const g=this.gs,ui=this.g,s=this.scale,t=game.frame/60,cam=game.camera;this.stage=this.stages[(game.stageIndex||0)%this.stages.length];this.stage.camX=cam.x;for(const st of this.stages)if(st!==this.stage&&st!==this.stages[0]){st.cache=null;st.cacheT=null;st.cacheS=null;st.cacheNF=null;st.cacheNT=null;st.cacheNS=null} // Speicher sparen: nur aktuelles Level + Menü-Hintergrund halten
   if(this.useGL)this.uiClear();g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);
@@ -91,7 +91,7 @@ export class Renderer{
   this.post.impact(ui,game);if(!this.useGL)this.post.dust(ui,W,H,t,'#cdbbff',26,.6);
   if(game.phase==='intro'&&game.pf<26){ui.save();ui.globalAlpha=1-game.pf/26;ui.fillStyle='#000';ui.fillRect(0,0,W,H);ui.restore()}   // Einblenden aus Schwarz
   this.stage.overlay(ui);if(ST)drawStoryHud(ui,this.hud,game,t,this.cv);else this.hud.draw(ui,game);if(ML)drawMeleeHud(ui,this.hud,game,t);this.hud.flash(ui,game);this.areaBanner(ui,game,t);if(ST)drawBossCine(ui,this.hud,game,t);   // HUD/UI: unskaliert und scharf
-  drawEndBtns(ui,this.hud,this.endBtns,this.endHot,game.frame);drawLoot(ui,this.hud,this.lootUi);this.hov.draw(ui);
+  drawEndBtns(ui,this.hud,this.endBtns,this.endHot,game.frame);drawLoot(ui,this.hud,this.lootUi);this.hov.draw(ui,this.hud);
   if(game.debug)this.debugText(ui,game)}
 // Ausdauer-Anzeige unter den Kämpfern im Demokampf (die Startseite hat kein HUD): kleine Leiste, gleiche Farben und Zustände wie im HUD (gold / orange knapp / rot erschöpft / mint verschnaufen)
 demoStam(g,f,t){if(!f.stamOn)return;const S=STAMINA,w=72,h=4,x=f.x-w/2,y=GROUND+20,p=Math.max(0,Math.min(1,f.st/f.stMax)),exh=f.exh,rest=f.state==='rest',low=f.st<S.low,pu=.5+.5*Math.sin(t*(exh?.55:.3)),

@@ -1,0 +1,4 @@
+Sicherung angelegt: assets/anubis/_backup_vor_siegespose
+Altbestand: 28 Frames, Atlas-Höhe 575 px
+- siegespose.png: 6 Posen, Maßstab x0.632 (Zelle 0: 475 px -> 300)
+Atlas 4096x886, 718 KB, 34 Frames (6 neu)

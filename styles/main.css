@@ -757,3 +757,38 @@ button:not(:disabled):hover,#start button:hover,#start .modes button:hover,#star
 #start #acct,#start .lchip.r{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 100%,10px 100%)}
 /* Modus-Knöpfe im Startbildschirm: die Form wechselt von Knopf zu Knopf (Arcade ▱ Story ▰ 2 Spieler ▱ Melee ▰ Online ▱). Jeder zweite (2., 4.) ist gespiegelt, nur die Umrisse. */
 #start .modes button:nth-child(even){clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%)}
+
+/* ===== V7 — ALLE Buttons 1:1 wie die Startmenü-/Demo-Fight-Knöpfe (`#start .modes button`) =====
+   Gleiche Glasfläche, gleiche Kante, gleiches Leuchten, Laserlinie oben (pulsiert wie `laserGlassSweep`), gleiche Schräge (jeder zweite gespiegelt, violett),
+   gleicher Hover. Größe/Abstände der einzelnen Menüs bleiben unverändert. Die Startseiten-Knöpfe selbst bleiben unberührt. */
+@property --lp{syntax:'<number>';inherits:false;initial-value:.95}
+@keyframes btnLaserPulse{0%,100%{--lp:.62}50%{--lp:1}}
+button:not(#_),.tabs button:not(#_),#start #acct:not(#_),#start .lchip:not(#_){
+ --lz:85,220,255;--lb:rgba(166,224,255,.88);
+ font-family:var(--f-tech);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#f8fdff;
+ text-shadow:0 0 4px #fff,0 0 10px rgb(var(--lz)),0 0 22px rgb(var(--lz));
+ border:1px solid var(--lb);border-radius:3px;
+ clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);
+ background:linear-gradient(112deg,rgba(255,255,255,.30),transparent 17%,transparent 67%,rgba(255,255,255,.10)),
+  linear-gradient(180deg,rgba(255,255,255,.14),transparent 42%,rgba(9,14,29,.08)),
+  linear-gradient(180deg,rgba(235,248,255,.16),rgba(94,154,210,.075) 34%,rgba(7,12,25,.22) 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 18px rgba(var(--lz),.13),
+  0 0 7px rgba(var(--lz),.7),0 0 19px rgba(var(--lz),.38),0 0 38px rgba(87,119,255,.18),0 8px 20px rgba(0,0,0,.46);
+ backdrop-filter:blur(9px) saturate(1.65);-webkit-backdrop-filter:blur(9px) saturate(1.65);
+ animation:btnLaserPulse 2.2s ease-in-out infinite;transform:none;
+ transition:border-color .2s ease,box-shadow .2s ease,filter .2s ease,opacity .3s ease}
+button:not(#_):nth-child(even),.tabs button:not(#_):nth-child(even),button.warn:not(#_){
+ --lz:166,137,255;--lb:rgba(193,173,255,.9);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%)}
+#start #acct:not(#_),#start .lchip.r:not(#_){--lz:166,137,255;--lb:rgba(193,173,255,.9);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%)}
+button.on:not(#_),button.primary:not(#_),.tabs button.on:not(#_),#start #acct.in:not(#_){
+ transform:none;filter:brightness(1.3);border-color:#fff;color:#fff;
+ background:linear-gradient(112deg,rgba(255,255,255,.34),transparent 17%,transparent 67%,rgba(255,255,255,.12)),
+  linear-gradient(180deg,rgba(240,250,255,.26),rgba(105,172,240,.12) 36%,rgba(8,12,27,.28));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.88),inset 0 0 26px rgba(var(--lz),.24),
+  0 0 10px #fff,0 0 26px rgb(var(--lz)),0 0 52px rgba(var(--lz),.62),0 10px 24px rgba(0,0,0,.5)}
+button:not(#_):not(:disabled):hover,.tabs button:not(#_):hover,#start #acct:not(#_):hover,#start .lchip:not(#_):hover{
+ transform:none;
+ background:linear-gradient(180deg,rgba(79,208,255,.46),rgba(10,52,92,.97) 32%,rgba(4,16,36,.97)) !important}
+button:not(#_):active{filter:brightness(.95);transform:translateY(1px)}
+button:not(#_):disabled{opacity:.45;filter:saturate(.5);animation:none}
+@media(prefers-reduced-motion:reduce){button:not(#_),#start #acct:not(#_),#start .lchip:not(#_){animation:none}}

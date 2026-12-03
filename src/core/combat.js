@@ -45,7 +45,7 @@ export function hit(game,a,b,mv,rect,isProj){
   if(pinned)A.hitWall(game,b,mv.dmg*a.dmgMul()*BARRIER.hitMul*BARRIER.blockMul,{launch:false});
   game.hitstop=Math.max(game.hitstop,Math.min(mv.hstop,6));
   a.meter=Math.min(METER.max,a.meter+mv.dmg*.05*mtr);b.meter=Math.min(METER.max,b.meter+mv.dmg*.04);
-  game.fx.block(sx,sy,col);game.sfx('block_guard');if(mv.explode)game.fx.explode(sx,sy,col,.6);game.camera.kick(.004);game.kickX+=a.facing*2;return}
+  game.fx.block(sx,sy,col);game.sfx('block_guard');if(mv.explode){game.fx.explode(sx,sy,col,.6);game.sfx('fw_finale',{vol:.45})}game.camera.kick(.004);game.kickX+=a.facing*2;return}
  // ---- Treffer: Schadensskalierung pro Combo-Treffer ----
  const scale=Math.max(COMBO_SCALE[Math.min(b.comboHits,COMBO_SCALE.length-1)],mv.minScale||0);
  const rv=b.state==='rest'?STAMINA.rest.vuln:1;   // Verschnaufender wird mit Extra-Schaden erwischt (und unterbrochen)
@@ -81,12 +81,12 @@ export function hit(game,a,b,mv,rect,isProj){
   b.juggle=1;b.pop=true;b.state='airhit';b.sf=0;b.stun=Math.max(mv.hs,34);b.vx=a.facing*bn.vx*1.8;b.vy=bn.vy;b.y=Math.min(b.y,b.floor-1);
   game.fx.ps.ring(b.x,b.floor-8,col,48+bn.vy*-3)}
  if(pinned&&b.hp>0){const heavy=launch||mv.hard?BARRIER.heavyMul:1;A.hitWall(game,b,mv.dmg*a.dmgMul()*BARRIER.hitMul*heavy)}     // Wand nimmt Schaden; bricht sie, fliegt b hindurch
- if(launch&&!air&&!game.melee){game.fx.launch(b.x,b.floor,col);game.sfx('heavy_hit_whoosh',{vol:.9,rate:.9})}                       // Launcher-Start: Druckwelle + Lichtsäule
+ if(launch&&!air&&!game.melee){game.fx.launch(b.x,b.floor,col);if(!mv.explode)game.sfx('heavy_hit_whoosh',{vol:.9,rate:.9})}                       // Launcher-Start: Druckwelle + Lichtsäule
  if(launch&&air&&mv.relaunch){game.fx.launch(b.x,b.y,col);game.sfx('heavy_hit_whoosh',{vol:.8,rate:1.1})}   // Sky-Launcher
  if(slam){game.camera.kick(.05);game.kickY+=6}
- if(mv.explode){game.fx.explode(sx,sy,col,1);game.flash=Math.max(game.flash,7);game.flashColor='#cfeaff';game.shake=Math.max(game.shake,16);game.camera.kick(.07);game.sfx('heavy_hit_full',{vol:1});game.sfx('ground_slam',{vol:.8})}   // Energiekugel: Explosion beim Treffer
+ if(mv.explode){game.fx.explode(sx,sy,col,1);game.flash=Math.max(game.flash,7);game.flashColor='#cfeaff';game.shake=Math.max(game.shake,16);game.camera.kick(.07);game.sfx('fw_finale',{vol:.95})}   // Energiekugel: Explosion beim Treffer
  game.hitstop=Math.max(game.hitstop,mv.hstop);game.shake=Math.max(game.shake,b.comboHits>=2?EFFECT.comboShake:mv.shake||power*1.5);
  game.fx.hit(sx,sy,power,col,a.facing);game.hitFeel(sx,sy,a.facing,power,dmg,col,{launch:!!launch,hard:!!mv.hard,hits:b.comboHits});
- game.sfxList(hitSounds(mv,{launch:!!launch,proj:isProj}));
+ if(!mv.explode)game.sfxList(hitSounds(mv,{launch:!!launch,proj:isProj}));   // Explosions-Projektile (Anubis-Hyper): nur der Feuerwerks-Böller (fw_finale), keine Standard-Treffer-Sounds
  if(b.comboHits>=2){game.fx.combo(sx,sy,b.comboHits,col,a.facing);}
  if(b.hp<=0){b.hp=0;game.knockout(b,a)}}

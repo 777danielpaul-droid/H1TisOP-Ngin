@@ -79,7 +79,7 @@ export class ParticleSystem{
    p.x=r.x;p.y=r.y;p.vx=Math.cos(ang)*side*v;p.vy=Math.sin(ang)*side*v;p.z=z;p.life=(FW.life[0]+Math.random()*(FW.life[1]-FW.life[0]))*(r.sc&&r.sc<1?.65:1)*(r.lf||1);p.h=r.h}
   this.ff.push({x:r.x,y:r.y,age:0});if(this.onBoom)this.onBoom(r)}
  // Riesen-Kugel für den Finalschlag (ohne Aufstieg, sofort): sc = Radius-Faktor (1 = normale Rakete ~ 130-195 px), nx = Sternenmenge, lf = Lebensdauer; r.fin -> kein Böller-Sound, dafür Flare/Starburst im onBoom-Handler
- mega(x,y,color,sc=2.5,nx=3,lf=1.4){const r={sc,x,y,h:hexHue(color),nx,lf,fin:true,mega:true};this.boom(r)}
+ mega(x,y,color,sc=2.5,nx=3,lf=1.4,quiet=false){const r={sc,x,y,h:hexHue(color),nx,lf,fin:true,mega:true,quiet};this.boom(r)}
  // ---- Funkeln (Hit-/Sieg-Effekte): blinkende Sterne wie beim Feuerwerk. Einheiten: Pixel/Bild ----
  // x,y Start · o: count, speed, life (Bilder), size (Durchmesser-Faktor, ~10), colors (Hex-Liste), gravity, dr (Reibung je Bild, <1), angle+spread (Richtung), exact (alle gleich schnell), jx/jy (Streuung des Startpunkts),
  //   delay (max. Verzögerung -> die Sterne zünden nacheinander), blink [min,max] (rad/Bild), glint 0 = ohne Kreuzglanz, z (Tiefe -1..1)

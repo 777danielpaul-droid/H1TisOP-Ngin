@@ -522,3 +522,13 @@ Login + Cloud-Sicherung des Spielstands, siehe `docs/SUPABASE.md`. Code: `src/co
 
 ## Punkte & Highscores (Arcade)
 `src/core/score.js` (Formel `SCORE`, lokale Liste), Statistik `fighter.sc`, Run-Logik `Arcade.scoreStage()`/`onRun`, Anzeige in `render/hud.js` (Stage-/Ende-Bildschirm) und Reiter „Bestenliste“ in `render/cloudui.js`, Cloud: `supabase/migrations/…_highscores.sql` (`submit_highscore`). Siehe `docs/SUPABASE.md`.
+
+## Update: Win-System überarbeitet (01.12.2026) – Slotmaschine, Tickets, Golden Ticket
+Ausführlich in **`docs/WIN-SYSTEM.md`** (Regeln, Demo-Befehle, Golden-Ticket-Steuerung, Server).
+- **Slotmaschine** kostet **100 Coins pro Spin** (`SLOT_COST`), keine Tickets mehr als Einsatz. Ergebnis wird zuerst aus `SLOT_OUTCOMES` gezogen (Promille-Gewichte, Summe 1000), die Walzen passen sich an. Hauptgewinn = normales Ticket (H!T x3), dazu 10/15/25-%-Codes, Brand-Rewards (`BRAND_REWARDS`, Platzhalter GRATIS-VERSAND / STICKER-SET) und Trostpreise.
+- **Tickets sind nicht mehr im Shop** (Shop-Karte, `buyTicket`, `TICKET_PRICE` und Server-`buy_ticket` entfernt). Quellen: Slot-Hauptgewinn, Bosse, Spezial-Booster (`DAILY.ticketChance` jetzt 10 %), extrem selten normale Booster (`PACK_TICKET.first`). Shop-Indizes: Booster, danach Kämpfer (`shopCount()=SHOP.length+CHAR_SHOP.length`).
+- **Golden Ticket** = direkt ein T-Shirt ohne Verlosung, in Boostern. Steuerung nur durch den Betreiber: `GOLDEN` in `loot.js` (Demo/Offline) bzw. `reward_config 'golden'` per `admin_set_config` (Server): Hauptschalter, Pack-Art + Chance, Zeitfenster (Berliner Zeit), Kontingent `maxTotal` (Standard 0 = aus), Limit je Spieler. Echte Golden Tickets vergibt nur der Server (`pack_bonus`, legt sofort einen Gewinnanspruch an, Freigabe durch Admin); lokal erzeugte sind **DEMO** und nicht einlösbar.
+- Drop-Würfe laufen über `openPack(rnd, ed, xr)`: der dritte Parameter (Zufallsquelle) schaltet die Zusatz-Drops ein; ohne ihn (Tests/Simulation) gibt es keine.
+- Dev-Konsole: `golden …`, `slot …`, `packticket`, `give ticket|special` (siehe `docs/WIN-SYSTEM.md`).
+- Server: `supabase/migrations/20261201000000_win_system.sql` (neue Konfiguration, `spin_slots` neu, `pack_bonus`, `admin_golden`, `check_code` mit Art/Label, Code-Arten discount/brand/golden). Tests: `tests/winsystem.test.js`, `tests/sql-rewards.test.mjs`.
+- **Noch offen:** Das Spiel ruft die Serverfunktionen noch nicht auf (Slot, Tageswurf, Boss-Ticket, Pack-Drops laufen lokal) – nächster Schritt der Anti-Cheat-Architektur.

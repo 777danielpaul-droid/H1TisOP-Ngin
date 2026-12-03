@@ -4,11 +4,14 @@ import{H,W}from'../core/config.js';
 export const endBtnRect=(i,n)=>{const w=214,h=30,gap=16,x0=W/2-(n*w+(n-1)*gap)/2;return{x:x0+i*(w+gap),y:H-78,w,h}};
 export class HoverFx{
  constructor(){this.want=null;this.r=null;this.a=0;this._n=0}
- draw(g){const n=performance.now(),dt=this._n?Math.min(.1,(n-this._n)/1000):.016;this._n=n;const w=this.want;
+ draw(g,hud){const n=performance.now(),dt=this._n?Math.min(.1,(n-this._n)/1000):.016;this._n=n;const w=this.want;
   if(w){if(!this.r||this.a<.03)this.r={x:w.x,y:w.y,w:w.w,h:w.h};   // frisch eingeblendet: direkt am Ziel starten; sonst weich hinübergleiten
    else{const k=1-Math.exp(-dt*22),r=this.r;r.x+=(w.x-r.x)*k;r.y+=(w.y-r.y)*k;r.w+=(w.w-r.w)*k;r.h+=(w.h-r.h)*k}
    this.a=Math.min(1,this.a+dt*8)}
   else this.a=Math.max(0,this.a-dt*7);
+  if(hud){const kb=hud._kb||[],cx=w?w.x+w.w/2:0,cy=w?w.y+w.h/2:0;
+   const over=w&&kb.some(b=>cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h&&w.w*w.h<=b.w*b.h*1.6);
+   hud._hot=over?w:null;hud._kb=[];if(over)return}   // Knopf: eigenes Leuchten statt Extrarahmen
   if(!this.r||this.a<=.01)return;
   const r=this.r,p=3+Math.sin(n*.008)*.8;
   g.save();g.globalAlpha=this.a;g.lineJoin='round';

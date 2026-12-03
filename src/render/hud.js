@@ -1,3 +1,4 @@
+import{drawFight}from'./titlefx.js';
 import{CHARACTERS}from'../core/characters.js';
 import{EFFECT,METER,ROUND,SPAM,STAMINA}from'../core/config.js';
 
@@ -390,8 +391,16 @@ export class Hud {
   // Knopf im „Laser-Glas“-Look der Startseite (gleiche Formensprache wie `#start .modes button` in styles/main.css, V5):
   // durchscheinendes Glas im Parallelogramm, helle Kante, Laserlinie oben, Leuchten in Eis-Blau (cyan) oder Violett.
   // o.col: Farbton wählt nur die Laserfarbe (violette Töne -> violett, sonst cyan); o.on = aktiv/hover (heller, weiße Kante); o.al = Deckkraft.
+  // Knopf-Rechtecke dieses Frames (für den Hover-Rahmen) und Hover-Test: das Hover-Rechteck (hov.want) liegt auf diesem Knopf
+  kReg(x, y, w, h) { (this._kb || (this._kb = [])).push({ x, y, w, h }); }
+  kHot(x, y, w, h) {
+    const r = this._hot; if (!r) return false;
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    return cx >= x && cx <= x + w && cy >= y && cy <= y + h && r.w * r.h <= w * h * 1.6;
+  }
   kPlate(g, x, y, w, h, o = {}) {
-    const { col = ICE, on = false, al = 1, t = 0, flip = false, blur = false } = o;
+    this.kReg(x, y, w, h);
+    const { col = ICE, on = false, al = 1, t = 0, flip = false, blur = true } = o;
     const L = laserOf(o.laser || col), sk = Math.max(3, Math.round(h * 0.21)), rgb = L.join(',');
     const path = (ix = 0, iy = 0) => {
       g.beginPath(); g.moveTo(x + ix + sk, y + iy); g.lineTo(x + w - ix, y + iy);
@@ -402,46 +411,28 @@ export class Hud {
     // flip: der ganze Knopf (Schräge, Lichtkante, Laserlinie) wird an seiner eigenen Mittelachse gespiegelt (rechte Hälfte der oberen Leiste)
     if (flip) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-(x + w / 2), 0); }
     path();
-    // dunkler Grund (die Seite hat Hintergrundunschärfe, Canvas nicht) + Glasverlauf
-    g.fillStyle = 'rgba(3,8,18,.46)'; g.fill();
-    const glass = g.createLinearGradient(0, y, 0, y + h);
-    glass.addColorStop(0, on ? 'rgba(240,250,255,.30)' : 'rgba(235,248,255,.18)');
-    glass.addColorStop(.34, on ? 'rgba(105,172,240,.16)' : 'rgba(94,154,210,.09)');
-    glass.addColorStop(1, on ? 'rgba(8,12,27,.30)' : 'rgba(7,12,25,.24)');
-    g.fillStyle = glass; g.fill();
-    // Glanz innen: schräge Lichtkante links, Verlauf von oben, inneres Leuchten
-    g.save(); path(); g.clip();
-    const sh = g.createLinearGradient(x, 0, x + w, 0);
-    sh.addColorStop(0, 'rgba(255,255,255,.30)'); sh.addColorStop(.17, 'rgba(255,255,255,0)');
-    sh.addColorStop(.67, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.10)');
-    g.fillStyle = sh; g.fillRect(x, y, w, h);
-    const tp = g.createLinearGradient(0, y, 0, y + h);
-    tp.addColorStop(0, 'rgba(255,255,255,.14)'); tp.addColorStop(.42, 'rgba(255,255,255,0)'); tp.addColorStop(1, 'rgba(9,14,29,.08)');
-    g.fillStyle = tp; g.fillRect(x, y, w, h);
-    g.shadowColor = `rgb(${rgb})`; g.shadowBlur = on ? 22 : 14; g.strokeStyle = `rgba(${rgb},${on ? .42 : .22})`; g.lineWidth = 4; path(); g.stroke();
-    g.restore();
-    // Kante mit Leuchten (violett: etwas hellere Kante wie im Startmenü)
-    g.shadowColor = `rgb(${rgb})`; g.shadowBlur = on ? 18 : 8;
-    g.lineWidth = 1; g.strokeStyle = on ? '#ffffff' : L[0] > 150 ? 'rgba(193,173,255,.9)' : 'rgba(166,224,255,.88)';
+    // flach: dunkler Grund + ebene Fläche, dünne Kante, kein Glanz, keine Laserlinie, kein Leuchten
+    g.fillStyle = 'rgba(3,8,18,.55)'; g.fill();
+    const hv = o.hot !== undefined ? o.hot : this.kHot(x, y, w, h);
+    g.fillStyle = hv ? `rgba(${rgb},.38)` : on ? `rgba(${rgb},.22)` : `rgba(${rgb},.08)`; g.fill();
+    g.lineWidth = 1; g.strokeStyle = on ? '#ffffff' : `rgba(${rgb},.7)`;
     path(); g.stroke();
-    if (on) { g.shadowBlur = 30; g.globalAlpha = al * .55; path(); g.stroke(); }
-    g.shadowBlur = 0; g.globalAlpha = al;
-    // helle Oberkante (inset 0 1px 0 white)
-    g.strokeStyle = `rgba(255,255,255,${on ? .88 : .62})`; g.beginPath(); g.moveTo(x + sk + 1, y + 1.5); g.lineTo(x + w - 1, y + 1.5); g.stroke();
-    // Laserlinie oben (pulsiert wie `laserGlassSweep`)
-    const pulse = .62 + .38 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 132));
-    const lx = x + sk + (w - sk) * .07, lw = (w - sk) * .86, ly = y + 3;
-    const lg = g.createLinearGradient(lx, 0, lx + lw, 0);
-    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.18, '#fff'); lg.addColorStop(.5, `rgb(${rgb})`); lg.addColorStop(.82, '#fff'); lg.addColorStop(1, 'rgba(255,255,255,0)');
-    g.save(); g.globalAlpha = al * Math.min(1, pulse * (on ? 1.15 : .95)); g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 10;
-    g.fillStyle = lg; g.fillRect(lx, ly, lw, 2); g.restore();
     g.restore();
+    if (hv) {   // Hover: kräftiges Leuchten in der Laserfarbe außerhalb der Fläche (nach restore, damit kein Clip vom Hintergrund-Blur greift), kein weißer Extrarahmen
+      g.save();
+      if (flip) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-(x + w / 2), 0); }
+      // Leuchten aus gestapelten, immer dickeren, transparenten Linien: funktioniert auch bei Grafik „Niedrig“ (ohne shadowBlur); mit shadowBlur wird es noch weicher
+      g.strokeStyle = `rgb(${rgb})`; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 24; g.lineJoin = 'round';
+      [[26, .07], [18, .11], [12, .17], [7, .28], [3, 1]].forEach(([lw, ga]) => { g.lineWidth = lw; g.globalAlpha = ga; path(); g.stroke(); });
+      g.restore();
+    }
   }
   // Knopf + Beschriftung im Startmenü-Stil (Orbitron, weiß, Leuchten in der Laserfarbe); passt die Schriftgröße an die Breite an
   kBtn(g, x, y, w, h, label, o = {}) {
     const { on = false, al = 1, dim = false } = o, L = laserOf(o.laser || o.col || ICE), rgb = L.join(',');
     const a = dim ? al * .55 : al;
-    this.kPlate(g, x, y, w, h, { ...o, al: a });
+    const hv = this.kHot(x, y, w, h);
+    this.kPlate(g, x, y, w, h, { ...o, al: a, hot: hv });
     const sp = Math.max(1, Math.round(h * 0.07)), sk = Math.max(3, Math.round(h * 0.21));
     let size = o.size || Math.round(h * 0.46);
     size = Math.min(size, Math.floor((w - sk - 18) / Math.max(1, label.length * (0.86 + sp / size))));
@@ -452,7 +443,7 @@ export class Hud {
       if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
       const cx = x + (o.flip ? -sk / 2 : sk / 2) + w / 2 + sp / 2, cy = y + h / 2 + size * 0.36;
       g.shadowColor = `rgb(${rgb})`;
-      g.shadowBlur = on ? 14 : 9; g.fillStyle = dim ? '#c9d4e0' : '#f8fdff'; g.fillText(label, cx, cy);
+      g.shadowBlur = hv ? 22 : on ? 14 : 9; g.fillStyle = dim && !hv ? '#c9d4e0' : '#f8fdff'; g.fillText(label, cx, cy);
       g.shadowBlur = 4; g.shadowColor = '#fff'; g.fillText(label, cx, cy);
     });
     g.restore();
@@ -1648,35 +1639,7 @@ export class Hud {
         this.sparks(g, 0, -12, 100, 16, t, 4, 31);
         g.restore();
       } else {
-        const u = hclamp((pf - 72) / 14, 0, 1),
-          e = easeOutBack(u),
-          sc = 1.6 - 0.6 * e;
-        if (pf < 84) {
-          g.fillStyle = `rgba(200,225,255,${(1 - (pf - 72) / 12) * 0.25})`;
-          g.fillRect(0, 0, W, H);
-        }
-        // Kristallsplitter-Strahlen (ohne Ring/Rahmen)
-        g.save();
-        g.globalCompositeOperation = "lighter";
-        g.strokeStyle = "#9fe8ff";
-        g.lineWidth = 0.9;
-        for (let k = 0; k < 14; k++) {
-          const a = (k / 14) * PI2 + 0.1,
-            r0 = 50 + u * 90,
-            r1 = r0 + 20 + u * 90;
-          g.globalAlpha = (1 - u) * 0.5;
-          g.beginPath();
-          g.moveTo(W / 2 + Math.cos(a) * r0, 258 + Math.sin(a) * r0 * 0.5);
-          g.lineTo(W / 2 + Math.cos(a) * r1, 258 + Math.sin(a) * r1 * 0.5);
-          g.stroke();
-        }
-        g.restore();
-        g.save();
-        g.translate(W / 2, 266);
-        g.scale(sc, sc);
-        this.big(g, "FIGHT!", 0, 0, 48, ["#ffffff", "#bfe9ff"], "center", "#7b6bff", t, false, 1 + (1 - u) * 2, 600, 4);
-        this.sparks(g, 0, -16, 110, 22, t, 6, 33, "#bfe9ff");
-        g.restore();
+        drawFight(g, W / 2, 266, 64, "fight");
       }
     }
     if (ph === "ko" && !game.timedOut) {

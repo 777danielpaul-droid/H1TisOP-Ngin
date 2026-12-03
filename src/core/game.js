@@ -17,7 +17,7 @@ export class Game{
  constructor(p1,p2){this.p1=p1;this.p2=p2;this.fighters=[p1,p2];this.particles=new ParticleSystem();this.fx=new Effects(this.particles);
   this.camera=new Camera();this.camera.fixedZoom=true;this.arena=new Arena();this.stageIndex=0;this.melee=null;this.meleeOn=false;this.meleeStocks=MELEE.stocks;   // normaler Kampf bleibt maßstabsfest; Melee/Hyper dürfen eigene Kamerafahrten nutzen
   this.arcade=null;this.debug=false;this.round=1;this.frame=0;this.flash=0;this.flashColor='#fff';
-  this.pops=[];this.kickX=0;this.kickY=0;this.aberr=0;this.impact=null;this.slow=0;this.timeScale=1;this.fin=null;this.finA=0;this.celeb=null;this.particles.onBoom=()=>this.sfx('fw_rocket',{vol:.65,rate:.92+Math.random()*.2});this.story=null;this.dummy={x:0,y:0,state:'idle',grounded:true,hp:1};this.stamPref=false;this.stamForce=null;this.tunePref={regen:1,delay:1,empty:1,rest:1};this.tuneForce=null;this.startRound()}
+  this.pops=[];this.kickX=0;this.kickY=0;this.aberr=0;this.impact=null;this.slow=0;this.timeScale=1;this.fin=null;this.finA=0;this.celeb=null;this.particles.onBoom=r=>{if(!(r&&r.quiet))this.sfx('fw_rocket',{vol:.65,rate:.92+Math.random()*.2})};this.story=null;this.dummy={x:0,y:0,state:'idle',grounded:true,hp:1};this.stamPref=false;this.stamForce=null;this.tunePref={regen:1,delay:1,empty:1,rest:1};this.tuneForce=null;this.startRound()}
  // Ausdauer-System an? stamPref = Menü-Einstellung (main.js), stamForce = Online: der Gastgeber bestimmt (null = lokale Einstellung). Aus in Melee und Story.
  get stamOn(){if(this.melee||this.story)return false;return this.stamForce!==null?!!this.stamForce:!!this.stamPref}
  get restOn(){return!this.melee&&!this.story}   // Verschnaufen (HP-Regeneration) ist unabhängig vom Ausdauer-Schalter

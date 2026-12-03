@@ -1,4 +1,5 @@
 import{Arcade}from'../core/arcade.js';
+import{drawLogo}from'./titlefx.js';
 import{BOSS,CHARACTERS,ROSTER}from'../core/characters.js';
 import{W}from'../core/config.js';
 import{ownsSkin}from'../core/loot.js';
@@ -145,9 +146,7 @@ export class SelectScreen{
   hud.lab(g,'BAY 01',28,146,8,'#6d9aa4','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#6d9aa4','right',2,null,'700');g.restore();
   this.modePill(g,arcade,t);
   // Titel (klein, links oben) + Unterzeile
-  hud.fam(F_TECH,()=>{g.save();g.globalCompositeOperation='lighter';hud.fancy(g,'H!TisOP',W/2-2,64,40,['#7fe8ff','#7fe8ff'],'center',null,t,false,true,900,4);g.restore();
-   hud.fancy(g,'H!TisOP',W/2+2,64,40,['#b98bff','#b98bff'],'center',null,t,false,true,900,4);
-   hud.fancy(g,'H!TisOP',W/2,64,40,['#ffffff','#bfb0ff'],'center','#8f6bff',t,false,false,900,4)});
+  hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'sel:'+arcade.mode));
   hud.kSub(g,'WÄHLE DEINEN KÄMPFER',W/2,88,13,'#9fe8ff',4,t);
   const slots=[...ROSTER,'custom'],cur=arcade.cursor;
   this.carousel(g,slots,cur,arcade,t);
@@ -298,9 +297,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true})});
   this.tagPlate(g,'TAB = Modus wechseln',m.x+6,m.y+m.h+14,10,'left','#6fdeeb',6,0);hud.txt(g,'TAB = Modus wechseln',m.x+6,m.y+m.h+14,10,'#a9b4f0','left')}
  title(g,t,W,sub,col='#9fe8ff'){const hud=this.hud;
-  hud.fam(F_TECH,()=>{g.save();g.globalCompositeOperation='lighter';hud.fancy(g,'H!TisOP',W/2-2,64,40,['#7fe8ff','#7fe8ff'],'center',null,t,false,true,900,4);g.restore();
-   hud.fancy(g,'H!TisOP',W/2+2,64,40,['#b98bff','#b98bff'],'center',null,t,false,true,900,4);
-   hud.fancy(g,'H!TisOP',W/2,64,40,['#ffffff','#bfb0ff'],'center','#8f6bff',t,false,false,900,4)});
+  hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'t:'+sub));
   hud.kSub(g,sub,W/2,88,13,col,4,t)}
  // ---- 2-Spieler-Modus: Kämpferwahl (zwei Cursor) ----
  drawVs(g,A,t,W,H){const hud=this.hud,v=A.vs,M=A.mode==='melee',AI=A.mode==='aivsai';
