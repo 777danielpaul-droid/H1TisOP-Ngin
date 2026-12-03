@@ -1,4 +1,6 @@
 import{GROUND,H,MELEE,W}from'../core/config.js';
+import{F_TECH}from'./fonts.js';
+import{glitch}from'./titlefx.js';
 
 
 // Melee-Modus: Bühne (offene Plattform über dem Abgrund), Respawn-Plattform und HUD (Prozent, Stocks, Pfeile für Kämpfer außerhalb des Bildes).
@@ -50,16 +52,24 @@ export function drawMeleeHud(g,hud,game,t){const cam=game.camera,mx=game.melee&&
   if(f.pct>hud._mp[i])hud._ms[i]=14;hud._mp[i]=f.pct;if(hud._ms[i]>0)hud._ms[i]--;
   const sh=hud._ms[i]>0?(Math.random()-.5)*hud._ms[i]*.7:0;
   g.save();g.translate(sh,Math.abs(sh)*.4);
-  // Plakette
-  const pw=150,ph=38,px=i?W-10-pw:10,py=8;g.fillStyle='rgba(3,13,21,.42)';g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=6;   // klein + dezent oben in den Ecken, halbtransparent (verdeckt die Arena nicht)
-  g.lineWidth=1.5;g.beginPath();if(i){g.moveTo(px+pw-12,py);g.lineTo(px,py);g.lineTo(px+12,py+ph);g.lineTo(px+pw,py+ph)}else{g.moveTo(px+12,py);g.lineTo(px+pw,py);g.lineTo(px+pw-12,py+ph);g.lineTo(px,py+ph)}g.closePath();g.fill();g.stroke();g.shadowBlur=0;g.strokeStyle='rgba(210,255,255,.18)';g.lineWidth=1;g.beginPath();g.moveTo(i?px+pw-14:px+14,py+3);g.lineTo(i?px+8:px+pw-8,py+3);g.stroke();
-  const gr=g.createLinearGradient(i?px+pw:px,py,i?px:px+pw,py);gr.addColorStop(0,col+'33');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fill();
-  hud.txt(g,`P${i+1}  ·  ${f.char.name}`,i?px+pw-12:px+12,py+13,9,col,i?'right':'left');
-  // Prozent (groß, Farbe steigt mit dem Wert)
-  hud.fancy(g,String(Math.round(f.pct)),i?px+53:px+pw-22,py+32,20,['#ffffff',pc],'right',pc,t);hud.txt(g,'%',i?px+56:px+pw-19,py+32,10,pc,'left');
-  // Stocks
-  for(let k=0;k<mx;k++){const sx=i?px+pw-17-k*12:px+17+k*12,sy=py+27,on=k<f.stocks;g.beginPath();g.arc(sx,sy,4,0,7);if(on){g.fillStyle=col;g.shadowColor=col;g.shadowBlur=6;g.fill();g.shadowBlur=0;g.strokeStyle='#ffffffcc';g.lineWidth=1.2;g.stroke()}else{g.strokeStyle=col+'66';g.lineWidth=1.6;g.stroke()}}
-  if(dead&&f.stocks>0)hud.txt(g,'…',px+pw/2,py+ph+14,13,col,'center');
+  // Plakette ohne Glas-Hintergrund: Porträt, Name und Prozentzahl im Neon-/Glitch-Look, Stock-Kristalle und Hitze-Leiste
+  const c=f.char.glow||col,pw=272,ph=78,px=i?W-18-pw:18,py=10,dir=i?-1:1,tx=i?px+pw-84:px+84,al=i?'right':'left';
+  g.globalAlpha=dead?.62:1;
+  hud.portrait(g,i,f,i?px+pw-42:px+42,py+ph/2,25,t,0);
+  glitch(g,()=>{
+   hud.lab(g,`P${i+1}`,tx,py+17,8,c,al,3,c,'800');
+   hud.fam(F_TECH,()=>hud.lab(g,String(f.char.name).toUpperCase(),tx+dir*22,py+18,13,'#ffffff',al,3,c,'800'));
+   // Prozent: groß, Farbe und Schein steigen mit dem Wert; ab 100 % pulsiert es
+   const pn=String(Math.round(f.pct)),hot=f.pct>=100?.5+.5*Math.sin(t*.25):0;
+   hud.fam(F_TECH,()=>{hud.fancy(g,pn,i?tx-18:tx,py+50,30,['#ffffff',pc],al,pc,t,false,false,400,1);
+    if(hot>0.05){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.35*hot;hud.fancy(g,pn,i?tx-18:tx,py+50,30,[pc,pc],al,pc,t,false,false,400,1);g.restore()}
+    hud.txt(g,'%',i?tx:tx+hud.mw(g,pn,30,800)+4,py+50,13,pc,al)})});
+  // Stocks: Kristalle (Raute), verlorene nur als Umriss
+  for(let k=0;k<mx;k++){const sx=tx+dir*(k*15+5),sy=py+ph-18,on=k<f.stocks;g.save();g.beginPath();g.moveTo(sx,sy-6);g.lineTo(sx+5,sy);g.lineTo(sx,sy+6);g.lineTo(sx-5,sy);g.closePath();
+   if(on){g.fillStyle=c;g.shadowColor=c;g.shadowBlur=9;g.fill();g.shadowBlur=0;g.strokeStyle='#ffffffdd';g.lineWidth=1;g.stroke()}else{g.strokeStyle=c+'66';g.lineWidth=1.2;g.stroke()}g.restore()}
+  // Hitze-Leiste: füllt sich mit dem Prozentwert (voll bei 300 %)
+  hud.kBar(g,i?tx-150:tx,py+ph-13,150,6,Math.min(1,f.pct/300),pc,t,4);
+  if(dead&&f.stocks>0)hud.lab(g,'RESPAWN …',i?px+pw-18:px+18,py+ph+14,9,c,i?'right':'left',3,c,'700');
   g.restore();
   // Pfeil, wenn der Kämpfer außerhalb des Bildes ist
   if(dead)return;const[sx,sy]=cam.toScreen(f.x,f.y-70),m=30;
