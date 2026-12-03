@@ -1,6 +1,6 @@
 import{Game}from'./core/game.js';
 import{TESLA}from'./render/tesla.js';
-import{PCB,setPcbMode}from'./render/pcb.js';
+import{PCB,setPcbMode,pcbMenuGeometry}from'./render/pcb.js';
 import{Fighter}from'./core/fighter.js';
 import{KeyboardInput,VS1_BUTTONS,VS1_DIRS,VS2_BUTTONS,VS2_DIRS}from'./core/input.js';
 import{AIController,AI_LEVELS}from'./core/ai.js';
@@ -89,13 +89,29 @@ for(const ev of['orientationchange','fullscreenchange','webkitfullscreenchange']
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 // ---- Menü ----
 const menu=$('menu'),tabs=[...document.querySelectorAll('.tabs button')],names=tabs.map(b=>b.dataset.tab);let tab=0;
+// Saphirglas-Menü: Leiterbahn-Overlay (SVG) im Panel,Cursor-Glow über die radial-gradient-Maske aus styles/main.css.
+const menuPanel=menu&&menu.querySelector('.panel'),menuPcbBase=$('menuPcbBase'),menuPcbGlow=$('menuPcbGlow');
+function menuPcbBuild(){
+ if(!menuPanel||!menuPcbBase||!menuPcbGlow||menu.classList.contains('hidden'))return;
+ const w=Math.max(320,menuPanel.clientWidth,menuPanel.scrollWidth),h=Math.max(240,menuPanel.clientHeight,menuPanel.scrollHeight),{paths,vias}=pcbMenuGeometry(w,h);
+ const markup=svg=>{
+  const r=svg===menuPcbGlow?3:2.2;
+  svg.style.height=h+'px';   // auch beim Scrollen bleibt die Gravur über dem gesamten Inhalt
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=`<g>${paths.map(d=>`<path d="${d}"/>`).join('')}</g><g>${vias.map(([vx,vy])=>`<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${r}"/>`).join('')}</g>`};
+ markup(menuPcbBase);markup(menuPcbGlow)}
+if(menuPanel){
+ menuPanel.addEventListener('pointermove',e=>{const r=menuPanel.getBoundingClientRect();
+  menuPanel.style.setProperty('--mx',(e.clientX-r.left)+'px');menuPanel.style.setProperty('--my',(e.clientY-r.top)+'px');menuPanel.classList.add('is-active')});
+ menuPanel.addEventListener('pointerleave',()=>menuPanel.classList.remove('is-active'));
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(menuPcbBuild).observe(menuPanel)}
 const ml=$('movelist');const _hx=t=>String(t==null?'':t).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');   // HTML-Escape: Namen/Moves aus Custom-/Community-Daten sind nicht vertrauenswürdig
 const row=r=>`<tr><td class="mv">${_hx(r[0])}</td><td class="key">${_hx(r[1])}</td><td class="note">${_hx(r[2])}</td></tr>`;
 const fillMoves=()=>{if(!ml)return;const c=p1.char;ml.innerHTML=`<tr><td colspan="3" class="mv">${_hx(c.name)} – Stärken: ${_hx(c.pros||'')} · Schwächen: ${_hx(c.cons||'')}</td></tr>`+charMoves(c).map(row).join('')+MOVE_LIST.map(row).join('')};fillMoves();
 function showTab(i){tab=(i+names.length)%names.length;names.forEach((n,k)=>{const s=$('tab-'+n);if(s)s.classList.toggle('hidden',k!==tab);if(tabs[k])tabs[k].classList.toggle('on',k===tab)})}
 tabs.forEach((b,i)=>b.onclick=()=>showTab(i));showTab(0);
 let padFocus=null;   // vom Controller markiertes Element im Pausenmenü
-function setMenu(open){if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi()}menuOpen=open;menu.classList.toggle('hidden',!open);
+function setMenu(open){if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi();menuPcbBuild()}if(!open&&menuPanel)menuPanel.classList.remove('is-active');menuOpen=open;menu.classList.toggle('hidden',!open);
  menu.style.zIndex=open&&startOpen?'45':'';const rr=$('btn-restart'),rw=rr&&rr.parentNode;if(rw)rw.style.display=open&&startOpen?'none':'';   // Startseite: Menü liegt über dem Startmenü (z-index 40), „Stage neu starten“ ergibt dort keinen Sinn
  clearInputs();if(!open)canvas.focus()}
 const fs=toggleFullscreen;   // F-Taste / Doppelklick: robust (webkit-Präfix, Querformat sperren) – Implementierung in render/touchpad.js
@@ -104,11 +120,32 @@ const on=(id,fn)=>{const e=$(id);if(e)e.onclick=()=>fn(e)};
 on('btn-resume',()=>setMenu(false));
 on('btn-debug',e=>{game.debug=!game.debug;e.textContent=game.debug?'An':'Aus';e.classList.toggle('on',game.debug)});
 // Hintergrund-Effekt in der Combatant Bay / Subject-Data-Konsole: beim Laden immer Leiterbahn, im Menü auf Tesla umschaltbar.
+// Die beiden Regler (Leuchtradius/Leuchtstärke) wirken nur auf die Leiterbahn und werden wie die anderen Optionen gemerkt.
 const fxPcb=$('fx-pcb'),fxTesla=$('fx-tesla');
-const fxShow=()=>{const pcb=PCB.mode==='pcb';if(fxPcb){fxPcb.classList.toggle('on',pcb);fxPcb.setAttribute('aria-pressed',String(pcb))}if(fxTesla){fxTesla.classList.toggle('on',!pcb);fxTesla.setAttribute('aria-pressed',String(!pcb))}};
+const pcbRadius=$('pcb-radius'),pcbRadiusVal=$('pcb-radius-val'),pcbStrength=$('pcb-strength'),pcbStrengthVal=$('pcb-strength-val');
+const pcbRadiusRow=$('pcb-radius-row'),pcbStrengthRow=$('pcb-strength-row');
+{const r=+load('tf_pcb_radius','175'),s=+load('tf_pcb_strength','100');   // gemerkte Werte, mit Clamp gegen ungültige/local manipulierte Werte
+ if(isFinite(r))PCB.glowRadius=Math.max(90,Math.min(300,r));
+ if(isFinite(s))PCB.glowStrength=Math.max(0,Math.min(200,s))/100}
+const menuPcbVars=()=>{if(!menuPanel)return;const s=Math.max(0,Math.min(2,PCB.glowStrength));
+ menuPanel.style.setProperty('--menu-glow-r',Math.round(PCB.glowRadius)+'px');
+ menuPanel.style.setProperty('--menu-glow-s',String(s));
+ menuPanel.style.setProperty('--menu-glow-o',String(Math.min(1,s)))};
+const pcbUi=()=>{
+ if(pcbRadius)pcbRadius.value=String(PCB.glowRadius);
+ if(pcbRadiusVal)pcbRadiusVal.textContent=Math.round(PCB.glowRadius)+'px';
+ if(pcbStrength)pcbStrength.value=String(Math.round(PCB.glowStrength*100));
+ if(pcbStrengthVal)pcbStrengthVal.textContent=Math.round(PCB.glowStrength*100)+'%';
+ const on=PCB.mode==='pcb';
+ for(const e of[pcbRadius,pcbStrength])if(e)e.disabled=!on;
+ for(const e of[pcbRadiusRow,pcbStrengthRow])if(e)e.classList.toggle('off',!on);
+ menuPcbVars()};
+const fxShow=()=>{const pcb=PCB.mode==='pcb';if(fxPcb){fxPcb.classList.toggle('on',pcb);fxPcb.setAttribute('aria-pressed',String(pcb))}if(fxTesla){fxTesla.classList.toggle('on',!pcb);fxTesla.setAttribute('aria-pressed',String(!pcb))}pcbUi()};
 const fxSet=m=>{setPcbMode(m);fxShow()};
 if(fxPcb)fxPcb.onclick=()=>fxSet('pcb');
 if(fxTesla)fxTesla.onclick=()=>fxSet('tesla');
+if(pcbRadius)pcbRadius.oninput=()=>{PCB.glowRadius=+pcbRadius.value;save('tf_pcb_radius',pcbRadius.value);if(pcbRadiusVal)pcbRadiusVal.textContent=pcbRadius.value+'px';menuPcbVars()};
+if(pcbStrength)pcbStrength.oninput=()=>{PCB.glowStrength=+pcbStrength.value/100;save('tf_pcb_strength',pcbStrength.value);if(pcbStrengthVal)pcbStrengthVal.textContent=pcbStrength.value+'%';menuPcbVars()};
 fxShow();
 on('btn-meter',()=>{p1.meter=300});
 // Ausdauer-Schalter (Optionen). Online (netMatch) bestimmt der Gastgeber für beide -> Schalter gesperrt und zeigt nur den aktuellen Wert.

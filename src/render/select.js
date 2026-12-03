@@ -70,7 +70,13 @@ export const FIG={tiger:.9,st3g0:.88,kitsune:.86,rabe:.88,leon:.9,bear:.88};   /
 // Combatant Bay (links) und Subject-Data-Konsole (rechts) sind exakte Spiegelbilder an der Mittelachse x=W/2: gleiche Größe, gleicher Randabstand, Schrägen gespiegelt.
 export const BAY={x:16,y:104,w:460,h:394};
 export const PNL={x:W-BAY.x-BAY.w,y:BAY.y,w:BAY.w,h:BAY.h};
-// Die beiden großen Karten sind geometrische Spiegelbilder: Inhalt bleibt in seiner normalen Leserichtung.
+// Subject-Data-Konsole: horizontal in zwei längliche Glaskarten geteilt, die zusammen wieder die alte Fläche ergeben.
+export const PNL_GAP=8;
+export const PNL_TOP={x:PNL.x,y:PNL.y,w:PNL.w,h:(PNL.h-PNL_GAP)/2};
+export const PNL_BOTTOM={x:PNL.x,y:PNL.y+PNL_TOP.h+PNL_GAP,w:PNL.w,h:PNL.h-PNL_TOP.h-PNL_GAP};
+// Oktagon-Version der Kartenform: alle vier Ecken abgeschnitten (statt nur zweier gegenüberliegender).
+const cutAllCorners=(g,x,y,w,h,c)=>{g.beginPath();g.moveTo(x+c,y);g.lineTo(x+w-c,y);g.lineTo(x+w,y+c);g.lineTo(x+w,y+h-c);g.lineTo(x+w-c,y+h);g.lineTo(x+c,y+h);g.lineTo(x,y+h-c);g.lineTo(x,y+c);g.closePath()};
+// Combatant Bay (links) und Subject-Data-Konsole (rechts, jetzt zweigeteilt) teilen dieselbe Glas-/effekt-Funktion.
 const BAY_FLIP=false,PNL_FLIP=true;
 export const PX=PNL.x+20,PW=PNL.w-34;   // Profilbereich rechts (x, Breite) – liegt innerhalb von PNL (PX-20 .. PX+PW+14)
 export const VTEXT={tiger:['LET\'S GO','上吧！'],st3g0:['UNLIKELY','不太可能'],kitsune:['TRY!','试试吧！'],anubis:['JUDGMENT','审判'],rabe:['NEVERMORE','永不复返',1],leon:['ROAR!','咆哮！'],bear:['CRUSH!','粉碎！'],cyberdemon:['DEVOUR','吞噬']};   // Schriftzug im Übergangsvideo + chinesische Übersetzung
@@ -221,18 +227,19 @@ export class SelectScreen{
    // Positionspunkte unter dem Rondell
    g.save();for(let k=0;k<N;k++){const on=k===cur;g.globalAlpha=on?1:.4;g.fillStyle=on?'#ffffff':'#8f95d8';g.beginPath();g.arc(CAR.cx+(k-(N-1)/2)*16,CAR.base+82+0,on?4:3,0,7);g.fill()}g.restore()}}
  // Rahmen einer Konsole: Fläche, Außenkante, innere Haarlinie, Akzentstriche oben + unten. flip=true ergibt das exakte Spiegelbild (Schrägen, Akzente, Farben vertauscht).
- // Die Combatant Bay (BAY, flip=false) und die Subject-Data-Konsole (PNL, flip=true) benutzen dieselbe Funktion -> immer symmetrisch.
-  glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
-  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);hud.kChamfer(g,x,y,w,h,corner,flip);const glass=g.createLinearGradient(0,y,0,y+h);
+ // Die Combatant Bay (BAY, flip=false) und die beiden Hälften der Subject-Data-Konsole (PNL_*, flip=true) benutzen dieselbe Funktion -> gleiche Optik.
+  glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
+   const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
+  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);const glass=g.createLinearGradient(0,y,0,y+h);
   glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
-  g.save();hud.kChamfer(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2),flip);g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
-  g.save();hud.kChamfer(g,x,y,w,h,corner,flip);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
-  g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4),flip);g.strokeStyle=`${col}55`;g.stroke();
+  g.save();cp(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2));g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
+  g.save();cp(g,x,y,w,h,corner);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
+  g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();cp(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4));g.strokeStyle=`${col}55`;g.stroke();
   g.restore()}
- consoleFrame(g,r,flip,fill){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
-  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false);
+ consoleFrame(g,r,flip,fill,cutAll=false){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
+  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll);
   // Hintergrund-Effekt im Glas, hinter Figuren/Texten/Karten/Controls: Leiterbahn (Default) oder Tesla (Menü-Umschalter).
-  const clip=()=>this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
+  const clip=()=>cutAll?cutAllCorners(g,x+1,y+1,w-2,h-2,18):this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
   if(PCB.mode==='tesla')teslaPanel(g,r,clip,[x+w/2>W/2?x:x+w,y+h/2]);
   else pcbPanel(g,r,clip,flip);void ax}   // Effekt im Glas, hinter den Karten
  // Neon-Nebel (render/fog.js) in der Bay-Fläche: Farbe = Neonfarbe der gewählten Figur
@@ -249,7 +256,7 @@ export class SelectScreen{
   // Charakterdaten liegen in einer eigenen, eingelassenen Holo-Konsole = Spiegelbild der Combatant Bay (gleiche Größe, Schrägen/Akzente gespiegelt, Titel rechtsbündig).
   const panelGrad=g.createLinearGradient(0,PNL.y,0,PNL.y+PNL.h);
   panelGrad.addColorStop(0,'rgba(235,248,255,.16)');panelGrad.addColorStop(.45,'rgba(94,154,210,.08)');panelGrad.addColorStop(1,'rgba(4,8,18,.30)');
-  this.consoleFrame(g,PNL,PNL_FLIP,panelGrad);g.save();
+  this.consoleFrame(g,PNL_TOP,PNL_FLIP,panelGrad,true);this.consoleFrame(g,PNL_BOTTOM,PNL_FLIP,panelGrad,true);g.save();
   hud.lab(g,'SUBJECT DATA  /  LIVE ANALYSIS',PNL.x+PNL.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();
   if(!ch){   // leerer Slot
    hud.fam(F_TECH,()=>hud.fancy(g,'EIGENE FIGUR',PX+16,162,40,['#ffffff',col],'left',col,t,false,false,400,2));
@@ -270,7 +277,7 @@ export class SelectScreen{
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
   // Werte als Balken
   const bars=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
-  const by=py+ph+16,bx=PX+16,lw=84,bw=PW-16-lw-70;
+  const by=py+ph+26,bx=PX+16,lw=84,bw=PW-16-lw-70;   // untere der beiden Subject-Data-Karten
   this.plate(g,bx-10,by-15,lw+bw+80,92,col,7,false,true);   // Stats-Balken (Kartenform auf den Kopf gestellt)
   bars.forEach(([lab,val,v],k)=>{const y=by+k*22;v=Math.max(.04,Math.min(1,v));
    hud.lab(g,lab,bx,y+4,11,DIM,'left',2,null,'700');
@@ -306,7 +313,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
  // ---- 2-Spieler-Modus: Kämpferwahl (zwei Cursor) ----
  drawVs(g,A,t,W,H){const hud=this.hud,v=A.vs,M=A.mode==='melee',AI=A.mode==='aivsai';
   // Beide Konsolen wie im Arcade-Menü: Bay links, Profil-Konsole rechts als exaktes Spiegelbild (consoleFrame)
-  this.consoleFrame(g,BAY,BAY_FLIP,'rgba(10, 10, 18, 0.56)');this.consoleFrame(g,PNL,PNL_FLIP,'rgba(10, 10, 18, 0.72)');g.save();
+  this.consoleFrame(g,BAY,BAY_FLIP,'rgba(10, 10, 18, 0.56)');this.consoleFrame(g,PNL_TOP,PNL_FLIP,'rgba(10, 10, 18, 0.72)',true);this.consoleFrame(g,PNL_BOTTOM,PNL_FLIP,'rgba(10, 10, 18, 0.72)',true);g.save();
   // Titel beide in der Bay (die Profil-Konsole rechts hat in der obersten Zeile „wählt …“ und keinen Platz für einen Titel)
   hud.lab(g,AI?'AI COMBAT LINK':'DUAL COMBAT LINK',BAY.x+18,122,9,'#78d8e7','left',2,null,'700');
   hud.lab(g,AI?'AUTONOMOUS SYNC':'PLAYER SYNC',BAY.x+BAY.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();this.modePill(g,A,t);
@@ -316,7 +323,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   const slots=Arcade.slotIds();
   this.vsRondell(g,A,t,1,slots);this.vsRondell(g,A,t,2,slots);
   // Profil rechts wie im Arcade-Menü, je Spieler ein Block; die senkrechten Spielerlinien sitzen links an der Konsole und – gespiegelt – rechts an der Bay
-  g.save();this.consoleFrame(g,PNL,PNL_FLIP,'rgba(4,12,19,.82)');
+  g.save();this.consoleFrame(g,PNL_TOP,PNL_FLIP,'rgba(4,12,19,.82)',true);this.consoleFrame(g,PNL_BOTTOM,PNL_FLIP,'rgba(4,12,19,.82)',true);
   g.restore();
   this.vsProfile(g,A,t,1,slots[v.c1],104,P1C,M);this.vsProfile(g,A,t,2,slots[v.c2],304,P2C,M);
   // Fuß: Wartehinweis + Steuerung

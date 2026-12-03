@@ -5,7 +5,7 @@
 // Modus: 'pcb' = Leiterbahnen (Default beim Laden), 'tesla' = bestehender Blitz-Effekt.
 import{TESLA}from'./tesla.js';
 
-export const PCB={mode:'pcb',glowRadius:175};   // Default: Leiterbahn
+export const PCB={mode:'pcb',glowRadius:175,glowStrength:1};   // Default: Leiterbahn; Leuchtradius 175px, Stärke 100%
 export function setPcbMode(m){PCB.mode=m==='tesla'?'tesla':'pcb'}
 
 // Geometrie in Paneel-Koordinaten (460 x 394, wie BAY/PNL in select.js). Alle Schrägen sind exakte 45°-Segmente.
@@ -61,26 +61,48 @@ const PC_PATHS=[...PC_TRACES.map(pcParse),...PC_TRACES.map(d=>pcMirror(pcParse(d
 const PC_ALL_VIAS=[...PC_VIAS,...PC_VIAS.map(([x,y])=>[460-x,y])];
 const PC_ALL_PADS=[...PC_PADS,...PC_PADS.map(([x,y])=>[460-x,y])];
 
-function pcStroke(g,X,Y){g.beginPath();for(const pts of PC_PATHS){g.moveTo(X(pts[0][0]),Y(pts[0][1]));for(let i=1;i<pts.length;i++)g.lineTo(X(pts[i][0]),Y(pts[i][1]))}g.stroke()}
-function pcVias(g,X,Y,r){g.beginPath();for(const[x,y]of PC_ALL_VIAS){g.moveTo(X(x)+r,Y(y));g.arc(X(x),Y(y),r,0,Math.PI*2)}g.fill()}
-function pcPads(g,X,Y){g.beginPath();for(const[x,y]of PC_ALL_PADS)g.rect(X(x)-3,Y(y),6,3.5);g.fill()}
+function pcStroke(g,X,Y,off){g.beginPath();for(const pts of PC_PATHS){g.moveTo(X(pts[0][0]),Y(pts[0][1],off));for(let i=1;i<pts.length;i++)g.lineTo(X(pts[i][0]),Y(pts[i][1],off))}g.stroke()}
+function pcVias(g,X,Y,r,off){g.beginPath();for(const[x,y]of PC_ALL_VIAS){g.moveTo(X(x)+r,Y(y,off));g.arc(X(x),Y(y,off),r,0,Math.PI*2)}g.fill()}
+function pcPads(g,X,Y,off){g.beginPath();for(const[x,y]of PC_ALL_PADS)g.rect(X(x)-3,Y(y,off),6,3.5);g.fill()}
+
+// Leiterbahn-Geometrie für das DOM-Menü (SVG, Pixelkoordinaten des Panels). Alle Diagonalen sind exakte 45°-Segmente (|dx| = |dy|).
+// Deterministisch (fester Seed), damit das Netz beim Öffnen/Größenändern stabil bleibt.
+export function pcbMenuGeometry(w,h){
+  const paths=[],vias=[];
+  let seed=0x9e3779b9;
+  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const rows=Math.max(4,Math.ceil((h-8)/56));
+  for(let r=0;r<rows;r++){
+    let x=r%2?-34:-62,y=20+r*56,d=`M ${x} ${y}`;
+    while(x<w+50){
+      x+=52+rnd()*110;d+=` L ${x.toFixed(1)} ${y}`;vias.push([x,y]);
+      const dy=(rnd()<.5?-1:1)*(14+rnd()*24),dx=Math.abs(dy);
+      if(x+dx<w+70&&y+dy>10&&y+dy<h-10){x+=dx;y+=dy;d+=` L ${x.toFixed(1)} ${y.toFixed(1)}`;vias.push([x,y])}
+    }
+    paths.push(d)}
+  // Querverbindungen zwischen benachbarten Ebenen, ebenfalls 45°.
+  for(let r=0;r<rows-1;r+=2){const y=20+r*56,x=96+rnd()*Math.max(40,w-200),q=x+56;
+   if(q<w-20){paths.push(`M ${x.toFixed(1)} ${y.toFixed(1)} L ${q.toFixed(1)} ${(y+56).toFixed(1)}`);vias.push([x,y],[q,y+56])}}
+  return{paths,vias}
+}
 
 // Zeichnet das Leiterbahn-Overlay in das Paneel rect. clip() beschränkt es auf die Glasform (wie bei teslaPanel).
 // flip = gespiegelte Konsole (Subject Data): Bahnen werden an der Mittelachse gespiegelt, die 45°-Winkel bleiben.
 export function pcbPanel(g,rect,clip,flip=false){
   try{
-    const{x,y,w,h}=rect,sx=w/460,sy=h/394;
-    const X=v=>x+(flip?460-v:v)*sx,Y=v=>y+v*sy;
+    const{x,y,w,h}=rect,s=w/460,tiles=Math.max(1,Math.ceil(h/(394*s)));   // gleichmäßige Skalierung -> 45°-Winkel bleiben auch in den schmalen Hälften erhalten
+    const X=v=>x+(flip?460-v:v)*s,Y=(v,off)=>y+v*s+off;
     g.save();clip();g.clip();
     g.lineCap='round';g.lineJoin='round';
     // Ruhezustand: dezent ins Glas lasergravierte Bahnen, Knotenpunkte und Mikro-Pads.
     g.globalAlpha=.9;
-    g.strokeStyle='hsla(174, 72%, 56%, 0.24)';g.lineWidth=.9;pcStroke(g,X,Y);
-    g.fillStyle='hsla(174, 72%, 56%, 0.3)';pcVias(g,X,Y,1.6);pcPads(g,X,Y);
+    for(let k=0;k<tiles;k++){const off=k*394*s;
+      g.strokeStyle='hsla(174, 72%, 56%, 0.24)';g.lineWidth=.9;pcStroke(g,X,Y,off);
+      g.fillStyle='hsla(174, 72%, 56%, 0.3)';pcVias(g,X,Y,1.6,off);pcPads(g,X,Y,off)}
     // Cursor nah? Dann lokal um seine Position das Tiffany-Blue-Leuchten (radialer Verlauf als Maske).
     const m=TESLA.mouse;
     if(m&&isFinite(m[0])&&isFinite(m[1])&&m[0]>=x&&m[0]<=x+w&&m[1]>=y&&m[1]<=y+h){
-      const R=PCB.glowRadius,mx=m[0],my=m[1];
+      const R=Math.max(1,PCB.glowRadius),S=Math.max(0,Math.min(2,PCB.glowStrength)),A=a=>Math.min(1,a*S),mx=m[0],my=m[1];
       const halo=g.createRadialGradient(mx,my,0,mx,my,R);
       halo.addColorStop(0,'hsla(174, 72%, 56%, 1)');
       halo.addColorStop(.35,'hsla(174, 72%, 56%, 0.85)');
@@ -91,10 +113,11 @@ export function pcbPanel(g,rect,clip,flip=false){
       core.addColorStop(.4,'hsla(174, 88%, 70%, 0.8)');
       core.addColorStop(1,'hsla(174, 72%, 56%, 0)');
       g.save();g.globalCompositeOperation='lighter';
-      g.shadowColor='hsla(174, 72%, 56%, 1)';g.shadowBlur=12;
-      g.strokeStyle=halo;g.lineWidth=3.1;g.globalAlpha=.42;pcStroke(g,X,Y);
-      g.shadowBlur=6;g.strokeStyle=core;g.lineWidth=1.35;g.globalAlpha=.92;pcStroke(g,X,Y);
-      g.shadowBlur=14;g.fillStyle=halo;g.globalAlpha=.9;pcVias(g,X,Y,2.6);pcPads(g,X,Y);
+      for(let k=0;k<tiles;k++){const off=k*394*s;
+        g.shadowColor='hsla(174, 72%, 56%, 1)';g.shadowBlur=12*S;
+        g.strokeStyle=halo;g.lineWidth=3.1;g.globalAlpha=A(.42);pcStroke(g,X,Y,off);
+        g.shadowBlur=6*S;g.strokeStyle=core;g.lineWidth=1.35;g.globalAlpha=A(.92);pcStroke(g,X,Y,off);
+        g.shadowBlur=14*S;g.fillStyle=halo;g.globalAlpha=A(.9);pcVias(g,X,Y,2.6,off);pcPads(g,X,Y,off)}
       g.restore();
     }
     g.restore();

@@ -407,22 +407,16 @@ export class Hud {
   }
   sapphire(g, x, y, w, h) { this.tanzanite(g, x, y, w, h); }   // alter Name bleibt als Alias, damit alle Aufrufer (select.js, lootui.js) weiter funktionieren
   kChamfer(g, x, y, w, h, c = 10, flip = false) {
+    // Alle vier Ecken abgeschnitten (Oktagon) – global für alle Glaspaneele und Karten. flip bleibt aus Kompatibilitätsgründen erhalten.
     g.beginPath();
-    if (flip) {
-      g.moveTo(x, y);
-      g.lineTo(x + w - c, y);
-      g.lineTo(x + w, y + c);
-      g.lineTo(x + w, y + h);
-      g.lineTo(x + c, y + h);
-      g.lineTo(x, y + h - c);
-    } else {
-      g.moveTo(x + c, y);
-      g.lineTo(x + w, y);
-      g.lineTo(x + w, y + h - c);
-      g.lineTo(x + w - c, y + h);
-      g.lineTo(x, y + h);
-      g.lineTo(x, y + c);
-    }
+    g.moveTo(x + c, y);
+    g.lineTo(x + w - c, y);
+    g.lineTo(x + w, y + c);
+    g.lineTo(x + w, y + h - c);
+    g.lineTo(x + w - c, y + h);
+    g.lineTo(x + c, y + h);
+    g.lineTo(x, y + h - c);
+    g.lineTo(x, y + c);
     g.closePath();
   }
   // Schräge Platte (Knöpfe, Reiter, Umschalter): on = aktiv (Farbe + Glanz), sonst dunkle Mulde mit Haarlinie
