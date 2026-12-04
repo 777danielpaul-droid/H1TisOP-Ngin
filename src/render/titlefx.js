@@ -163,15 +163,23 @@ export function drawAuraBolts(g,cx,cy,w,hh,u,k){const S=LA,now=performance.now()
   const spN=2+Math.floor(Math.random()*3*surge);
   for(let i=0;i<spN;i++){const a=Math.random()*6.283,sp=55+Math.random()*165,pair=uvPick();
    S.parts.push({x:cx+gx()*w*.42,y:cy+(Math.random()-.5)*hh*1.02,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,size:1.1+Math.random()*1.8,a:1,decay:2.0+Math.random()*1.5,col:Math.random()<.34?'#ffffff':pair[1]})}}
- if(S.parts.length>170)S.parts.splice(0,S.parts.length-170);
- if(S.bolts.length>88)S.bolts.splice(0,S.bolts.length-88);
- if(S.imp.length>14)S.imp.splice(0,S.imp.length-14);
- g.save();g.globalCompositeOperation='lighter';
+ if(S.parts.length>95)S.parts.splice(0,S.parts.length-95);
+ if(S.bolts.length>48)S.bolts.splice(0,S.bolts.length-48);
+ if(S.imp.length>10)S.imp.splice(0,S.imp.length-10);
+ g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';g.shadowBlur=0;
  for(let i=S.imp.length-1;i>=0;i--){const m=S.imp[i];m.life-=dt;if(m.life<=0){S.imp.splice(i,1);continue}
-  const u0=m.life/m.max;g.save();g.translate(m.x,m.y);g.scale(1,.36);g.globalAlpha=u0*k*.98;
+  const u0=m.life/m.max;g.save();g.translate(m.x,m.y);g.scale(1,.36);g.globalAlpha=u0*k*.95;
   const q=g.createRadialGradient(0,0,1,0,0,m.r*(1.35-.35*u0));q.addColorStop(0,'#ffffff');q.addColorStop(.38,m.col);q.addColorStop(1,'rgba(110,40,255,0)');
   g.fillStyle=q;g.beginPath();g.arc(0,0,m.r*(1.35-.35*u0),0,6.283);g.fill();g.restore()}
- for(let i=S.bolts.length-1;i>=0;i--){const b=S.bolts[i];b.life-=dt;if(b.life<=0){S.bolts.splice(i,1);continue}S.bolt(b.p,b.col,b.glow,b.w,Math.min(1,b.life/b.max*1.65))}
+ // Schnelles additives Multi-Stroke-Glow (kein teures shadowBlur -> 20x schneller, flüssige 60 FPS auch mit Feuerwerk!)
+ for(let i=S.bolts.length-1;i>=0;i--){const b=S.bolts[i];b.life-=dt;if(b.life<=0){S.bolts.splice(i,1);continue}
+  const p=b.p;if(p.length<2)continue;const al=Math.min(1,b.life/b.max*1.65)*S.fk;
+  g.beginPath();g.moveTo(p[0].x,p[0].y);for(let j=1;j<p.length;j++)g.lineTo(p[j].x,p[j].y);
+  if(b.w<1){g.globalAlpha=Math.min(1,al*.55);g.strokeStyle=b.glow;g.lineWidth=b.w*3.2;g.stroke();
+   g.globalAlpha=Math.min(1,al);g.strokeStyle='#fff';g.lineWidth=b.w*.9;g.stroke()}
+  else{g.globalAlpha=Math.min(1,al*.24);g.strokeStyle=b.col;g.lineWidth=b.w*5.2;g.stroke();
+   g.globalAlpha=Math.min(1,al*.58);g.strokeStyle=b.glow;g.lineWidth=b.w*2.3;g.stroke();
+   g.globalAlpha=Math.min(1,al);g.strokeStyle='#fff';g.lineWidth=b.w*.85;g.stroke()}}
  for(let i=S.parts.length-1;i>=0;i--){const q=S.parts[i];q.vx*=.94;q.vy*=.94;q.vy+=30*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a-=q.decay*dt;if(q.a<=0){S.parts.splice(i,1);continue}
-  g.save();g.globalAlpha=Math.max(0,q.a*S.fk);g.strokeStyle=q.col;g.lineWidth=q.size;g.lineCap='round';g.shadowColor=q.col;g.shadowBlur=7;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.028,q.y-q.vy*.028);g.stroke();g.restore()}
+  g.globalAlpha=Math.max(0,Math.min(1,q.a*S.fk));g.strokeStyle=q.col;g.lineWidth=q.size;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.028,q.y-q.vy*.028);g.stroke()}
  g.restore()}

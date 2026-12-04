@@ -1,7 +1,7 @@
 import{Arena}from'./barrier.js';
 import{Camera}from'./camera.js';
 import{resolveCombat}from'./combat.js';
-import{CAMERA,COMBO_FINISH,EFFECT,GROUND,MELEE,METER,ROUND,W}from'./config.js';
+import{CAMERA,COMBO_FINISH,EFFECT,GROUND,H,MELEE,METER,ROUND,W}from'./config.js';
 import{Effects}from'./effects.js';
 import{meleeBlast,meleeRespawn,meleeWinnerOnTime}from'./melee.js';
 
@@ -53,12 +53,16 @@ export class Game{
   this.phase='ko';this.pf=0;this.winner=attacker;this.hitstop=26;this.shake=EFFECT.koShake;this.flash=EFFECT.screenFlash;this.flashColor=victim.char.glow||'#fff';this.fx.ko(victim.x,victim.y-80,victim.char.glow||'#fff')}
  // Hyper-Kamerafahrt: weich auf den Angreifer zoomen und im Zoom bleiben, solange sein Hyper-Move aktiv ist (inkl. Freeze); `lead` Frames vor Ende der aktiven Phase sanft zurück
  cineCamera(){const f=this.superOwner,K=CAMERA.cine;
-  const m=f&&f.move,on=!!f&&(this.superFlash>0||(m&&m.super&&f.mf<m.su+m.ac-K.lead))&&this.cineT<K.maxF;   // Rauszoomen beginnt schon vor dem letzten Treffer
+  const m=f&&f.move,sky=m&&m.skyBolt,skyFocus=!!(sky&&f.state==='attack'&&f.mf>=sky.poseAt);
+  const on=!!f&&(this.superFlash>0||skyFocus||(m&&m.super&&f.mf<m.su+m.ac-K.lead))&&this.cineT<(sky?320:K.maxF);   // Rauszoomen beginnt schon vor dem letzten Treffer; bei H!Ts Himmelsblitz hält die Kamera den Einschlag in der Bildmitte
   if(on){this.cineT++;this.cineW=Math.min(1,this.cineW+1/K.inF)}else{this.cineW=Math.max(0,this.cineW-1/K.outF);if(this.cineW<=0)this.cineT=0}
   if(!f||this.cineW<=0){this.camera.focus(null);return}
   const o=f===this.p1?(this.story&&this.story.nearest(f)||this.p2):this.p1,sz=(f.char&&f.char.size)||1,w=this.cineW*this.cineW*(3-2*this.cineW);
   const fit=W/(Math.abs(o.x-f.x)+K.margin*2);   // nie so dicht, dass der Gegner aus dem Bild fällt
-  this.camera.focus(f.x+(o.x-f.x)*K.bias,f.y-K.lift*sz,Math.max(1,Math.min(K.zoom/Math.sqrt(sz),fit)),w)}
+  const bx=skyFocus?f.x+(o.x-f.x)*.68:f.x+(o.x-f.x)*K.bias;
+  const by=skyFocus?H/2:f.y-K.lift*sz;
+  const bz=skyFocus?1:Math.max(1,Math.min(K.zoom/Math.sqrt(sz),fit));
+  this.camera.focus(bx,by,bz,w)}
  // Story-Terrain (Kanten/Ebenen) des laufenden Kapitels oder null; die Kämpfer lesen es als f.terrain
  get terrain(){return this.story&&this.story.terrain||null}
  floorAt(x){const T=this.terrain;return T?T.floorAt(x):GROUND}
@@ -73,7 +77,11 @@ export class Game{
   if(this.celeb){this.celeb.t++;this.fx.celebrate(this.celeb.f,this.celeb.t,this.camera)}
   this.kickX*=.78;this.kickY*=.78;this.aberr*=.86;if(this.aberr<.01)this.aberr=0;if(this.impact&&--this.impact.t<=0)this.impact=null;
   for(const p of this.pops)p.age++;this.pops=this.pops.filter(p=>p.age<p.life);
-  if(this.slow>0){this.slow--;const u=1-this.slow/this.slowMax;this.timeScale=EFFECT.koSlowMin+(1-EFFECT.koSlowMin)*u*u}else if(this.fin&&this.superFlash<=0)this.timeScale=COMBO_FINISH.slow;else this.timeScale=1;  // Zeitlupe beim K.O. bzw. beim Combo-Finisher (Hauptschleife teilt die Schrittlänge dadurch)
+  const finSky=this.fin&&this.fin.owner.move&&this.fin.owner.move.skyBolt;
+  if(this.slow>0){this.slow--;const u=1-this.slow/this.slowMax;this.timeScale=EFFECT.koSlowMin+(1-EFFECT.koSlowMin)*u*u}
+  else if(this.fin&&this.superFlash<=0&&(!finSky||this.fin.owner.mf<=18))this.timeScale=COMBO_FINISH.slow;
+  else if(finSky&&this.superFlash<=0&&this.fin.owner.mf<finSky.strikeAt)this.timeScale=.62;
+  else this.timeScale=1;  // Zeitlupe beim K.O. bzw. beim Combo-Finisher (H!T: dramatische Zeitlupe am Start, ruhiges Kino-Tempo für Pose & Vorblitz, Impact-Slowmo beim Blitzeinschlag)
   this.finA+=((this.fin?1:0)-this.finA)*.35;if(this.finA<.01)this.finA=0;
   this.cineCamera();
   this.camera.update(this.fighters); // läuft auch im Hitstop/Super-Flash weiter
@@ -81,8 +89,9 @@ export class Game{
   if(this.flash>0)this.flash--;
   if(this.superFlash>0){this.superFlash--;return}
   if(this.hitstop>0){this.hitstop--;return}
-  if(this.fin){const F=this.fin,o=F.owner,fo=o.foeRef;F.t++;if(F.hp0===undefined)F.hp0=fo?fo.hp:0;if(fo&&fo.hp<F.hp0)F.hit=true;   // Zeitlupe/Schwarz enden kurz nach dem Treffer der Welle (nicht erst nach der langen Erholung des Moves)
-   if(!F.hit&&((o.moveName==='finisher'&&o.state==='attack')||this.projectiles.some(p=>p.owner===o&&p.def.cfin)))F.tail=0;else F.tail++;if(F.tail>COMBO_FINISH.tail||F.t>COMBO_FINISH.max||(this.phase!=='fight'&&this.phase!=='intro'))this.fin=null}
+  if(this.fin){const F=this.fin,o=F.owner,fo=o.foeRef,sky=o.move&&o.move.skyBolt;F.t++;if(F.hp0===undefined)F.hp0=fo?fo.hp:0;if(fo&&fo.hp<F.hp0)F.hit=true;   // Zeitlupe/Schwarz enden kurz nach dem Treffer (bei H!Ts Himmelsblitz-Finisher erst nach dem Blitzeinschlag)
+   const keep=sky?(o.moveName==='finisher'&&o.state==='attack'&&(!o._skyBolt||o._skyBolt.t<30)):(!F.hit&&((o.moveName==='finisher'&&o.state==='attack')||this.projectiles.some(p=>p.owner===o&&p.def.cfin)));
+   if(keep)F.tail=0;else F.tail++;if(F.tail>COMBO_FINISH.tail||F.t>(sky?360:COMBO_FINISH.max)||(this.phase!=='fight'&&this.phase!=='intro'))this.fin=null}
   switch(this.phase){
    case'intro':this.pf++;for(const f of this.fighters){f.sf++;f.updateAnim()}
     if(this.pf>=this.introLen()){this.phase='fight';this.pf=0;for(const f of this.fighters)f.input.clear()}break;

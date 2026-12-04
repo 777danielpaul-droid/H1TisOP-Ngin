@@ -2,7 +2,7 @@ import{Game}from'./core/game.js';
 import{TESLA}from'./render/tesla.js';
 import{PCB,setPcbMode,pcbMenuGeometry}from'./render/pcb.js';
 import{Fighter}from'./core/fighter.js';
-import{KeyboardInput,VS1_BUTTONS,VS1_DIRS,VS2_BUTTONS,VS2_DIRS}from'./core/input.js';
+import{InputBuffer,KeyboardInput,VS1_BUTTONS,VS1_DIRS,VS2_BUTTONS,VS2_DIRS}from'./core/input.js';
 import{AIController,AI_LEVELS}from'./core/ai.js';
 import{PadNav,menuKey,padLabel}from'./core/gamepad.js';
 import{Arcade}from'./core/arcade.js';
@@ -202,23 +202,80 @@ window.addEventListener('mousemove',e=>{if(Math.abs(e.movementX||0)+Math.abs(e.m
 window.addEventListener('mousedown',()=>{if(menuish())curShow()});
 if(start){start.querySelectorAll('[data-mode]').forEach((b,i)=>{b.onclick=()=>{startI=i;startGo()}});const sm=load('tf_startmode','arcade');startI=START_MODES.indexOf(sm);if(startI<0)startI=0;startPick(0)}
 // ---- Demokampf im Hintergrund der Startseite (KI vs KI, Albtraum-Stufe, variierende Matchups) ----
+// Runde 1 des allerersten Demokampfs: H!T zeigt eine echte One-Combo-Show (10er-Combo -> Hyper-Spezial -> Blitz-Hochwurf -> H!T springt hinterher -> Luft-K.O.).
+class DemoShowInput extends InputBuffer{
+ constructor(){super();this.cd=0;this.finUsed=false}
+ tick(me,opp,dg){
+  const fz=dg.hitstop>0||dg.superFlash>0;
+  if(dg.phase!=='fight'||opp.state==='ko'||opp.hp<=0){this.feed(0,0,[],fz);return}
+  if(fz){this.feed(0,0,[],true);return}
+  if(this.cd>0)this.cd--;
+  const fwd=opp.x>=me.x?1:-1,dist=Math.abs(opp.x-me.x);let dx=0,dy=0;const pr=[];
+  // Phase 2: 10er-Combo voll -> Hyper-Spezial-Finisher auslösen
+  if(!this.finUsed&&me.finisherReady(dg)&&(me.grounded||(me.state==='attack'&&me.contact))){
+   pr.push('SUP');this.finUsed=true;this.cd=6;this.feed(0,0,pr,false);return}
+  if(me.state==='attack'&&me.moveName==='finisher'){this.feed(0,0,[],false);return}
+  // Phase 3: Gegner fliegt vom Blitz hoch in die Luft -> H!T springt hinterher und macht ihn in der Luft fertig!
+  if(this.finUsed){
+   if(me.state==='attack'&&me.contact&&this.cd<=0){const mn=me.moveName;this.cd=2;
+    if(mn==='jL')pr.push('M');
+    else if(mn==='jM'){if(opp.relaunch<1&&me.airJumps>0){dy=-1;pr.push('H')}else pr.push('H')}
+    else if(mn==='j8H'){dx=fwd;dy=-1;pr.push('UP')}
+    else if(mn==='5L')pr.push('M');else if(mn==='5M'||mn==='2M'){dy=1;pr.push('H')}else if(mn==='2H'){dx=fwd;dy=-1;pr.push('UP')}}
+   else if(!me.grounded&&!me.move&&this.cd<=0){dx=dist>55?fwd:0;
+    if(dist<125&&Math.abs(opp.y-me.y)<105&&fwd===me.facing){pr.push('L');this.cd=3}
+    else if(opp.y<me.y-70&&me.airJumps>0&&me.vy>-4){dx=dist>55?fwd:0;dy=-1;pr.push('UP');this.cd=4}
+    else if(dist>220&&me.airDashes>0&&opp.vx*fwd>=0){dx=fwd;pr.push('DASH');this.cd=5}}
+   else if(me.grounded&&!me.move){
+    if(!opp.grounded&&opp.state==='airhit'){
+     if(dist<250){dx=dist>80?fwd:0;dy=-1;pr.push('UP');this.cd=5}
+     else{dx=fwd;if(dist>245&&me.state!=='dash')pr.push('DASH')}}
+    else{if(dist>85){dx=fwd;if(dist>140&&me.state!=='dash')pr.push('DASH')}else{pr.push('L');this.cd=3}}}
+   this.feed(dx,dy,pr,false);return}
+  // Phase 1: Echte 10er-Combo (5L -> 2L -> 5M -> 2H -> Super-Jump -> jL -> jM -> j8H -> Doppelsprung -> jL -> jM -> jH)
+  if(me.state==='attack'&&me.contact&&this.cd<=0){const mn=me.moveName;this.cd=2;
+   if(mn==='5L'){dy=1;pr.push('L')}else if(mn==='2L')pr.push('M');else if(mn==='5M'){dy=1;pr.push('H')}
+   else if(mn==='2H'){dx=fwd;dy=-1;pr.push('UP')}else if(mn==='jL')pr.push('M');
+   else if(mn==='jM'){if(opp.relaunch<1){dy=-1;pr.push('H')}else pr.push('H')}
+   else if(mn==='j8H'){dx=fwd;dy=-1;pr.push('UP')}}
+  else if(!me.grounded&&!me.move&&this.cd<=0){dx=fwd;if(dist<135&&Math.abs(opp.y-me.y)<120){pr.push('L');this.cd=3}}
+  else if(me.grounded&&!me.move){if(dist>78){dx=fwd;if(dist>130&&me.state!=='dash')pr.push('DASH')}else{pr.push('L');this.cd=3}}
+  this.feed(dx,dy,pr,false)}}
+class DemoShowFoe extends InputBuffer{
+ tick(me,opp,dg){
+  const fz=dg.hitstop>0||dg.superFlash>0;
+  if(dg.phase!=='fight'||fz){this.feed(0,0,[],fz);return}
+  const fwd=opp.x>=me.x?1:-1,dist=Math.abs(opp.x-me.x);
+  this.feed(dist>115?fwd:0,0,[],false)}}
 class DemoFight{
- constructor(){this.game=this.newGame();this.t=0;}
+ constructor(){this.matchNum=0;this.game=this.newGame();this.t=0;}
  newGame(){
+  const first=this.matchNum++===0;
   const ids=ROSTER.slice();
-  const a=ids[Math.floor(Math.random()*ids.length)];
-  let b=ids[Math.floor(Math.random()*ids.length)];
-  while(ids.length>1&&b===a)b=ids[Math.floor(Math.random()*ids.length)];
-  const ai1=new AIController(AI_LEVELS.length-1),ai2=new AIController(AI_LEVELS.length-1);
-  const p1=new Fighter({char:CHARACTERS[a],x:340,facing:1,input:ai1});
-  const p2=new Fighter({char:CHARACTERS[b],x:620,facing:-1,input:ai2});
+  const a=first&&CHARACTERS.tiger?'tiger':ids[Math.floor(Math.random()*ids.length)];
+  const others=ids.filter(id=>id!==a);
+  const b=others.length?others[Math.floor(Math.random()*others.length)]:a;
+  const show=first&&a==='tiger';
+  const ai1=show?new DemoShowInput():new AIController(AI_LEVELS.length-1);
+  const ai2=show?new DemoShowFoe():new AIController(AI_LEVELS.length-1);
+  const p1=new Fighter({char:CHARACTERS[a],x:show?45:340,facing:1,input:ai1});
+  const p2=new Fighter({char:CHARACTERS[b],x:show?195:620,facing:-1,input:ai2});
   const dg=new Game(p1,p2);dg.stageIndex=0;dg.audio=sound;   // Kampf-Sounds auch in der Startseiten-Demo hörbar
   dg.stamPref=game.stamPref;   // Ausdauer-Regeln gelten auch im Demokampf (folgt dem Menü-Schalter Optionen -> Ausdauer; die KI spielt damit vor)
+  this.showcase=show;this.fightT=0;
   return dg;
  }
  step(){
-  this.game.step();this.t++;
-  if(this.game.phase==='match'&&this.game.pf>330){this.game=this.newGame();this.t=0;}
+  const dg=this.game;
+  dg.step();this.t++;
+  if(this.showcase){
+   if(dg.phase==='fight')this.fightT++;
+   // Nach Runde 1 (oder Sicherheitslimit) nahtlos auf normale Albtraum-KI + Standard-Startpositionen für Runde 2 umschalten
+   if(dg.round>1||dg.phase==='ko'||dg.phase==='result'||this.fightT>750){
+    dg.p1.startX=340;dg.p2.startX=620;
+    dg.p1.input=new AIController(AI_LEVELS.length-1);dg.p2.input=new AIController(AI_LEVELS.length-1);
+    this.showcase=false;}}
+  if(dg.phase==='match'&&dg.pf>330){this.game=this.newGame();this.t=0;}
  }
 }
 const demo=start?new DemoFight():null;
@@ -238,6 +295,12 @@ const gsel=$('gfx');if(gsel){gsel.value=String(gfxMode);gsel.onchange=()=>{gfxMo
 const wsel=$('weather');{const wm=weatherMode(load('tf_weather','all'));renderer.setWeather(wm);if(wsel){wsel.value=wm;wsel.onchange=()=>{save('tf_weather',weatherMode(wsel.value));renderer.setWeather(wsel.value)}}}   // Wetter: Blätter / Regen / Beides / Zufällig, gemerkt in localStorage tf_weather
 for(const k of['leaves','rain','fog']){const el=$('wx'+k),lb=$(k+'val');if(!el)continue;const v=Math.round(weatherAmt(load('tf_wx_'+k,k==='fog'?'2':'1'))*100);el.value=String(v);if(lb)lb.textContent=v+'%';renderer.setWeatherAmt(k,v/100);el.oninput=()=>{const p=+el.value;if(lb)lb.textContent=p+'%';renderer.setWeatherAmt(k,p/100);save('tf_wx_'+k,String(p/100))}}   // Regler Blättermenge / Regenmenge / Nebeldichte (0–200 %, gemerkt in tf_wx_*)
 {const bb=$('bgbright'),bl=$('bgbrval');if(bb){const v=Math.round((renderer.bd.opts.bright==null?1:renderer.bd.opts.bright)*100);bb.value=String(v);if(bl)bl.textContent=v+'%';bb.oninput=()=>{renderer.bd.setOpt('bright',bb.value/100);if(bl)bl.textContent=bb.value+'%'}}}   // Hintergrundhelligkeit
+{const mc=$('mooncol'),mg=$('moonglow'),ml=$('moonglowval');
+ const sc=load('tf_moon_col','#c8e6ff'),sg=Math.max(0,Math.min(2.5,+load('tf_moon_glow','1')));
+ renderer.sky.setMoon(sc,sg);
+ if(mc){mc.value=renderer.sky.moonCol;mc.oninput=()=>{renderer.sky.setMoon(mc.value,null);save('tf_moon_col',mc.value)}}
+ if(mg){const v=Math.round(renderer.sky.moonGlow*100);mg.value=String(v);if(ml)ml.textContent=v+'%';
+  mg.oninput=()=>{renderer.sky.setMoon(null,mg.value/100);if(ml)ml.textContent=mg.value+'%';save('tf_moon_glow',String(mg.value/100))}}}   // Mond-Leuchtfarbe & Leuchtkraft (Startseiten-Nachthimmel)
 const sp=$('speed');if(sp)sp.oninput=()=>{speed=+sp.value;$('speedval').textContent=speed.toFixed(1)+'×'};
 if(sp){sp.value=speed;$('speedval').textContent=speed.toFixed(1)+'×'}
 // ---- Startmenü (Charakterwahl): Tastatur + Maus ----
@@ -578,7 +641,7 @@ function loop(now){if(intro.active){last=now;padMenu(now);sound.music('menu');re
   else{document.body.classList.remove('nocur','curon');canvas.style.cursor='';renderer.hov.want=null;renderer.sel.hovR=null;renderer.endBtns=null}}sound.music(startOpen?'menu':musicFor());   // Titelmusik auf der Startseite, sonst Menü- / Kampf-Track
  if(gfxMode==='auto'&&!startOpen&&!menuOpen&&!document.hidden&&dt<500){autoT+=dt;slowAcc=Math.max(0,slowAcc+(dt>26?dt-16:-4));   // dauerhaft unter ~38 FPS => eine Stufe runter (nach 1,5 s Eingewöhnung)
   if(autoT>1500&&slowAcc>350&&GFX.level>0){setGfx(GFX.level-1);keepBloom();renderer.applyGfx();resize();slowAcc=0;autoT=0}}
- acc+=Math.min(100,dt);last=now;const STEP=1000/(60*(netMatch?SPEED:speed)*(startOpen?1:game.timeScale||1));   // Online: festes Tempo (beide Geräte müssen gleich schnell rechnen)
+ acc+=Math.min(100,dt);last=now;const STEP=1000/(60*(netMatch?SPEED:speed)*(startOpen?(demo&&demo.game?demo.game.timeScale||1:1):(game.timeScale||1)));   // Online: festes Tempo (beide Geräte müssen gleich schnell rechnen)
  while(acc>=STEP){if(startOpen){demo.step()}
   else if(netMatch&&netMatch.phase!=='pick'){if(arcade.state!=='select'&&netMatch.step())arcade.update();else{acc=netMatch&&netMatch.phase==='play'?Math.min(acc,STEP*3):0;break}}   // Online: nur rechnen, wenn die Eingabe des Gegners da ist (Lockstep)
   else if(!menuOpen&&!devUi.isOpen&&arcade.state!=='select'){game.step();arcade.update()}acc-=STEP}

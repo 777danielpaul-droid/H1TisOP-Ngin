@@ -82,7 +82,7 @@ export function attackFx(g,f,fist,glow){const m=f.move;
    g.fillStyle=bg;g.fillRect(x0,fist[1]-h,BL,h*2);
    const eg=g.createLinearGradient(x0+BL-180,0,x0+BL,0);eg.addColorStop(0,'#fff0');eg.addColorStop(1,'#000f');g.globalCompositeOperation='destination-out';g.fillStyle=eg;g.fillRect(x0+BL-180,fist[1]-h-2,180,h*2+4)}
   g.restore()}
- if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='spitfire')spitFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
+ if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='spitfire')spitFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='finbolt')finBoltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
 // Gemeinsamer Hilfs-Renderer für weiche, organische Licht- und Energiewolken
 const rigRgba=(c,a)=>{let h=String(c||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');if(h.length===8)h=h.slice(0,6);if(!/^[0-9a-f]{6}$/i.test(h))return`rgba(255,255,255,${a})`;return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
 const rigBlob=(g,x,y,rx,ry,c0,c1,c2,al,rot=0)=>{if(al<=.005||rx<=0||ry<=0)return;g.save();g.translate(x,y);if(rot)g.rotate(rot);g.scale(rx,ry);g.globalAlpha=al;const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,c0);gr.addColorStop(.45,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,6.283);g.fill();g.restore()};
@@ -259,7 +259,6 @@ function boltFx(g,f,m){const t=f.mf,su=m.su,end=su+m.ac,seed=Math.floor(t/2)*3.7
   rigBlob(g,18,-96,R*2.4,R*2.4,'rgba(255,255,255,.95)','rgba(159,224,255,.55)','rgba(63,160,255,0)',1);
   for(let i=0;i<6;i++){const an=rn(i,seed)*6.28;bolt(g,18,-96,18+Math.cos(an)*R*2.2,-96+Math.sin(an)*R*2.2,4,6,seed+i,1.4,.85)}}
  if(t>=su&&t<=end+10){const grow=Math.min(1,(t-su+1)/6),fade=t>end?Math.max(0,1-(t-end)/10):1,len=L*grow,wob=1+.08*Math.sin(t*1.4);
-  // Weicher Plasma-Lichtmantel entlang des Strahls
   rigBlob(g,OX+len*.5,OY,len*.56,64*wob,'rgba(111,208,255,.34)','rgba(47,127,255,.14)','rgba(47,127,255,0)',fade);
   rigBlob(g,OX+len*.5,OY,len*.52,24*wob,'rgba(255,255,255,.78)','rgba(175,232,255,.35)','rgba(63,160,255,0)',fade);
   const jag=(w,a)=>{g.globalAlpha=fade*a;g.lineWidth=w;zig(g,OX,OY,OX+len,OY+Math.sin(t*.5)*5,16,9,seed);g.stroke()};
@@ -268,6 +267,90 @@ function boltFx(g,f,m){const t=f.mf,su=m.su,end=su+m.ac,seed=Math.floor(t/2)*3.7
   rigBlob(g,OX+8,OY,74*wob,74*wob,'rgba(255,255,255,.95)','rgba(143,216,255,.55)','rgba(63,160,255,0)',fade);
   rigBlob(g,OX+len,OY,96*wob,96*wob,'rgba(255,255,255,.95)','rgba(143,216,255,.55)','rgba(63,160,255,0)',fade);
   rigBlob(g,OX+len*.5,8,len*.54,18,'rgba(143,216,255,.35)','rgba(63,160,255,.14)','rgba(63,160,255,0)',fade)}
+ g.restore()}
+// H!T 10er-Combo-Finisher (SUPER BLITZ-KAMEHAMEHA):
+// Phase 1: Sofortiges, gewaltiges Plasma-Kamehameha nach vorn; Phase 2: Coole Siegespose + scharf im Zickzack (links-rechts) aus dem Himmel einschlagender Mega-Blitz auf die Gegnerposition!
+function skyZigPath(x0,y0,x1,y1,kinks,swing,seed,drop=1){
+ // Erzeugt einen scharfen, abwechselnd nach LINKS und RECHTS knickenden Zickzack-Blitz von oben nach unten (inkl. Unter-Zacken)
+ const pts=[[x0,y0]],elbows=[];
+ for(let i=1;i<kinks;i++){const u=i/kinks,env=Math.sin(u*Math.PI),dir=i%2?-1:1;
+  const amp=swing*(.62+.52*rn(i*7.1,seed))*(.35+.65*env);
+  const ex=x0+(x1-x0)*u+dir*amp,ey=y0+(y1-y0)*u+(rn(i*3.9,seed)-.5)*34;
+  elbows.push([ex,ey,dir,u]);
+  const prev=pts[pts.length-1];
+  // Zwei scharfe Zwischenknicke zwischen den Haupt-Ecken für authentischen Hochspannungs-Look
+  for(let s=1;s<=2;s++){const su=s/3,jx=(rn(i*19+s*5,seed)-.5)*28,jy=(rn(i*13+s*7,seed)-.5)*16;
+   pts.push([prev[0]+(ex-prev[0])*su+jx,prev[1]+(ey-prev[1])*su+jy])}
+  pts.push([ex,ey])}
+ const last=pts[pts.length-1];
+ pts.push([(last[0]+x1)/2+(rn(91,seed)-.5)*24,(last[1]+y1)/2]);pts.push([x1,y1]);
+ if(drop>=.999)return{pts,elbows};
+ const maxI=Math.max(1,Math.floor((pts.length-1)*drop)),frac=(pts.length-1)*drop-maxI;
+ const cut=pts.slice(0,maxI+1);
+ if(maxI<pts.length-1){const a=pts[maxI],b=pts[maxI+1];cut.push([a[0]+(b[0]-a[0])*frac,a[1]+(b[1]-a[1])*frac])}
+ return{pts:cut,elbows:elbows.filter(e=>e[3]<=drop)}}
+function drawSkyBolt(g,pts,w,a){
+ if(pts.length<2)return;
+ for(const[lw,col,al]of[[w*6.4,'#5a1eff',.18],[w*3.4,'#2b8cff',.38],[w*1.65,'#a6ecff',.76],[w*.62,'#ffffff',1]]){
+  g.globalAlpha=Math.min(1,a*al);g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()}}
+function finBoltFx(g,f,m){const t=f.mf,su=m.su,end=su+m.ac,seed=Math.floor(t/2)*3.7,sb=f._skyBolt,sw=f._skyWarn;
+ const OX=74,OY=-105,L=(m.box?m.box[2]:760)*.96;
+ g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
+ // Phase 1a: Kurzes, explosionsartiges Hand-Aufladen direkt nach Zeitlupe
+ if(t>=1&&t<su){const u=t/Math.max(1,su),R=16+u*36+Math.sin(t*1.6)*4;
+  rigBlob(g,OX-14,OY,R*3.2,R*3.2,'rgba(255,255,255,.98)','rgba(110,205,255,.65)','rgba(100,40,255,0)',1);
+  for(let i=0;i<9;i++){const an=rn(i,seed)*6.283;bolt(g,OX-14,OY,OX-14+Math.cos(an)*R*2.8,OY+Math.sin(an)*R*2.8,5,10,seed+i,1.8,.95)}}
+ // Phase 1b: Gewaltiges Plasma-Kamehameha nach vorn (mit pulsierenden Energieringen & wilden Seitenblitzen)
+ if(t>=su&&t<=end+10){const grow=Math.min(1,(t-su+1)/4),fade=t>end?Math.max(0,1-(t-end)/10):1,len=L*grow,wob=1+.1*Math.sin(t*1.7);
+  rigBlob(g,OX+len*.5,OY,len*.58,108*wob,'rgba(95,185,255,.42)','rgba(110,48,255,.22)','rgba(65,10,220,0)',fade);
+  rigBlob(g,OX+len*.5,OY,len*.54,38*wob,'rgba(255,255,255,.92)','rgba(165,238,255,.48)','rgba(63,160,255,0)',fade);
+  const jag=(w,a)=>{g.globalAlpha=fade*a;g.lineWidth=w;zig(g,OX,OY,OX+len,OY+Math.sin(t*.6)*7,18,12,seed);g.stroke()};
+  g.strokeStyle='#622aff';jag(116*wob,.2);g.strokeStyle='#3dbaff';jag(62*wob,.42);g.strokeStyle='#dcf6ff';jag(28*wob,.85);g.strokeStyle='#fff';jag(13*wob,1);
+  // Entlang des Strahls nach vorn schießende Plasma-Druckringe
+  for(let r=0;r<5;r++){const pu=((t-su)*.09+r/5)%1,rx=OX+pu*len,ry=OY,rad=(34+pu*30)*wob;
+   g.globalAlpha=fade*(1-pu)*.75;g.strokeStyle=r%2?'#c490ff':'#9ef0ff';g.lineWidth=3.2*(1-pu*.5);
+   g.beginPath();g.ellipse(rx,ry,14,rad,0,0,6.283);g.stroke()}
+  for(let i=0;i<10;i++){const u=(i+rn(i,seed))/10,bx=OX+len*u,by=OY,an=(rn(i+4,seed)<.5?-1:1)*(.35+rn(i+8,seed)*.55);bolt(g,bx,by,bx+Math.cos(an)*86,by+Math.sin(an)*86*(rn(i,3)<.5?1:-1)+(rn(i,5)-.5)*48,5,12,seed+i,2.1,fade*.92)}
+  rigBlob(g,OX+8,OY,96*wob,96*wob,'rgba(255,255,255,.98)','rgba(143,216,255,.65)','rgba(100,45,255,0)',fade);
+  rigBlob(g,OX+len,OY,124*wob,124*wob,'rgba(255,255,255,.98)','rgba(143,216,255,.65)','rgba(100,45,255,0)',fade);
+  rigBlob(g,OX+len*.5,8,len*.56,24,'rgba(143,216,255,.45)','rgba(110,55,255,.2)','rgba(63,160,255,0)',fade)}
+ // Phase 2a: Coole Siegespose – knisternde Ultraviolett-Blau-Aura um H!T
+ if(m.skyBolt&&t>=m.skyBolt.poseAt){const fade=Math.max(0,1-Math.max(0,t-(m.su+m.ac+m.rc-12))/12);
+  rigBlob(g,0,-105,115,155,'rgba(120,65,255,.28)','rgba(60,155,255,.14)','rgba(50,0,200,0)',fade);
+  for(let i=0;i<5;i++){const sd=seed+i*7.1,x=(rn(i,sd)-.5)*115,y=-20-rn(i+4,sd)*165,an=rn(i+8,sd)*6.283,l=26+rn(i+2,sd)*40;bolt(g,x,y,x+Math.cos(an)*l,y+Math.sin(an)*l,4,9,sd,1.5,fade*.85)}}
+ // Phase 2b: Himmels-Vorwarnung direkt über der Gegnerposition (Gewitter-Aufleuchten & langsam zuckende Vorblitze)
+ if(sw&&!sb){const u=Math.min(1,sw.t/28),tx=(sw.x-f.x)*f.facing,gy=sw.floor-f.y,sdw=Math.floor(sw.t/4)*6.3+41;
+  rigBlob(g,tx,-460,280*u+70,150,'rgba(155,95,255,.52)','rgba(70,170,255,.28)','rgba(40,0,180,0)',u*.98);
+  rigBlob(g,tx,gy+2,115*u+30,26,'rgba(150,230,255,.55)','rgba(120,60,255,.26)','rgba(60,0,180,0)',u*.92);
+  const pre=skyZigPath(tx,-950,tx,-950+u*640,5,78,sdw,1);drawSkyBolt(g,pre.pts,3.0,u*.82)}
+ // Phase 2c: GEWALTIGER, SCHARF IM ZICKZACK (LINKS-RECHTS) HERUNTERKNALLENDER HIMMELSBLITZ!
+ if(sb&&sb.t<56){const a=sb.t<14?1:Math.max(0,1-(sb.t-14)/42),drop=Math.min(1,(sb.t+1)/6),sd2=Math.floor(sb.t/3)*7.3+29;
+  const tx=(sb.x-f.x)*f.facing,ty=sb.y-f.y-60,gy=sb.floor-f.y;
+  // Gewitter-Himmel oben über dem Einschlagsort
+  rigBlob(g,tx,-560,340,180,'rgba(180,125,255,.5)','rgba(65,175,255,.26)','rgba(50,0,190,0)',a);
+  // Scharfer Haupt-Zickzackblitz (abwechselnd weit links / weit rechts beim Runterknallen!)
+  const main=skyZigPath(tx+(rn(1,sd2)-.5)*70,-1200,tx,gy+6,7,118,sd2,drop);
+  drawSkyBolt(g,main.pts,10.5,a);
+  // Zweiter versetzter Zwillings-Zickzackblitz gegenläufig
+  const twin=skyZigPath(tx+(rn(2,sd2)-.5)*110,-1200,tx+(rn(3,sd2)-.5)*28,gy+4,6,-88,sd2+17,drop);
+  drawSkyBolt(g,twin.pts,4.8,a*.82);
+  // Gewaltige Verästelungen an jedem scharfen Zickzack-Knick (links & rechts wegschießend)
+  for(let b=0;b<main.elbows.length;b++){const[ex,ey,dir]=main.elbows[b];
+   const blen=120+rn(b*5.3,sd2)*145,ang=(dir>0?0.32:Math.PI-0.32)+(rn(b*9.1,sd2)-.5)*.45;
+   bolt(g,ex,ey,ex+Math.cos(ang)*blen,ey+Math.sin(ang)*blen,6,26,sd2+b*13,3.2,a*.92);
+   if(b%2===0){const a2=(dir>0?Math.PI-0.4:0.4)+(rn(b*3.7,sd2)-.5)*.4;bolt(g,ex,ey,ex+Math.cos(a2)*blen*.65,ey+Math.sin(a2)*blen*.65,5,18,sd2+b*23,1.9,a*.75)}}
+  // Einschlags-Explosion, Schockwellen-Kuppel & Boden-Blitznetz sobald der Blitz einschlägt
+  if(drop>=.95){const exp=Math.min(1,sb.t/18);
+   rigBlob(g,tx,ty,185*(1.3-.3*a),185*(1.3-.3*a),'rgba(255,255,255,1)','rgba(130,225,255,.72)','rgba(115,45,255,0)',a);
+   rigBlob(g,tx,gy+4,280*(1.45-.45*a),54*(1.35-.35*a),'rgba(255,255,255,.98)','rgba(120,210,255,.62)','rgba(115,40,255,0)',a);
+   // Auslaufende elektrische Schockwellen-Ringe am Boden
+   for(let k=0;k<3;k++){const r=(48+exp*250+k*46),ra=a*(1-exp*.55)*(1-k*.22);
+    g.globalAlpha=Math.max(0,ra);g.strokeStyle=k%2?'#c792ff':'#a4f4ff';g.lineWidth=4.5*(1-exp*.6)+1;
+    g.beginPath();g.ellipse(tx,gy+4,r,r*.24,0,0,6.283);g.stroke()}
+   // 6 zackige Boden-Blitzadern, die nach links und rechts über den Boden peitschen
+   for(let j=0;j<6;j++){const dir=j%2?1:-1,len=(110+rn(j*4.7,sd2)*160)*(.6+.4*exp);
+    bolt(g,tx,gy+4,tx+dir*len,gy+4+(rn(j*8.1,sd2)-.5)*36,6,16,sd2+j*31,2.4,a*.92)}}}
  g.restore()}
 // Zeichnet einen Kämpfer. Füße stehen bei (f.x, f.y); f nach rechts blickend, gespiegelt via f.facing.
 export function drawFighter(g,f,clock,alpha=1,floorY=470){

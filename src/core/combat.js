@@ -9,7 +9,25 @@ export function resolveCombat(game){
  for(const[a,b]of(game.story?game.story.pairs():[[p1,p2],[p2,p1]])){
   if(game.phase!=='fight'||b.state==='ko'||b.dead>0||a.dead>0)continue;
   const ah=a.activeHitbox();
-  if(ah&&ah.rect.overlaps(b.hurtbox())&&!b.invulnerable())hit(game,a,b,ah.move,ah.rect,false)}
+  if(ah&&ah.rect.overlaps(b.hurtbox())&&!b.invulnerable())hit(game,a,b,ah.move,ah.rect,false);
+  // H!T 10er-Combo-Finisher Phase 2: gewaltiger Himmelsblitz direkt auf die aktuelle Gegnerposition (unblockbar, extrem hoher Schaden)
+  if(a.state==='attack'&&a.move&&a.move.skyBolt&&a.mf===a.move.skyBolt.strikeAt&&!a._skyBolt&&b.state!=='ko'&&!(b.dead>0)){
+   const sb=a.move.skyBolt;
+   a._skyBolt={x:b.x,y:b.y,floor:b.floor,t:0};a._skyWarn=null;
+   game.flash=Math.max(game.flash,18);game.flashColor='#e4f8ff';game.shake=Math.max(game.shake,24);game.aberr=1;
+   game.slow=game.slowMax=36;game.camera.kick(.08);
+   game.fx.slam(b.x,b.floor,'#8a4dff');game.fx.explode(b.x,b.y-60,'#5ce6ff',1.2);
+   game.sfx('ground_slam',{vol:1});game.sfx('heavy_hit_impact',{vol:1});game.sfx('fw_finale',{vol:.9});
+   const skyMv={dmg:sb.dmg,minScale:1,unblockable:true,hard:false,cfin:true,hs:44,bs:22,pb:8,pbb:8,hstop:18,shake:22,lv:'mid',launch:{vx:0,vy:-21},explode:true};
+   hit(game,a,b,skyMv,b.hurtbox(),true);
+   if(a.stamOn){a.exh=false;a.stDelay=0;a.st=Math.min(a.stMax,a.st+a.stMax*.55)}   // Blitz-Aufladung frischt H!Ts Ausdauer für den direkten Luft-Follow-up auf
+   if(!game.melee&&b.hp>0&&b.state!=='ko'){
+    // Blitz schleudert den Gegner vom Boden erneut hoch – immer in Richtung H!T, damit man ihn mit gutem Timing aus der Luft weiterkombinieren kann
+    const dx=a.x-b.x,toHit=Math.abs(dx)<8?-a.facing:Math.sign(dx);
+    const pull=Math.min(18,Math.max(1.2,Math.max(0,Math.abs(dx)-130)/28));
+    b.state='airhit';b.sf=0;b.pop=false;b.hard=false;b.launched=true;b.slam=false;b.finDone=true;b._shock=180;
+    b.juggle=1;b.stun=9999;b.relaunch=0;b.slams=0;
+    b.vx=toHit*pull;b.vy=b.y<b.floor-110?-16:-21.5;b.y=Math.min(b.y,b.floor-2)}}}
  for(const pr of game.projectiles){
   if(pr.dead||game.phase!=='fight')continue;const a=pr.owner,b=game.story?(a===p1?game.story.nearest(pr):p1):(a===p1?p2:p1);
   if(b&&b.state!=='ko'&&!(b.dead>0)&&pr.rect().overlaps(b.hurtbox())&&!b.invulnerable()){pr.dead=true;hit(game,a,b,pr.asMove(),pr.rect(),true)}}
@@ -33,7 +51,7 @@ export function hit(game,a,b,mv,rect,isProj){
  // ---- Rüstung: steckt den Treffer ein (60 % Schaden), kein Hitstun, Move läuft weiter ----
  if(b.state==='attack'&&b.move&&b.move.armor&&b.mf>=b.move.armor[0]&&b.mf<=b.move.armor[1]){
   const ad=Math.max(1,Math.round(mv.dmg*a.dmgMul()*def*.6*COMBO_SCALE[Math.min(b.comboHits,COMBO_SCALE.length-1)]));
-  b.hp-=ad;if(a.sc){a.sc.hits++;a.sc.dmg+=ad}if(b.sc){b.sc.taken++;b.sc.roundTaken++}b.armorFlash=8;a.meter=Math.min(METER.max,a.meter+ad*.28*mtr);b.meter=Math.min(METER.max,b.meter+ad*.2);
+  b.hp-=ad;if(a.sc){a.sc.hits++;a.sc.dmg+=ad}if(b.sc){b.sc.taken++;b.sc.roundTaken++}b.armorFlash=8;if(!mv.cfin)a.meter=Math.min(METER.max,a.meter+ad*.28*mtr);b.meter=Math.min(METER.max,b.meter+ad*.2);
   game.hitstop=Math.max(game.hitstop,Math.min(mv.hstop,6));game.shake=Math.max(game.shake,3);game.fx.block(sx,sy,'#ffd23f');game.fx.hit(sx,sy,1,'#ffd23f',a.facing);game.sfx('heavy_hit_impact',{vol:.6});
   if(b.hp<=0){b.hp=0;game.knockout(b,a)}return}
  // ---- Block ----
@@ -46,15 +64,15 @@ export function hit(game,a,b,mv,rect,isProj){
   game.hitstop=Math.max(game.hitstop,Math.min(mv.hstop,6));
   a.meter=Math.min(METER.max,a.meter+mv.dmg*.05*mtr);b.meter=Math.min(METER.max,b.meter+mv.dmg*.04);
   game.fx.block(sx,sy,col);game.sfx('block_guard');if(mv.explode){game.fx.explode(sx,sy,col,.6);game.sfx('fw_finale',{vol:.45})}game.camera.kick(.004);game.kickX+=a.facing*2;return}
- // ---- Treffer: Schadensskalierung pro Combo-Treffer ----
- const scale=Math.max(COMBO_SCALE[Math.min(b.comboHits,COMBO_SCALE.length-1)],mv.minScale||0);
+ // ---- Treffer: Schadensskalierung pro Combo-Treffer (nach H!Ts Himmelsblitz hält elektrischer Schock den Luft-Follow-up kraftvoll) ----
+ const scale=Math.max(COMBO_SCALE[Math.min(b.comboHits,COMBO_SCALE.length-1)],mv.minScale||0,b._shock>0?.95:0);
  const rv=b.state==='rest'?STAMINA.rest.vuln:1;   // Verschnaufender wird mit Extra-Schaden erwischt (und unterbrochen)
  const dmg=Math.max(1,Math.round(mv.dmg*a.dmgMul()*scale*def*rv));
  if(rv>1)game.pop(b.x,b.y-170,'ERWISCHT!','#ffd166',1.15,{text:true,dx:0});
  b.hp-=dmg;b.comboHits++;b.comboDmg+=dmg;b.comboFlash=10;
  if(a.sc){a.sc.hits++;a.sc.dmg+=dmg;if(b.comboHits>a.sc.maxCombo)a.sc.maxCombo=b.comboHits}if(b.sc){b.sc.taken++;b.sc.roundTaken++}   // Punkte-Statistik (core/score.js)
  const air=!b.grounded;if(air)b.airHits++;b.comboShow={hits:b.comboHits,dmg:b.comboDmg,t:100,air:b.airHits};
- a.meter=Math.min(METER.max,a.meter+dmg*.28*mtr);b.meter=Math.min(METER.max,b.meter+dmg*.14);
+ if(!mv.cfin)a.meter=Math.min(METER.max,a.meter+dmg*.28*mtr);b.meter=Math.min(METER.max,b.meter+dmg*.14);
  b.move=null;b.noGrav=false;
  const lastMulti=!mv.multi||a.mf>=mv.su+mv.ac-mv.multi;
  let launch=mv.launch&&lastMulti?mv.launch:null;

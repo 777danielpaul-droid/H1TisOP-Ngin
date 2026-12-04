@@ -43,9 +43,11 @@ function setup(id1='tiger',id2='wolf',gap=130){const i1=new InputBuffer(),i2=new
 // 6) Auch direkt aus einem laufenden Move heraus (Treffer gelandet = Cancel-Fenster)
 {const{g,p1,p2,t,combo}=setup();p1.meter=0;combo(10);t(['L']);let k=0;while(!p1.contact&&k++<40)t([]);combo(10);t(['SUP']);assert.equal(p1.moveName,'finisher','Cancel in den Finisher nach Treffer');ok('Finisher auch direkt aus dem laufenden Schlag (Cancel nach Kontakt)')}
 
-// 7) Jede Figur hat einen Finisher (Standard-Special vorhanden), Werte vergrößert
+// 7) Jede Figur hat einen Finisher (Standard-Special vorhanden), Werte vergrößert (bzw. H!T: 2-Phasen-Kamehameha + Himmelsblitz)
 for(const id of Object.keys(CHARACTERS)){const c=CHARACTERS[id];if(!c.sprites&&!c.moveset&&id==='custom')continue;
- try{const{p1,p2,t,combo}=setup(id,'wolf');p1.meter=0;combo(10);t(['SUP']);if(!p1.moves.fireball||!p1.moves.fireball.proj)continue;assert.equal(p1.moveName,'finisher',id);const b=[].concat(p1.moves.fireball.proj)[0],f=[].concat(p1.move.proj)[0];assert.ok(f.dmg>=b.dmg*3&&f.w>b.w&&f.vx>b.vx&&f.life>b.life&&f.hard,id+': aufgeladen')}catch(e){if(/CHARACTERS|undefined/.test(String(e)))continue;throw e}}
+ try{const{p1,p2,t,combo}=setup(id,'wolf');p1.meter=0;combo(10);t(['SUP']);if(!p1.moves.fireball||!p1.moves.fireball.proj)continue;assert.equal(p1.moveName,'finisher',id);
+  if(p1.move.skyBolt){assert.ok(p1.move.unblockable&&p1.move.skyBolt.dmg>=200,id+': 2-Phasen-Finisher mit Himmelsblitz');continue}
+  const b=[].concat(p1.moves.fireball.proj)[0],f=[].concat(p1.move.proj)[0];assert.ok(f.dmg>=b.dmg*3&&f.w>b.w&&f.vx>b.vx&&f.life>b.life&&f.hard,id+': aufgeladen')}catch(e){if(/CHARACTERS|undefined/.test(String(e)))continue;throw e}}
 ok('alle Figuren: aufgeladene Version des Standard-Specials (mehr Schaden, größer, schneller, länger, Knockdown)')
 
 // 8) Deterministisch (Lockstep-tauglich)

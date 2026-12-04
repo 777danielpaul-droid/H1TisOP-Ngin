@@ -14,6 +14,10 @@ export let UID=0;
 const FIN_MOVES=new WeakMap();
 function finisherOf(base){let m=FIN_MOVES.get(base);if(m)return m;const F=COMBO_FINISH,up=d=>({...d,dmg:Math.round(d.dmg*F.dmg),w:Math.round(d.w*F.size),h:Math.round(d.h*F.size),vx:d.vx*F.speed,life:Math.round(d.life*F.life),hs:(d.hs||16)+F.hs,bs:(d.bs||10)+F.hs,hard:true,launch:d.launch||{vx:2.2,vy:-9},minScale:.85,hstop:12,shake:9,cfin:1});
  m={...base,label:'SUPER '+(base.label||'SPECIAL'),super:true,cfin:true,cost:0,rc:(base.rc||18)+12,glow:1,base,proj:[].concat(base.proj).map(up)};delete m.v;FIN_MOVES.set(base,m);return m}
+function tigerFinisher(base){let m=FIN_MOVES.get(base);if(m&&m.skyBolt)return m;
+ m={...base,label:'SUPER BLITZ-KAMEHAMEHA',anim:'hyper',fx:'finbolt',beam:0,glow:0,spc:false,super:true,cfin:true,cost:0,unblockable:true,
+  dmg:34,su:12,ac:36,rc:92,multi:7,minScale:.8,box:[20,-360,780,380],launch:{vx:11.5,vy:-7},inv:[0,134],hstop:2,shake:8,proj:null,base,
+  skyBolt:{poseAt:50,warnAt:76,strikeAt:108,dmg:460}};delete m.v;FIN_MOVES.set(base,m);return m}
 export class Fighter{
  constructor({char,x,facing,input}){this.id=UID++;this.char=char;this.skin=0;this.input=input;this.moves=buildMoves(char);
   this.maxHp=char.hp;this.startX=x;this.startFacing=facing;this.wins=0;this.meter=0;this.sc=freshStats();this.trail=[];this.comboShow={hits:0,dmg:0,t:0};this.reset()}
@@ -21,7 +25,7 @@ export class Fighter{
  reset(){Object.assign(this,{x:this.startX,y:GROUND,vx:0,vy:0,facing:this.startFacing,hp:this.maxHp,state:'idle',sf:0,mf:0,move:null,moveName:'',
   hitDone:false,contact:false,hitCd:0,stun:0,coyote:0,bonusAJ:0,airJumps:this.maxAJ,airDashes:1,launched:false,chainLen:0,comboHits:0,comboDmg:0,juggle:0,pop:false,hard:false,landLag:0,dashDir:0,
   noGrav:false,hoverF:0,chase:0,chaseK:null,slam:false,slams:0,fresh:0,relaunch:0,airHits:0,kdFrames:0,blockCrouch:false,anim:'idle',animU:0,_mo:0,spam:{btn:'',n:0,t:999},
-  pct:0,stocks:0,dead:0,inv:0,hover:0,onStage:true,under:false,recUsed:false,st:this.stMax,stDelay:0,exh:false,stamFlash:0,finDone:false,stamOn:false,healed:0,restCd:0,stamK:K1});this.trail.length=0;this.comboShow={hits:0,dmg:0,t:0}}
+  pct:0,stocks:0,dead:0,inv:0,hover:0,onStage:true,under:false,recUsed:false,st:this.stMax,stDelay:0,exh:false,stamFlash:0,finDone:false,stamOn:false,healed:0,restCd:0,stamK:K1,_skyBolt:null,_skyWarn:null,_shock:0});this.trail.length=0;this.comboShow={hits:0,dmg:0,t:0}}
  // Kämpfer wechseln (Menü): neue Stats + Moves, danach Zurücksetzen
  setChar(char,skin=0){this.char=char;this.skin=skin|0;this.moves=buildMoves(char);this.maxHp=char.hp;this.reset()}
  get floor(){const T=this.terrain;return T?T.floorFor(this.x,this.y):GROUND}   // Standfläche an der aktuellen Stelle (Story-Terrain: Plateaus liegen höher, sonst GROUND)
@@ -74,6 +78,7 @@ export class Fighter{
   if(this.comboShow.t>0)this.comboShow.t--;
   if(this.spam.t<999)this.spam.t++;
   if(this.comboFlash>0)this.comboFlash--;
+  if(this._shock>0)this._shock--;
   if(FACE_STATES.includes(this.state)||this.state==='rest')this.facing=opp.x>=this.x?1:-1;
   else if(this.state==='air'&&!game.melee&&Math.abs(opp.x-this.x)>AIR.ctrl.turn)this.facing=opp.x>=this.x?1:-1;   // Luft: zum Gegner drehen (Über-den-Kopf-Sprung, Chase-Jump)
   if(this.grounded)this.coyote=PHYS.coyote;else if(this.coyote>0)this.coyote--;
@@ -198,8 +203,14 @@ export class Fighter{
  noteSpam(b){if(!b||b==='SUP')return;const s=this.spam;if(s.btn===b&&s.t<SPAM.reset)s.n++;else{s.btn=b;s.n=1}s.t=0}
  // Combo-Finisher (Super-Spezial): läuft beim Gegner eine Combo mit mindestens COMBO_FINISH.hits Treffern, startet „Hyper“ (I) ohne Meter eine aufgeladene Version des Standard-Specials (je Combo einmal)
  finisherReady(game){const o=this.foeRef;return !!o&&!game.melee&&!o.finDone&&o.comboHits>=COMBO_FINISH.hits&&o.hp>0&&this.hp>0&&!!this.moves.fireball&&!!this.moves.fireball.proj}
- startFinisher(game){const o=this.foeRef,fm=finisherOf(this.moves.fireball);
-  o.finDone=true;if(o.state==='hit')o.stun=Math.max(o.stun||0,COMBO_FINISH.stun);   // der Gegner bleibt getroffen, bis die Welle ihn erwischt
+ startFinisher(game){const o=this.foeRef,isTiger=this.char.id==='tiger',fm=isTiger?tigerFinisher(this.moves.fireball):finisherOf(this.moves.fireball);
+  o.finDone=true;
+  if(isTiger){
+   if(o.state==='tumble'){o.state='airhit';o.hard=false}   // nach Luft-Finisher (z. B. jH) Gegner für das Kamehameha in der Luft abfangen statt sofort auf den Boden knallen lassen
+   if(!o.grounded&&(o.state==='airhit'||o.state==='hit')){o.vy=Math.min(o.vy,0);o.vx*=.25}
+   if(!this.grounded){this.y=this.floor;this.vy=0;this.vx=0;game.fx.land(this.x,this.floor,false)}   // H!T landet beim Auslösen aus der Luft sauber in der Kamehameha-Standpose
+   this.facing=o.x>=this.x?1:-1}
+  if(o.state==='hit'||o.state==='airhit')o.stun=Math.max(o.stun||0,COMBO_FINISH.stun);   // der Gegner bleibt getroffen, bis der Finisher ihn erwischt
   if(this.moves.finisher!==fm)this.moves={...this.moves,finisher:fm};
   this._btn='SUP';this.startMove('finisher',game);game.startFinisher(this)}
  tryAttack(game){const i=this.input;if(i.pressed('SUP')&&this.finisherReady(game)){i.consume('SUP');this.startFinisher(game);return true}
@@ -208,7 +219,7 @@ export class Fighter{
    if(n&&this.stamDenied(n)){i.consume(b);this.stamFlash=22}}return false}
  startMove(n,game,cancel=false){let m=this.moves[n];this.noteSpam(this._btn);
   if(m.v){const vv=m.v[this._btn==='S'?'M':this._btn];if(vv)m={...m,...vv}} // Stärke-Variante (J/K/L) bei Specials
-  this.chainLen=cancel?this.chainLen+1:0;this.move=m;this.moveName=n;this.mf=0;this.hitDone=false;this.contact=false;this.hitCd=0;this.noGrav=false;
+  this.chainLen=cancel?this.chainLen+1:0;this.move=m;this.moveName=n;this.mf=0;this.hitDone=false;this.contact=false;this.hitCd=0;this.noGrav=false;this._skyBolt=null;this._skyWarn=null;
   if(this._mo){this.input.hist.length=0;this._mo=0}
   if(!m.air&&this.grounded)this.vx=0;
   if(m.cost){this.meter-=m.cost;game.startSuper(this)}
@@ -219,10 +230,16 @@ export class Fighter{
   if(m.box&&!m.super){if(this.mf===m.su){const[n,o]=swingSound(m);game.sfx(n,o);if(this.moveName==='rush')game.sfx('dash',{vol:.7,rate:1.1})}                    // Schwung / Rush
    else if(this.mf===m.su+m.ac&&!this.contact&&m.ac<=12&&strike(m).s>=2)game.sfx('whiff_miss',{vol:.45})}                                              // Fehlschlag (nur mittlere/schwere Normals)
   if(m.fx==='tails'&&this.mf>=m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%multiOr(m)===0){game.fx.ps.ring(this.x+this.facing*60,this.y-72,this.char.glow||'#fff',110);game.sfx('whoosh_heavy',{vol:.45,rate:.9+Math.random()*.3})}   // Neunschwanz-Inferno: pro Schwanz ein Ring + Rauschen
-  if(m.fx==='bolt'){   // Blitz-Kamehameha: Einschlag (Blitz+Wumms), Abschuss (Schub), währenddessen Knistern/Druckringe
+  if(m.fx==='bolt'){   // Normaler Blitz-Kamehameha: Einschlag (Blitz+Wumms), Abschuss (Schub), währenddessen Knistern/Druckringe
    if(this.mf===6){game.flash=Math.max(game.flash,8);game.flashColor='#bfe6ff';game.shake=Math.max(game.shake,12);game.sfx('heavy_hit_impact');game.sfx('ground_slam',{vol:.7})}
    if(this.mf===m.su){game.flash=Math.max(game.flash,5);game.flashColor='#8fd8ff';game.shake=Math.max(game.shake,9);game.sfx('whoosh_heavy',{vol:.9,rate:.6})}
    if(this.mf>m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%8===0){game.fx.ps.ring(this.x+this.facing*80,this.y-105,'#8fd8ff',90);game.sfx('whoosh_heavy',{vol:.4,rate:.8+Math.random()*.3})}}
+  if(m.fx==='finbolt'){   // H!T 10er-Combo-Finisher: sofortiges Kamehameha -> Siegespose -> Himmelsblitz auf Gegner
+   if(this.mf===m.su){game.flash=Math.max(game.flash,8);game.flashColor='#a8e6ff';game.shake=Math.max(game.shake,12);game.sfx('whoosh_heavy',{vol:1,rate:.55});game.sfx('heavy_hit_impact',{vol:.85})}
+   if(this.mf>m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%6===0){game.fx.ps.ring(this.x+this.facing*82,this.y-105,'#8fd8ff',110);game.sfx('whoosh_heavy',{vol:.45,rate:.85+Math.random()*.3})}
+   if(m.skyBolt&&this.mf===m.skyBolt.poseAt){game.sfx('whoosh_light',{vol:.7,rate:1.15})}
+   if(m.skyBolt&&opp&&this.mf>=m.skyBolt.warnAt&&this.mf<m.skyBolt.strikeAt){this._skyWarn={x:opp.x,y:opp.y,floor:opp.floor,t:this.mf-m.skyBolt.warnAt}}
+   if(this._skyBolt)this._skyBolt.t++}
   if((m.fx==='breath'||m.fx==='shockfire'||m.fx==='spitfire')&&this.mf>=m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%10===0){game.fx.ps.ring(this.x+this.facing*(m.fxAt?m.fxAt[0]+5:64),this.y+(m.fxAt?m.fxAt[1]:-158),(m.fxPal&&m.fxPal[1])||'#ffc531',70);game.sfx('whoosh_heavy',{vol:.4,rate:.7+Math.random()*.2})}   // Drachen-Feuersturm: Rauschen + Druckring am Maul
   if(m.lunge){if(this.mf<=m.su+m.ac)this.vx=this.facing*m.lunge;else this.vx*=.6}
   else if(!m.air&&this.grounded)this.vx*=.7;
@@ -256,8 +273,8 @@ export class Fighter{
  teleport(t,opp,game){const gl=this.char.glow||'#fff';game.fx.ps.ring(this.x,this.y-80,gl,90);game.sfx('whoosh_heavy',{rate:.8,vol:.6});
   let nx=(t.rel==='opp'?opp.x:this.x)+this.facing*t.off;nx=Math.max(game.arena.l,Math.min(game.arena.r,nx));this.x=nx;if(t.flip)this.facing=-this.facing;
   game.fx.ps.ring(this.x,this.y-80,gl,90)}
- endMove(){this.move=null;this.noGrav=false;this.setState(this.grounded?'idle':'air')}
- endCombo(){this.finDone=false;if(this.comboHits>0)this.comboShow={hits:this.comboHits,dmg:this.comboDmg,t:100,air:this.airHits};this.comboHits=0;this.comboDmg=0;this.juggle=0;this.airHits=0;this.relaunch=0;this.slams=0;this.slam=false}
+ endMove(){this.move=null;this.noGrav=false;this._skyBolt=null;this._skyWarn=null;this.setState(this.grounded?'idle':'air')}
+ endCombo(){this.finDone=false;this._shock=0;if(this.comboHits>0)this.comboShow={hits:this.comboHits,dmg:this.comboDmg,t:100,air:this.airHits};this.comboHits=0;this.comboDmg=0;this.juggle=0;this.airHits=0;this.relaunch=0;this.slams=0;this.slam=false}
  // ---------- Physik ----------
  physics(game){const M=game.melee;
   if(!this.noGrav&&(!this.grounded||this.vy<0)){let g=PHYS.gravity;
@@ -290,7 +307,7 @@ export class Fighter{
   this.comboShow={hits:0,dmg:0,t:0};this.trail.length=0;this.input.clear()}
  // Decke im Gebäude: Kopf (Höhe der Luft-Hurtbox) darf die Unterkante der Decke nicht überschreiten. Vom Hof aus gilt die Decke als Türsturz:
  // Wer mit dem Kopf darüber liegt, kommt nicht durch die Bresche (wird an der Wandlinie gestoppt), statt in die Decke zu "ploppen".
- ceiling(game,px){if(game.story)return;const A=game.arena,side=A.inside(this.x);if(!side)return;const hh=132*(this.char.size||1),lim=A.ceil+hh;if(this.y>=lim)return;
+ ceiling(game,px){if(game.story||this._shock>0)return;const A=game.arena,side=A.inside(this.x);if(!side)return;const hh=132*(this.char.size||1),lim=A.ceil+hh;if(this.y>=lim)return;
   if(!A.inside(px)){this.x=side==='L'?WALL_L:WALL_R;if(this.vx*(side==='L'?-1:1)>0)this.vx=0;return}
   const hit=this.vy<-3;this.y=lim;if(this.vy<0)this.vy=1;
   if(hit){game.particles.burst(this.x,A.ceil+4,{count:7,speed:4,color:'#d8c8a8',life:16,size:2.4,angle:Math.PI/2,spread:1.4,gravity:.25});game.shake=Math.max(game.shake,2);game.sfx('body_fall',{vol:.3,rate:1.4})}}
@@ -300,7 +317,7 @@ export class Fighter{
   if(s==='airhit'&&this.slam&&this.hp>0){   // Meteor-Spike / Air-Hyper: Boden-Prall, der Gegner federt einmal zurück (Finisher-Spektakel)
    this.slam=false;this.vx*=.4;this.vy=AIR.slam.bounceVy;this.sf=0;this.juggle=Math.min(this.juggle,Math.max(0,PHYS.juggleMax-AIR.slam.juggleLeft));this.hard=true;
    game.fx.slam(this.x,this.floor,this.char.glow||'#fff');game.sfx('ground_slam',{vol:1});game.sfx('heavy_hit_impact',{vol:.7});game.shake=Math.max(game.shake,13);game.camera.kick(.05);game.flash=Math.max(game.flash,4);game.flashColor='#ffffff';game.hitstop=Math.max(game.hitstop,7);return true}
-  if(s==='airhit'||s==='tumble'){this.pop=false;this.launched=false;this.endCombo();this.kdFrames=this.hard?52:36;game.sfx(this.hard?'ground_slam':'body_fall',{vol:this.hard?.9:.85});this.hard=false;this.vx=0;this.setState('knockdown');game.fx.land(this.x,this.floor,true);game.shake=Math.max(game.shake,6);return}
+  if(s==='airhit'||s==='tumble'){this.pop=false;this.launched=false;const pendBolt=game.fin&&game.fin.owner!==this&&game.fin.owner.move&&game.fin.owner.move.skyBolt&&!game.fin.owner._skyBolt;if(!pendBolt)this.endCombo();this.kdFrames=this.hard?52:36;game.sfx(this.hard?'ground_slam':'body_fall',{vol:this.hard?.9:.85});this.hard=false;this.vx=0;this.setState('knockdown');game.fx.land(this.x,this.floor,true);game.shake=Math.max(game.shake,6);return}
   if(s==='ko'){this.vx=0;game.fx.land(this.x,this.floor,true);game.sfx('body_fall',{vol:.7});return}
   if(s==='attack'){const m=this.move;if(m&&m.air){this.move=null;this.landLag=m.land||4;this.setState('idle')}}
   else if(s==='airdash'){this.noGrav=false;this.setState('idle')}
@@ -313,7 +330,10 @@ export class Fighter{
    case'idle':this.anim='idle';break;case'walk':this.anim='walk';break;case'crouch':this.anim='crouch';break;case'air':this.anim='air';this.animU=Math.max(0,Math.min(.999,(this.vy+18)/36));break;   // Sprung-Frames nach Flugbahn (steigen -> Scheitel -> fallen)
    case'rest':this.anim='crouch';break;   // Verschnaufen: geduckte Pose (Atem holen)
    case'dash':this.anim='dash';break;case'airdash':case'recover':this.anim='airdash';break;
-   case'attack':this.anim=m?m.anim:'idle';this.animU=m?Math.min(1,this.mf/(m.su+m.ac+Math.max(m.rc,6))):0;break;
+   case'attack':
+    if(m&&m.skyBolt&&this.mf>=m.skyBolt.poseAt){this.anim='win';this.animU=Math.min(.999,(this.mf-m.skyBolt.poseAt)/48)}
+    else if(m&&m.skyBolt){this.anim=m.anim;this.animU=Math.min(.999,this.mf/m.skyBolt.poseAt)}
+    else{this.anim=m?m.anim:'idle';this.animU=m?Math.min(1,this.mf/(m.su+m.ac+Math.max(m.rc,6))):0}break;
    case'hit':this.anim='hit';this.animU=Math.min(1,this.sf/12);break;
    case'block':this.anim=this.blockCrouch?'cblock':'block';break;
    case'airhit':case'tumble':
