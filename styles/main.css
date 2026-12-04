@@ -784,7 +784,7 @@ button:not(#_),.tabs button:not(#_),#start #acct:not(#_),#start .lchip:not(#_){
  animation:btnLaserPulse 2.2s ease-in-out infinite;transform:none;
  transition:border-color .2s ease,box-shadow .2s ease,filter .2s ease,opacity .3s ease}
 button:not(#_):nth-child(even),.tabs button:not(#_):nth-child(even),button.warn:not(#_){
- --lz:166,137,255;--lb:rgba(193,173,255,.9);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%)}
+ --lz:166,137,255;--lb:rgba(193,173,255,.9)}   /* nur Farbe; die Form bleibt bei allen Knöpfen gleich gerichtet (greifen ineinander). Startseite behält ihre abwechselnde Schräge */
 #start #acct:not(#_),#start .lchip.r:not(#_){--lz:166,137,255;--lb:rgba(193,173,255,.9);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,12px 100%)}
 button.on:not(#_),button.primary:not(#_),.tabs button.on:not(#_),#start #acct.in:not(#_){
  transform:none;filter:brightness(1.3);border-color:#fff;color:#fff;
@@ -924,19 +924,38 @@ html,body{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
   border:1px solid hsla(222,92%,82%,.42) !important;border-radius:0 !important;color:#f4f2ff;
   box-shadow:inset 0 0 14px hsla(258,92%,60%,.22) !important}
 #studio :is(input[type=text],input[type=number],input:not([type]),select,textarea):focus{border-color:hsla(176,95%,78%,.9) !important;box-shadow:inset 0 0 14px hsla(258,92%,60%,.3),0 0 14px hsla(176,95%,70%,.45) !important}
-#studio :is(button,.tabs button):not(#_):not(#_){
-  background:linear-gradient(180deg,hsla(262,75%,66%,.62),hsla(240,78%,30%,.85) 46%,hsla(246,82%,13%,.94)) !important;
-  border-color:hsla(218,95%,86%,.7) !important;color:#f6f4ff}
-#studio :is(button,.tabs button):not(#_):not(#_):hover:not(:disabled){
-  background:linear-gradient(180deg,hsla(176,90%,76%,.55),hsla(232,80%,38%,.88) 46%,hsla(246,82%,16%,.96)) !important;border-color:#fff !important}
-#studio :is(button.on,button.primary,.tabs button.on):not(#_):not(#_){
-  background:linear-gradient(180deg,hsla(176,85%,72%,.62),hsla(224,82%,38%,.9) 44%,hsla(246,84%,15%,.96)) !important;border-color:hsla(176,95%,88%,.95) !important;
-  box-shadow:inset 0 1px 0 #ffffff88,0 0 18px hsla(176,95%,68%,.5) !important}
-#studio button:disabled:not(#_):not(#_){opacity:.45}
-#studio .mv-chip{background:linear-gradient(180deg,hsla(250,72%,72%,.2),hsla(244,78%,14%,.66)) !important;border-color:hsla(222,90%,82%,.4)}
-#studio .mv-chip.on{border-color:hsla(176,95%,80%,.95);box-shadow:inset 0 0 0 1px hsla(176,95%,80%,.9),0 0 12px hsla(176,95%,70%,.45)}
 #studio .st-h,#studio .st-more>summary,#studio .st-help summary{color:hsla(176,90%,78%,1);text-shadow:0 0 8px hsla(176,95%,66%,.6)}
 #studio .st-sm code,#studio .st-help code{background:hsla(246,80%,12%,.8);color:#eaf6ff}
 
 /* HUD aus (Taste H im Kampf / Optionen): auch den Bildschirm-Hinweis unten ausblenden */
 body.hud-off #hint{display:none!important}
+
+/* ===== V10 — ALLE Knöpfe 1:1 wie das Startmenü (`#start .modes button`): pulsierender Rand/Innenschein/Text (V8) + Hover „zündet“ (V9) =====
+   Gilt für jeden <button> (Menüs, Optionen, Online, Cloud, Rechtliches, Editor, Panels …). Ungerade = Cyan/Tiffany, gerade/.warn = Ultraviolett.
+   Canvas-Knöpfe (hud.kPlate/kBtn) zeichnen dasselbe Design nach. */
+button:not(#_):not(#_):not(#_){
+ --gz:56,224,216;--gl:200,255,251;--lz:var(--gz);--laser:var(--gz);--h:var(--gz);--lb:rgba(var(--gz),.75);--gh:176;
+ border-color:rgba(var(--gz),.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 0 1px rgba(var(--gz),.5),inset 0 0 30px rgba(var(--gz),.3),0 0 18px rgba(var(--gz),.65),0 8px 20px rgba(0,0,0,.46);
+ text-shadow:0 0 3px #fff,0 0 12px rgba(var(--gz),.95),0 0 24px rgba(var(--gz),.8),0 0 38px rgba(var(--gz),.5);
+ animation:btnLaserPulse 2.2s ease-in-out infinite,demoGlowBox 2.64s ease-in-out infinite,demoGlowText 2.64s ease-in-out infinite}
+button:not(#_):not(#_):not(#_):nth-child(even),button.warn:not(#_):not(#_):not(#_){
+ --gz:150,105,255;--gl:222,205,255;--gh:262}
+button.on:not(#_):not(#_):not(#_),button.primary:not(#_):not(#_):not(#_){
+ animation:btnLaserPulse 2.2s ease-in-out infinite,demoGlowBoxOn 2.64s ease-in-out infinite,demoGlowText 2.64s ease-in-out infinite}
+button:not(#_):not(#_):not(#_):disabled{animation:none;text-shadow:0 0 3px rgba(255,255,255,.6)}
+button:not(#_):not(#_):not(#_):not(:disabled):hover{
+ z-index:5;
+ background:
+  radial-gradient(130% 150% at 50% 50%,hsla(var(--gh),100%,92%,calc(.55*var(--gi))) 0%,hsla(var(--gh),100%,68%,calc(.45*var(--gi))) 34%,hsla(var(--gh),100%,46%,.28) 68%,hsla(var(--gh),100%,32%,.4) 100%),
+  linear-gradient(180deg,hsla(var(--gh),100%,72%,.5),hsla(var(--gh),95%,30%,.9) 42%,hsla(var(--gh),90%,13%,.96)) !important;
+ border-color:hsla(var(--gh),100%,93%,1) !important;
+ filter:brightness(1.18) saturate(1.35) !important;
+ box-shadow:
+  inset 0 1px 0 hsla(var(--gh),100%,98%,.95),
+  inset 0 0 16px hsla(var(--gh),100%,78%,calc(.6*var(--gi))),
+  inset 0 0 44px hsla(var(--gh),100%,62%,calc(.45*var(--gi))) !important;
+ color:#fff;
+ text-shadow:0 0 2px #fff,0 0 8px hsla(var(--gh),100%,86%,1),0 0 18px hsla(var(--gh),100%,68%,calc(.95*var(--gi))),0 0 36px hsla(var(--gh),100%,58%,calc(.8*var(--gi))),0 0 64px hsla(var(--gh),100%,50%,calc(.5*var(--gi))) !important;
+ animation:btnLaserPulse 2.2s ease-in-out infinite,hoverIgnite .45s ease-out forwards,hoverBreath 1.5s ease-in-out .45s infinite !important}
+@media(prefers-reduced-motion:reduce){button:not(#_):not(#_):not(#_){animation:none}button:not(#_):not(#_):not(#_):not(:disabled):hover{--gi:1.25;animation:none !important}}

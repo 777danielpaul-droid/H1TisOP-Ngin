@@ -119,7 +119,7 @@ export class Hud {
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, src.width, src.height); c.drawImage(src, 0, 0);
     this.backdropW = this.W; this.backdropH = this.H; this.backdropAt = Date.now();
   }
-  backdropBlur(g, x, y, w, h, corner, flip = false, amount = 9) {
+  backdropBlur(g, x, y, w, h, corner, flip = false, amount = 9, pathFn = null, sat = 1.3) {
     if (!this.backdrop || !this.backdropCtx) return;
     // Nur den Ausschnitt (plus Blur-Rand) weichzeichnen statt das ganze Bild: sonst läuft der Filter bei jedem Panel/Knopf über die volle Fläche (sehr teuer)
     const m = Math.ceil(amount * 3), BW = this.backdropW, BH = this.backdropH, k = this.backdrop.width / BW;
@@ -127,8 +127,9 @@ export class Hud {
       bw = Math.min(BW, Math.ceil(x + w + m)) - bx, bh = Math.min(BH, Math.ceil(y + h + m)) - by;
     if (bw <= 0 || bh <= 0) return;
     g.save();
-    this.kChamfer(g, x, y, w, h, corner, flip); g.clip();
-    g.filter = `blur(${amount}px) saturate(1.3)`;
+    if (pathFn) pathFn(); else this.kChamfer(g, x, y, w, h, corner, flip);
+    g.clip();
+    g.filter = `blur(${amount}px) saturate(${sat})`;
     g.globalAlpha = .92;
     g.drawImage(this.backdrop, bx * k, by * k, bw * k, bh * k, bx, by, bw, bh);
     g.restore();
@@ -432,70 +433,127 @@ export class Hud {
     const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
     return cx >= x && cx <= x + w && cy >= y && cy <= y + h && r.w * r.h <= w * h * 1.6;
   }
+  // ===== Knopf = 1:1 der Startmenü-Knopf (`#start .modes button`, styles/main.css V5/V7/V8/V9) =====
+  // Form: Parallelogramm (Schräge = 12 px bei 58 px Höhe, d. h. 20,7 % der Höhe). Alle Knöpfe zeigen in dieselbe Richtung (Spitze unten links), nur o.flip spiegelt (rechte Gruppe der oberen Leiste).
+  // Farben: ungerade cyan 56,224,216 / gerade violett 150,105,255 (o.col wählt nur cyan oder violett).
+  // Ruhe: Glas (backdrop blur 9 + saturate 1.65), Glanz-Verlauf (::before), Kante nur oben/unten (die Schrägen sind per clip-path beschnitten), Rand pulsiert 55 -> 95 %
+  //       (demoGlowBox, 2,64 s), Innenleuchten, Laserlinie oben (laserGlassSweep, 2,2 s), Text mit Leuchten (demoGlowText).
+  // .on: hellere Fläche, weiße Kante, stärkeres Innenleuchten (demoGlowBoxOn).
+  // Hover: der Knopf „zündet“ (hoverIgnite 0,45 s: Intensität 0 -> 2,1 -> 1,15, danach Atmen 1,15 <-> 1,5): helle Kernfläche + Innenschein + Text-Bloom.
+  // Außenschein gibt es wie im Original nicht (clip-path schneidet ihn ab). Gibt Zustand für die Beschriftung zurück.
   kPlate(g, x, y, w, h, o = {}) {
     this.kReg(x, y, w, h);
-    const { col = ICE, on = false, al = 1, t = 0, flip = false, blur = true } = o;
-    const L = laserOf(o.laser || col), sk = Math.max(3, Math.round(h * 0.21)), rgb = L.join(',');
-    const path = (ix = 0, iy = 0) => {
-      g.beginPath(); g.moveTo(x + ix + sk, y + iy); g.lineTo(x + w - ix, y + iy);
-      g.lineTo(x + w - ix - sk, y + h - iy); g.lineTo(x + ix, y + h - iy); g.closePath();
+    const { col = ICE, on = false, al = 1, blur = true } = o;
+    const L = laserOf(o.laser || col), alt = L[0] === 166, mir = !!o.flip,   // alt = Farbe (violett), mir = Form: nur die rechte Gruppe (Start/Shop/Booster/Coins) ist gespiegelt, alle anderen Knöpfe zeigen gleich (greifen ineinander)
+      gz = alt ? '150,105,255' : '56,224,216', gl = alt ? '222,205,255' : '200,255,251', GH = alt ? 262 : 176,
+      sk = Math.max(3, Math.round(h * 0.207)),
+      hv = o.hot !== undefined ? o.hot : this.kHot(x, y, w, h),
+      sc = (g.getTransform && g.getTransform().a) || 1,   // shadowBlur zählt in Gerätepixeln -> mit dem Canvas-Maßstab skalieren
+      now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000,
+      pz = (per, off = 0) => { const ph = ((((now - off) % per) + per) % per) / per, u = ph < .5 ? ph * 2 : (1 - ph) * 2; return u * u * (3 - 2 * u); },   // ease-in-out hin und zurück
+      pb = pz(2.64), ls = pz(2.2),
+      poly = (ix = 0, iy = 0) => {
+        if (mir) { g.moveTo(x + ix, y + iy); g.lineTo(x + w - ix - sk, y + iy); g.lineTo(x + w - ix, y + h - iy); g.lineTo(x + ix + sk, y + h - iy); }
+        else { g.moveTo(x + ix + sk, y + iy); g.lineTo(x + w - ix, y + iy); g.lineTo(x + w - ix - sk, y + h - iy); g.lineTo(x + ix, y + h - iy); }
+        g.closePath();
+      },
+      path = (ix = 0, iy = 0) => { g.beginPath(); poly(ix, iy); },
+      rr = (ix = 0) => { const q = Math.max(0, 3 - ix); if (g.roundRect) g.roundRect(x + ix, y + ix, w - 2 * ix, h - 2 * ix, q); else g.rect(x + ix, y + ix, w - 2 * ix, h - 2 * ix); },   // Rechteck mit Radius 3 px (Rand/Innenschein des Originals)
+      hsl = (l, a, sa = 100) => `hsla(${GH},${sa}%,${l}%,${a})`;
+    // Hover-Zündung (Intensität gi)
+    const key = Math.round(x) + ',' + Math.round(y), S = this._kh || (this._kh = new Map());
+    let gi = 1;
+    if (hv) {
+      if (!S.has(key)) S.set(key, now);
+      const t0 = S.get(key), el = now - t0;
+      if (el < .45) { const u = el / .45; gi = u < .3 ? 2.1 * (1 - Math.pow(1 - u / .3, 2)) : 2.1 - .95 * ((u - .3) / .7); }
+      else gi = 1.15 + .35 * pz(1.5, t0 + .45);
+    } else S.delete(key);
+    const ins = (rgb, a, bl) => {   // Innenleuchten (inset box-shadow): Schatten der Außenfläche, auf die Form beschnitten
+      g.save(); path(); g.clip(); g.beginPath(); g.rect(x - 220, y - 220, w + 440, h + 440); rr();
+      g.shadowColor = `rgba(${rgb},${a})`; g.shadowBlur = bl * sc; g.fillStyle = '#000'; g.fill('evenodd'); g.restore();
     };
     g.save(); g.globalAlpha = al;
-    if (blur) this.backdropBlur(g, x, y, w, h, sk, false, 8);
-    // flip: der ganze Knopf (Schräge, Lichtkante, Laserlinie) wird an seiner eigenen Mittelachse gespiegelt (rechte Hälfte der oberen Leiste)
-    if (flip) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-(x + w / 2), 0); }
+    if (blur) this.backdropBlur(g, x, y, w, h, sk, false, 9, path, 1.65);
+    g.globalAlpha = al;
+    // Grundfläche
     path();
-    // flach: dunkler Grund + ebene Fläche, dünne Kante, kein Glanz, keine Laserlinie, kein Leuchten
-    const hv = o.hot !== undefined ? o.hot : this.kHot(x, y, w, h);
-    if (o.pod) {   // Tansanit-Glas wie die Karten/Paneele der Charakterwahl (select.js glassPanel), nur in Knopfform
-      const gl = g.createLinearGradient(0, y, 0, y + h);
-      gl.addColorStop(0, 'rgba(235,248,255,.16)'); gl.addColorStop(.22, 'rgba(124,110,235,.09)'); gl.addColorStop(.62, 'rgba(7,12,25,.16)'); gl.addColorStop(1, 'rgba(4,8,18,.24)');
-      g.fillStyle = gl; g.fill();
-      this.tanzanite(g, x, y, w, h);   // füllt den aktuellen Pfad (Knopfform) mit Tansanit + Facetten
-      g.save(); path(2, 2); g.clip(); g.fillStyle = `rgba(${rgb},${hv ? .2 : on ? .16 : .063})`; g.fillRect(x, y, w, h); g.restore();
-      g.save(); path(); g.clip(); const sh = g.createLinearGradient(x, 0, x + w, 0);
-      sh.addColorStop(0, 'rgba(255,255,255,.22)'); sh.addColorStop(.18, 'rgba(255,255,255,0)'); sh.addColorStop(.78, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,.10)');
-      g.fillStyle = sh; g.fillRect(x, y, w, h); g.restore();
-      g.lineWidth = 1; g.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,.42)'; path(); g.stroke();
-      g.strokeStyle = `rgba(${rgb},.33)`; path(3, 3); g.stroke();
-    } else {
-    g.fillStyle = 'rgba(3,8,18,.55)'; g.fill();
-    g.fillStyle = hv ? `rgba(${rgb},.38)` : on ? `rgba(${rgb},.22)` : `rgba(${rgb},.08)`; g.fill();
-    g.lineWidth = 1; g.strokeStyle = on ? '#ffffff' : `rgba(${rgb},.7)`;
-    path(); g.stroke();
-    }
-    g.restore();
-    if (hv) {   // Hover: kräftiges Leuchten in der Laserfarbe außerhalb der Fläche (nach restore, damit kein Clip vom Hintergrund-Blur greift), kein weißer Extrarahmen
-      g.save();
-      if (flip) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-(x + w / 2), 0); }
-      // Leuchten aus gestapelten, immer dickeren, transparenten Linien: funktioniert auch bei Grafik „Niedrig“ (ohne shadowBlur); mit shadowBlur wird es noch weicher
-      g.strokeStyle = `rgb(${rgb})`; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 24; g.lineJoin = 'round';
-      if (o.pod) {   // gleicher Leuchtrahmen wie die Kämpferkarten: additive Flächenaufhellung + gestapelte Kantenlinien
-        g.globalCompositeOperation = 'lighter'; g.shadowBlur = 30; g.fillStyle = `rgb(${rgb})`; g.globalAlpha = .16; path(); g.fill();
-        [[22, .07], [14, .12], [8, .2], [3, .6], [1.5, 1]].forEach(([lw, ga]) => { g.lineWidth = lw; g.globalAlpha = ga; path(); g.stroke(); });
-      } else
-      [[26, .07], [18, .11], [12, .17], [7, .28], [3, 1]].forEach(([lw, ga]) => { g.lineWidth = lw; g.globalAlpha = ga; path(); g.stroke(); });
+    const base = g.createLinearGradient(0, y, 0, y + h);
+    if (on) { base.addColorStop(0, 'rgba(240,250,255,.26)'); base.addColorStop(.36, 'rgba(105,172,240,.12)'); base.addColorStop(1, 'rgba(8,12,27,.28)'); }
+    else { base.addColorStop(0, 'rgba(235,248,255,.16)'); base.addColorStop(.34, 'rgba(94,154,210,.075)'); base.addColorStop(1, 'rgba(7,12,25,.22)'); }
+    g.fillStyle = base; g.fill();
+    if (hv) {   // Hover: Farbfläche (linear) + heller radialer Kern (130 % x 150 %)
+      g.save(); path(); g.clip();
+      const lg = g.createLinearGradient(0, y, 0, y + h);
+      lg.addColorStop(0, hsl(72, .5)); lg.addColorStop(.42, hsl(30, .9, 95)); lg.addColorStop(1, hsl(13, .96, 90));
+      g.fillStyle = lg; g.fillRect(x, y, w, h);
+      g.translate(x + w / 2, y + h / 2); g.scale(w * 1.3, h * 1.5);
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0, hsl(92, Math.min(1, .55 * gi))); rg.addColorStop(.34, hsl(68, Math.min(1, .45 * gi))); rg.addColorStop(.68, hsl(46, .28)); rg.addColorStop(1, hsl(32, .4));
+      g.fillStyle = rg; g.fillRect(-1, -1, 2, 2);
       g.restore();
     }
+    // Glanz (::before): 112°-Verlauf + senkrechter Verlauf, etwas eingerückt
+    g.save(); path(4, 2); g.clip();
+    const ang = 112 * Math.PI / 180, dx = Math.sin(ang), dy = -Math.cos(ang), len = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2;
+    const sh = g.createLinearGradient(cx - dx * len / 2, cy - dy * len / 2, cx + dx * len / 2, cy + dy * len / 2);
+    sh.addColorStop(0, `rgba(255,255,255,${on ? .34 : .30})`); sh.addColorStop(.17, 'rgba(255,255,255,0)'); sh.addColorStop(.67, 'rgba(255,255,255,0)'); sh.addColorStop(1, `rgba(255,255,255,${on ? .12 : .10})`);
+    g.fillStyle = sh; g.fillRect(x, y, w, h);
+    const sv = g.createLinearGradient(0, y, 0, y + h);
+    sv.addColorStop(0, 'rgba(255,255,255,.14)'); sv.addColorStop(.42, 'rgba(255,255,255,0)'); sv.addColorStop(1, 'rgba(9,14,29,.08)');
+    g.fillStyle = sv; g.fillRect(x, y, w, h);
+    g.restore();
+    // Innenleuchten + Kante
+    if (hv) {
+      g.save(); path(); g.clip(); g.fillStyle = hsl(98, .95); g.fillRect(x, y, w, 1); g.restore();
+      const hs = (l, a, bl) => { g.save(); path(); g.clip(); g.beginPath(); g.rect(x - 220, y - 220, w + 440, h + 440); rr(); g.shadowColor = hsl(l, a); g.shadowBlur = bl * sc; g.fillStyle = '#000'; g.fill('evenodd'); g.restore(); };
+      hs(78, Math.min(1, .6 * gi), 16); hs(62, Math.min(1, .45 * gi), 44);
+    } else if (on) {
+      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(x, y, w, 1); g.restore();
+      g.save(); path(); g.clip(); g.strokeStyle = `rgba(${gz},${.65 + .30 * pb})`; g.lineWidth = 1; g.beginPath(); rr(1.5); g.stroke(); g.restore();
+      ins(gz, .38 + .22 * pb, 34 + 14 * pb);
+      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(x, y, w, h); g.restore();   // filter: brightness(1.3)
+    } else {
+      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.62)'; g.fillRect(x, y, w, 1); g.restore();
+      g.save(); path(); g.clip(); g.strokeStyle = `rgba(${gz},${.30 + .40 * pb})`; g.lineWidth = 1; g.beginPath(); rr(1.5); g.stroke(); g.restore();
+      ins(gz, .20 + .22 * pb, 22 + 16 * pb);
+    }
+    // Rand: 1-px-Rechteck mit 3 px Radius, von der Schräge beschnitten -> nur oben und unten, an den Spitzen leicht um die Ecke geschwungen, nicht durchgehend
+    g.save(); path(); g.clip();
+    g.strokeStyle = hv ? hsl(93, 1) : on ? `rgba(${gl},${.85 + .15 * pb})` : `rgba(${gz},${.55 + .40 * pb})`;
+    g.lineWidth = 1; g.beginPath(); rr(.5); g.stroke();
+    g.restore();
+    // Laserlinie oben (::after): 7 % bis 93 %, im Original 2 px auf 58 px Höhe -> hier mit der Knopfhöhe skaliert (dünn), Schein ebenfalls skaliert, pulsiert (laserGlassSweep)
+    {
+      const kh = Math.min(1, h / 58), lx = x + w * .07, lw = w * .86, ly = y + Math.max(2, 3 * kh + .5), th = Math.max(.8, 2 * kh), rl = g.createLinearGradient(lx, 0, lx + lw, 0);
+      rl.addColorStop(0, 'rgba(255,255,255,0)'); rl.addColorStop(.18, '#fff'); rl.addColorStop(.5, `rgb(${gz})`); rl.addColorStop(.82, '#fff'); rl.addColorStop(1, 'rgba(255,255,255,0)');
+      g.save(); path(); g.clip();
+      g.globalAlpha = al * (.55 + .4 * ls); g.fillStyle = rl; g.shadowColor = `rgb(${gz})`; g.shadowBlur = 10 * kh * sc; g.fillRect(lx, ly, lw, th);
+      g.restore();
+    }
+    g.restore();
+    return { hv, gi, pb, gz, GH, alt, mir, sc, hsl };
   }
-  // Knopf + Beschriftung im Startmenü-Stil (Orbitron, weiß, Leuchten in der Laserfarbe); passt die Schriftgröße an die Breite an
+  // Knopf + Beschriftung wie `.mname` im Startmenü: Orbitron 700, Versalien, Laufweite .15em, weiß mit pulsierendem Leuchten (demoGlowText); Hover: Text-Bloom
   kBtn(g, x, y, w, h, label, o = {}) {
-    const { on = false, al = 1, dim = false } = o, L = laserOf(o.laser || o.col || ICE), rgb = L.join(',');
+    const { al = 1, dim = false } = o;
     const a = dim ? al * .55 : al;
     const hv = this.kHot(x, y, w, h);
-    this.kPlate(g, x, y, w, h, { ...o, al: a, hot: hv });
-    const sp = Math.max(1, Math.round(h * 0.07)), sk = Math.max(3, Math.round(h * 0.21));
-    let size = o.size || Math.round(h * 0.46);
-    size = Math.min(size, Math.floor((w - sk - 18) / Math.max(1, label.length * (0.86 + sp / size))));
+    const st = this.kPlate(g, x, y, w, h, { ...o, al: a, hot: hv }), sk = Math.max(3, Math.round(h * 0.207)), sc = st.sc;
+    let size = o.size || Math.round(h * 0.40);
+    size = Math.min(size, Math.floor((w - sk * 2 - 12) / Math.max(1, label.length * (0.86 + 0.15))));
     size = Math.max(7, size);
+    const sp = size * 0.15;
     g.save(); g.globalAlpha = a;
     this.fam(F_TECH, () => {
       g.font = `700 ${size}px ${F_TECH}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
-      const cx = x + (o.flip ? -sk / 2 : sk / 2) + w / 2 + sp / 2, cy = y + h / 2 + size * 0.36;
-      g.shadowColor = `rgb(${rgb})`;
-      g.shadowBlur = hv ? 22 : on ? 14 : 9; g.fillStyle = dim && !hv ? '#c9d4e0' : '#f8fdff'; g.fillText(label, cx, cy);
-      g.shadowBlur = 4; g.shadowColor = '#fff'; g.fillText(label, cx, cy);
+      const cx = x + w / 2 + sp / 2, cy = y + h / 2 + size * 0.36, gz = st.gz, pb = st.pb, gi = st.gi;
+      g.fillStyle = dim && !st.hv ? '#c9d4e0' : '#f8fdff';
+      const lay = st.hv
+        ? [[64, st.hsl(50, .5 * gi)], [36, st.hsl(58, .8 * gi)], [18, st.hsl(68, .95 * gi)], [8, st.hsl(86, 1)], [2, '#fff']]
+        : [[34 + 12 * pb, `rgba(${gz},${.35 + .30 * pb})`], [20 + 8 * pb, `rgba(${gz},${.65 + .30 * pb})`], [10 + 4 * pb, `rgba(${gz},${.95 + .05 * pb})`], [3, '#fff']];
+      for (const [bl, c] of lay) { g.shadowColor = c; g.shadowBlur = bl * sc; g.fillText(label, cx, cy); }
     });
     g.restore();
   }

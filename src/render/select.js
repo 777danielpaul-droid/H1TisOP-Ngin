@@ -44,9 +44,11 @@ export function hitEdit(lx,ly){const r=editRect();return lx>=r.x&&lx<=r.x+r.w&&l
 // Melee-Optionen als klickbare Felder (Spieler 2 Mensch/CPU, CPU-Stärke, Stocks)
 // „GEGEN CPU“ sitzt in der oberen Leiste auf dem (im Melee freien) SHOP-Platz = Spiegel von „2 SPIELER“ links (gleiche Geometrie wie topBtn(1) in lootui.js).
 // CPU-Stärke und Stocks erscheinen erst bei aktivem CPU in einer zweiten Reihe darunter, rechtsbündig mit COINS.
-export const MELEE_OPTS=[{x:710.5,y:12,w:73.5,h:26},{x:710.5,y:46,w:113.25,h:26},{x:832.75,y:46,w:113.25,h:26}];
+export const MELEE_OPTS=[{x:724.5,y:12,w:73.5,h:26},{x:724.5,y:46,w:110.5,h:26},{x:835.5,y:46,w:110.5,h:26}];
 export function hitMeleeOpt(lx,ly,cpu=true){for(let i=0;i<3;i++){if(i&&!cpu)break;const r=MELEE_OPTS[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
-export const MODE_PILL={x:14,y:12,w:318,h:26};
+// Obere Leiste: 4 Knöpfe à 73,5 px, Abstand 0,5 px (ursprünglich 6–9 px); die rechte Gruppe in lootui.js (topBtn) ist das Spiegelbild
+export const MODE_PILL={x:14,y:12,w:295.5,h:26};
+export const modeBtnRect=i=>({x:14+i*74,y:12,w:73.5,h:26});
 export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie hitChapter
 // Banderole am unteren Bildrand aller Auswahlmenüs: zwei direkte Links (meine anderen Webseiten), Optik wie die Überschrift „WÄHLE DEINEN KÄMPFER“ (Neon-Mint, Leuchten, Glitch).
 // Links und rechts neben dem Tastenhinweis (Mitte, DOM). Text, Adresse und Lage hier ändern; cx = Mitte des Links.
@@ -60,7 +62,7 @@ const BLINK_R=BANDEROLE_LINKS.map(()=>({x:-9999,y:BANDEROLE.y,w:0,h:BANDEROLE.h}
 export const linkRect=i=>BLINK_R[i];
 export function hitLink(lx,ly){for(let i=0;i<BLINK_R.length;i++){const r=BLINK_R[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
 export function hitChapter(lx,ly){return lx>=W-300&&lx<=W-16&&ly>=478&&ly<=506}   // Kapitel-Zeile im Story-Menü (rechts unten)
-export function hitMode(lx,ly){const m=MODE_PILL;if(ly<m.y||ly>m.y+m.h||lx<m.x||lx>m.x+m.w)return -1;return Math.min(3,Math.floor((lx-m.x)/(m.w/4)))}
+export function hitMode(lx,ly){const m=MODE_PILL;if(ly<m.y||ly>m.y+m.h||lx<m.x||lx>m.x+m.w)return -1;return Math.min(3,Math.max(0,Math.floor((lx-m.x+.25)/74)))}
 // Stage-Karten (Versus): 5 Level + Zufall – jetzt mit echten Vorschaubildern der Kampf-Hintergründe
 export const stageRect=(i,n=5)=>{const gap=14,w=Math.min(170,Math.floor((900-(n-1)*gap)/n)),tot=n*w+(n-1)*gap,x0=(960-tot)/2;return{x:x0+i*(w+gap),y:154,w,h:214}};   // y: Panel samt Karten Richtung Bildmitte verschoben
 export function hitStage(lx,ly,n=5){for(let i=0;i<n;i++){const r=stageRect(i,n);if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
@@ -333,8 +335,8 @@ export class SelectScreen{
      if(h){g.save();g.fillStyle=NEON_MINT;g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.fillRect(x+14,y+4,w-28,1);g.restore()}}
    }}
   g.restore()}
-modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown),sw=m.w/4;
-  ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,x=m.x+i*sw+(i?3:0),w=sw-6;hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true,pod:true})});
+modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown);
+  ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,{x,w}=modeBtnRect(i);hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true,pod:true})});
   }
  title(g,t,W,sub,col='#9fe8ff'){const hud=this.hud;
   hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'t:'+sub));

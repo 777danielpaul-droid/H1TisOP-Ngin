@@ -32,7 +32,7 @@ import{Renderer}from'./render/renderer.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
-import{BANDEROLE_LINKS,hitLink,linkRect,hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,CHAPTER_RECT}from'./render/select.js';
+import{BANDEROLE_LINKS,hitLink,linkRect,hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,modeBtnRect,CHAPTER_RECT}from'./render/select.js';
 import{studioOpen,studioIsOpen,studioLoadSaved}from'./render/customstudio.js';
 import{BgPanel}from'./render/bgpanel.js';
 import{Intro}from'./render/intro.js';
@@ -315,7 +315,7 @@ function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||s
  if(inR(coinsRect(),...L))return coinsRect();   // Coins-Anzeige leuchtet beim Hover wie die anderen Knöpfe oben
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
  {const li=hitLink(...L);if(li>=0)return linkRect(li)}   // Banderole unten: Links
- const md=hitMode(...L);if(md>=0)return{x:MODE_PILL.x+md*MODE_PILL.w/4,y:MODE_PILL.y,w:MODE_PILL.w/4,h:MODE_PILL.h};
+ const md=hitMode(...L);if(md>=0)return modeBtnRect(md);
  if(a.mode==='melee'&&a.vs.step===0&&!a.vs.locked[0]&&!a.vs.locked[1]){const mo=hitMeleeOpt(...L,a.cpu);if(mo>=0)return MELEE_OPTS[mo]}
  if(a.pvp){const v=a.vs;if(v.step===1){const SN=THEMES.length+1,j=hitStage(...L,SN);if(j>=0&&a.stageOpen(j)){const b=stageRect(j,SN),sc=v.stage===j?1.06:.96,w=b.w*sc,h=b.h*sc,cx=b.x+b.w/2;return{x:cx-w/2,y:b.y+b.h/2-h/2,w,h}}return null}const h=hitVsCar(...L);return h?vcarPodRect(h.pl,h.off):null}
  if(a.mode==='story'&&hitChapter(...L))return CHAPTER_RECT;
