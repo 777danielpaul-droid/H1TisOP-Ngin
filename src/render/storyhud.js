@@ -55,12 +55,11 @@ function drawDie(g,hud,d,cx,cy){const r=d.roll,E=ROLL.settle,k=Math.min(1,r.t/E)
  g.restore();
  hud.txt(g,`W${DIE}  ·  AB ${DIE-dieWins()+1} = SPEZIALPACK`,cx,DLG.y+DLG.h-44,12,'#9aa4e8','center');
  if(landed){g.save();const s=1+Math.max(0,1-(r.t-E)/8)*.5;g.translate(cx,DLG.y+DLG.h-68);g.scale(s,s);hud.txt(g,won?'TREFFER!':'NIETE',0,0,22,won?'#ffffff':'#c8d4f0','center',col);g.restore()}}
-// Saphirglas (wie Shop/Vault/Charakterwahl): Tanzanit-Tönung (hud.sapphire) + dünner Glasverlauf, heller Rand, innerer Cyan-Rand; o.glow = Randleuchten für aktive Elemente
-function glassPlate(g,hud,x,y,w,h,r,o={}){const k=o.k==null?.55:o.k,al=o.al==null?1:o.al;
+// Saphirglas (wie Shop/Vault/Charakterwahl): Tansanit-Tönung (hud.sapphire) + geschliffene Kristallkante (hud.crystalEdge)
+function glassPlate(g,hud,x,y,w,h,r,o={}){const k=o.k==null?.6:o.k,al=o.al==null?1:o.al;
  g.save();g.globalAlpha*=al;hud.kChamfer(g,x,y,w,h,r);hud.sapphire(g,x,y,w,h,k);
-
- if(o.glow){g.shadowColor=o.glow;g.shadowBlur=o.gb||16;g.strokeStyle=o.glow;g.lineWidth=1.4;g.stroke();g.shadowBlur=0}   // kein weißer Rahmen: nur Neon-Rand in der Farbe
- if(o.inner!==false){const i=Math.max(4,r*.45);hud.kChamfer(g,x+i,y+i,w-i*2,h-i*2,Math.max(3,r-i*.6));g.strokeStyle='rgba(127,232,255,.28)';g.lineWidth=1;g.stroke()}
+ hud.crystalEdge(g,x,y,w,h,r,o.glow||'#7fe8ff',{sheen:true,inner:o.inner!==false,bevel:r>=12,outer:true});
+ if(o.glow){g.shadowColor=o.glow;g.shadowBlur=o.gb||16;g.strokeStyle=o.glow;g.lineWidth=1.4;hud.kChamfer(g,x,y,w,h,r);g.stroke();g.shadowBlur=0}
  g.restore()}
 export function drawDealerUi(g,hud,game,t){const d=game.story&&game.story.dealer;if(!d||!d.active)return;const ch=CHARACTERS[DEALER.id],col=ch.glow;
  g.save();g.globalAlpha=.32;g.fillStyle='#04020a';g.fillRect(0,0,W,H);g.globalAlpha=1;

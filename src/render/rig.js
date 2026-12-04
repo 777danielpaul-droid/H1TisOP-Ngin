@@ -83,169 +83,191 @@ export function attackFx(g,f,fist,glow){const m=f.move;
    const eg=g.createLinearGradient(x0+BL-180,0,x0+BL,0);eg.addColorStop(0,'#fff0');eg.addColorStop(1,'#000f');g.globalCompositeOperation='destination-out';g.fillStyle=eg;g.fillRect(x0+BL-180,fist[1]-h-2,180,h*2+4)}
   g.restore()}
  if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='spitfire')spitFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
-// Gemeinsamer Hyper-Fallback für Figuren ohne eigenen FX-Zweig (z. B. Leon/Ursus):
-// Die vorhandene Sprite-Pose bleibt sichtbar, bekommt aber dieselbe visuelle Wucht wie die übrigen Hypers.
+// Gemeinsamer Hilfs-Renderer für weiche, organische Licht- und Energiewolken
+const rigRgba=(c,a)=>{let h=String(c||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');if(h.length===8)h=h.slice(0,6);if(!/^[0-9a-f]{6}$/i.test(h))return`rgba(255,255,255,${a})`;return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
+const rigBlob=(g,x,y,rx,ry,c0,c1,c2,al,rot=0)=>{if(al<=.005||rx<=0||ry<=0)return;g.save();g.translate(x,y);if(rot)g.rotate(rot);g.scale(rx,ry);g.globalAlpha=al;const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,c0);gr.addColorStop(.45,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,6.283);g.fill();g.restore()};
+// Gemeinsamer Hyper-Fallback für Figuren ohne eigenen FX-Zweig:
+// Weiche, pulsierende Energie-Aura, organische Lichtwelle nach vorn und sanfter Bodenschein.
 function superFx(g,f,m,glow){const t=f.mf,su=m.su,end=su+m.ac;if(t<su-14||t>end+14)return;
- const grow=Math.min(1,Math.max(0,(t-su+14)/14)),fade=t>end?Math.max(0,1-(t-end)/14):1,pulse=.82+.18*Math.sin(t*.72),reach=Math.max(180,(m.box&&m.box[2]||300)*.58);
+ const grow=Math.min(1,Math.max(0,(t-su+14)/14)),fade=t>end?Math.max(0,1-(t-end)/14):1,pulse=.85+.15*Math.sin(t*.55),reach=Math.max(190,(m.box&&m.box[2]||300)*.62);
  g.save();g.globalCompositeOperation='lighter';
- if(t<su+8){const a=fade*(t<su?Math.min(1,grow):1)*.42,rx=54+24*pulse,ry=86+30*pulse;
-  const ag=g.createRadialGradient(0,-86,8,0,-86,ry*1.35);ag.addColorStop(0,'#fff');ag.addColorStop(.28,glow);ag.addColorStop(1,'#0000');g.globalAlpha=a;g.fillStyle=ag;g.beginPath();g.ellipse(0,-86,rx,ry,0,0,7);g.fill()}
- if(t>=su-2){const a=fade*Math.min(1,(t-su+2)/8),cx=34,cy=-88;
-  for(const[o,w,al]of[[0,5,.32],[10,2.4,.7],[20,1,.95]]){g.globalAlpha=a*al;g.strokeStyle=glow;g.lineWidth=w;g.beginPath();g.arc(cx,cy,34+o+pulse*4,-.72,.72);g.stroke()}
-  const beam=g.createLinearGradient(cx,0,cx+reach,0);beam.addColorStop(0,'#ffffff');beam.addColorStop(.12,glow);beam.addColorStop(1,'#0000');g.globalAlpha=a*.38;g.fillStyle=beam;g.beginPath();g.moveTo(cx,cy-18);g.lineTo(cx+reach,cy-6);g.lineTo(cx+reach,cy+6);g.lineTo(cx,cy+18);g.closePath();g.fill();
-  g.globalAlpha=a*.6;g.strokeStyle='#fff';g.lineWidth=1.2;g.beginPath();g.arc(0,0,26+((t-su)*3%28),0,Math.PI);g.stroke()}
+ if(t<su+10){const a=fade*(t<su?Math.min(1,grow):1)*.46;
+  rigBlob(g,0,-88,78+24*pulse,118+30*pulse,'rgba(255,255,255,.7)',rigRgba(glow,.45),rigRgba(glow,0),a)}
+ if(t>=su-2){const a=fade*Math.min(1,(t-su+2)/8),cx=36,cy=-88;
+  rigBlob(g,cx+reach*.42,cy,reach*.58,34*pulse,rigRgba(glow,.35),rigRgba(glow,.14),rigRgba(glow,0),a);
+  rigBlob(g,cx+reach*.32,cy,reach*.42,14*pulse,'rgba(255,255,255,.85)',rigRgba(glow,.45),rigRgba(glow,0),a*.9);
+  rigBlob(g,cx,cy,44*pulse,44*pulse,'rgba(255,255,255,.9)',rigRgba(glow,.5),rigRgba(glow,0),a*.85);
+  rigBlob(g,cx+reach*.25,0,reach*.45,14,rigRgba(glow,.28),rigRgba(glow,.1),rigRgba(glow,0),a)}
  g.restore()}
-// Rabenschwarm (Korvus-Hyper): ein Schwarm dunkler Raben mit violettem Schweif stürmt über die Trefferbox nach vorn. Weltmaß wie tailsFx (Ursprung = Körpermitte, nach vorn = +x).
+// Rabenschwarm (Korvus-Hyper): ein Schwarm leuchtender Geisterraben mit fließendem Lichtschweif und violettem Geisternebel.
 function swarmFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+14)return;
- const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/14):1,L=(m.box?m.box[2]+m.box[0]:460)*.95,N=11,oy=-92,VIO='#b57cff',HOT='#ecd9ff',pts=[];
+ const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/14):1,L=(m.box?m.box[2]+m.box[0]:460)*.95,N=11,oy=-92,VIO='#b57cff',HOT='#f2e6ff',pts=[];
  const H=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
  g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
  for(let i=0;i<N;i++){
   const sp=.65+H(i*3.1)*.6,ph=((t-t0)*sp/46+H(i*7.7))%1,u=Math.min(1,grow*ph*1.15),
    x=40+u*L,spread=(.12+H(i*1.9)*.88)*(.25+.75*u),y=oy+(H(i*5.3)-.5)*2*210*spread*.55+Math.sin(t*.25+i)*9,
-   s=(26+H(i*2.2)*20)*(.75+.5*u),fl=.5+.5*Math.sin(t*.75+i*2.1),wing=-.15+fl*1.05,
-   blink=Math.sin(t*1.7+i*4.3)>-.35?1:.25+.2*Math.sin(t*3+i),   // Neon-Flackern: kurz fast aus, dann wieder an
-   a=Math.min(1,u*5)*(1-Math.max(0,u-.85)/.15)*fade*blink,up=.3+wing*1.5;
+   s=(26+H(i*2.2)*20)*(.75+.5*u),
+   blink=.78+.22*Math.sin(t*.9+i*3.7),
+   a=Math.min(1,u*5)*(1-Math.max(0,u-.85)/.15)*fade*blink;
   pts.push([x,y,s,Math.min(1,u*5)*(1-Math.max(0,u-.85)/.15)*fade]);g.save();g.translate(x,y);
-  const P=new Path2D(),Q=new Path2D(),B=new Path2D(),wph=t*.62+i*2.1;   // Raben-Silhouette nur als Linien: schlanker Körper + Flügel aus Knochen und einzelnen Schwungfedern; P = nahe Seite, Q = ferner Flügel (zarter)
+  rigBlob(g,-s*.2,0,s*1.25,s*.72,'rgba(215,175,255,.32)','rgba(160,95,255,.14)','rgba(140,70,255,0)',a);
+  const P=new Path2D(),Q=new Path2D(),B=new Path2D(),wph=t*.62+i*2.1;
   const wingP=(Pt,off,sq)=>{const u1=(Math.sin(wph+off)*.85+.12)*sq,u2=(Math.sin(wph+off-.85)*1.05+.1)*sq,sx=s*.04,sy=-s*.02,a1=Math.PI+u1,bx=Math.cos(a1)*s*.58,by=Math.sin(a1)*s*.58,wx=sx+bx,wy=sy+by;
-   Pt.moveTo(sx,sy);Pt.quadraticCurveTo(sx+bx*.5-Math.sin(a1)*s*.07,sy+by*.5+Math.cos(a1)*s*.07,wx,wy);   // Flügelknochen (leicht gebogen)
-   for(let k=-2;k<=2;k++){const a2=Math.PI+u2+k*.15,L=s*(.5-Math.abs(k)*.11),c=Math.cos(a2),d=Math.sin(a2),tx=wx+c*L,ty=wy+d*L;   // 5 Handschwingen, nach hinten gefächert
-    Pt.moveTo(wx,wy);Pt.quadraticCurveTo(wx+c*L*.55-d*L*.1*(u2>0?1:-1),wy+d*L*.55+c*L*.1*(u2>0?1:-1),tx,ty)}
-   for(let k=0;k<2;k++){const f=.32+k*.3,px=sx+bx*f,py=sy+by*f,a3=Math.PI+u1*.8+u2*.2-.12-k*.05,L=s*(.27-k*.04);Pt.moveTo(px,py);Pt.lineTo(px+Math.cos(a3)*L,py+Math.sin(a3)*L)}};   // 3 Armschwingen
+   Pt.moveTo(sx,sy);Pt.quadraticCurveTo(sx+bx*.5-Math.sin(a1)*s*.07,sy+by*.5+Math.cos(a1)*s*.07,wx,wy);
+   for(let k=-2;k<=2;k++){const a2=Math.PI+u2+k*.15,FL=s*(.5-Math.abs(k)*.11),c=Math.cos(a2),d=Math.sin(a2),tx=wx+c*FL,ty=wy+d*FL;
+    Pt.moveTo(wx,wy);Pt.quadraticCurveTo(wx+c*FL*.55-d*FL*.1*(u2>0?1:-1),wy+d*FL*.55+c*FL*.1*(u2>0?1:-1),tx,ty)}
+   for(let k=0;k<2;k++){const f=.32+k*.3,px=sx+bx*f,py=sy+by*f,a3=Math.PI+u1*.8+u2*.2-.12-k*.05,FL=s*(.27-k*.04);Pt.moveTo(px,py);Pt.lineTo(px+Math.cos(a3)*FL,py+Math.sin(a3)*FL)}};
   wingP(P,0,1);wingP(Q,.5,.85);
-  B.moveTo(-s*.42,s*.01);B.quadraticCurveTo(-s*.05,-s*.17,s*.3,-s*.1);B.arc(s*.37,-s*.07,s*.1,-2.7,.5);B.lineTo(s*.7,-s*.03);B.lineTo(s*.45,s*.01);B.quadraticCurveTo(s*.1,s*.16,-s*.42,s*.01);   // schlanker Körper, Kopf, Schnabel
-  P.moveTo(-s*.4,-s*.02);P.lineTo(-s*1.0,-s*.16);P.moveTo(-s*.4,s*.01);P.lineTo(-s*1.08,-s*.01);P.moveTo(-s*.4,s*.04);P.lineTo(-s*1.0,s*.15);   // Schwanzfedern
-  for(const[PP,m]of[[P,1],[Q,.5]]){g.globalAlpha=a*.26*m;g.strokeStyle=VIO;g.lineWidth=7;g.stroke(PP);       // weiter Glow
-   g.globalAlpha=a*.7*m;g.strokeStyle=VIO;g.lineWidth=2.5;g.stroke(PP);      // Neon-Körper (dünner = filigraner)
-   g.globalAlpha=a*m;g.strokeStyle=HOT;g.lineWidth=1.05;g.stroke(PP)}
-  g.globalAlpha=a*.3;g.strokeStyle=VIO;g.lineWidth=8;g.stroke(B);g.globalAlpha=a*.9;g.lineWidth=3.2;g.stroke(B);g.globalAlpha=a;g.strokeStyle=HOT;g.lineWidth=1.2;g.stroke(B);   // Körper kräftiger, damit der Vogel lesbar bleibt
-           // heißer Laserkern
-  g.globalAlpha=a*.8;g.strokeStyle=VIO;g.lineWidth=1.6;g.beginPath();g.moveTo(-s*1.0,0);g.lineTo(-s*4.2,0);g.stroke();   // Laser-Schweif (eine Linie)
-  g.fillStyle='#fff';g.beginPath();g.arc(s*.42,-s*.08,s*.05,0,7);g.fill();   // Auge
+  B.moveTo(-s*.42,s*.01);B.quadraticCurveTo(-s*.05,-s*.17,s*.3,-s*.1);B.arc(s*.37,-s*.07,s*.1,-2.7,.5);B.lineTo(s*.7,-s*.03);B.lineTo(s*.45,s*.01);B.quadraticCurveTo(s*.1,s*.16,-s*.42,s*.01);
+  P.moveTo(-s*.4,-s*.02);P.lineTo(-s*1.0,-s*.16);P.moveTo(-s*.4,s*.01);P.lineTo(-s*1.08,-s*.01);P.moveTo(-s*.4,s*.04);P.lineTo(-s*1.0,s*.15);
+  // Fließender Geisterlicht-Schweif statt harter Linie
+  const sw=Math.sin(t*.35+i*2.1)*s*.22,tg=g.createLinearGradient(-s*.8,0,-s*4.2,sw);tg.addColorStop(0,'rgba(235,210,255,.55)');tg.addColorStop(.45,'rgba(181,124,255,.28)');tg.addColorStop(1,'rgba(140,80,255,0)');
+  g.globalAlpha=a*.85;g.fillStyle=tg;g.beginPath();g.moveTo(-s*.8,-s*.14);g.quadraticCurveTo(-s*2.4,sw*.5-s*.18,-s*4.2,sw);g.quadraticCurveTo(-s*2.4,sw*.5+s*.18,-s*.8,s*.14);g.closePath();g.fill();
+  for(const[PP,m]of[[P,1],[Q,.5]]){g.globalAlpha=a*.24*m;g.strokeStyle=VIO;g.lineWidth=8;g.stroke(PP);
+   g.globalAlpha=a*.68*m;g.strokeStyle=VIO;g.lineWidth=2.6;g.stroke(PP);
+   g.globalAlpha=a*.95*m;g.strokeStyle=HOT;g.lineWidth=1.1;g.stroke(PP)}
+  g.globalAlpha=a*.28;g.strokeStyle=VIO;g.lineWidth=9;g.stroke(B);g.globalAlpha=a*.85;g.lineWidth=3.2;g.stroke(B);g.globalAlpha=a;g.strokeStyle=HOT;g.lineWidth=1.2;g.stroke(B);
+  rigBlob(g,s*.42,-s*.08,s*.11,s*.11,'rgba(255,255,255,1)','rgba(230,200,255,.6)','rgba(181,124,255,0)',a);
   g.restore()}
- pts.sort((p,q)=>p[0]-q[0]);   // Nebel ZWISCHEN den Raben (nicht um jeden einzelnen): weiche Wolken in den Lücken + lockere Bank entlang des Schwarms
- const puff=(x,y,r,al)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(200,150,255,.55)');gr.addColorStop(.5,'rgba(170,110,255,.22)');gr.addColorStop(1,'rgba(170,110,255,0)');g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
- for(let j=0;j<pts.length-1;j++){const A=pts[j],Bp=pts[j+1],al=Math.min(A[3],Bp[3]);if(al<.05)continue;puff((A[0]+Bp[0])/2+Math.sin(t*.07+j*3)*16,(A[1]+Bp[1])/2+Math.cos(t*.06+j*2)*12,60+H(j*4.1)*55,al*.6*(.75+.25*Math.sin(t*.1+j)))}
- for(let q=0;q<6;q++){const u=q/5;puff(40+u*L*grow+Math.sin(t*.05+q)*20,oy+Math.sin(q*2.3+t*.04)*50,95+H(q*2.7)*35,fade*.22*Math.min(1,grow*1.5))}
+ pts.sort((p,q)=>p[0]-q[0]);
+ for(let j=0;j<pts.length-1;j++){const A=pts[j],Bp=pts[j+1],al=Math.min(A[3],Bp[3]);if(al<.05)continue;
+  rigBlob(g,(A[0]+Bp[0])/2+Math.sin(t*.07+j*3)*16,(A[1]+Bp[1])/2+Math.cos(t*.06+j*2)*12,72+H(j*4.1)*55,58+H(j*2.9)*45,'rgba(205,155,255,.35)','rgba(165,100,255,.15)','rgba(140,70,255,0)',al*.65*(.75+.25*Math.sin(t*.1+j)))}
+ for(let q=0;q<6;q++){const u=q/5;rigBlob(g,40+u*L*grow+Math.sin(t*.05+q)*20,oy+Math.sin(q*2.3+t*.04)*50,105+H(q*2.7)*38,85+H(q*1.9)*30,'rgba(200,150,255,.22)','rgba(155,95,255,.1)','rgba(120,60,255,0)',fade*.5*Math.min(1,grow*1.5))}
  g.restore()}
-// Neunschwanz-Inferno (Kitsune-Hyper): neun Geisterfeuer-Schwänze fächern sich nach vorn auf, wippen, enden in Flammenkugeln. Weltmaß (passt zur Trefferbox m.box), Ursprung = Körpermitte.
+// Neunschwanz-Inferno (Kitsune-Hyper): neun organische Geisterfeuer-Schwänze mit weichem Lichtkern, fließenden Spitzen & aufsteigenden Funken.
 function tailsFx(g,f,m,glow){const t=f.mf,t0=m.su-8,t1=m.su+m.ac;if(t<t0||t>t1+10)return;
  const grow=Math.min(1,(t-t0)/12),fade=t>t1?Math.max(0,1-(t-t1)/10):1,L=(m.box?m.box[2]+m.box[0]:460)*.92*grow,N=9;
- g.save();g.globalCompositeOperation='lighter';g.globalAlpha=fade;
- const ox=-6,oy=-72,pulse=.8+.2*Math.sin(t*.9);
- const gr=g.createRadialGradient(ox,oy,4,ox,oy,70*grow);gr.addColorStop(0,'#fff');gr.addColorStop(.4,glow);gr.addColorStop(1,'#0000');g.fillStyle=gr;g.beginPath();g.arc(ox,oy,70*grow,0,7);g.fill();   // Kern-Leuchten
- for(let i=0;i<N;i++){
-  const u=i/(N-1),ang=-.95+u*1.55+Math.sin(t*.22+i*1.7)*.09,len=L*(.7+.3*Math.sin(i*2.3+1)*.5+.3*(1-Math.abs(u-.45)*1.2)),
-   cx=ox+Math.cos(ang)*len,cy=oy+Math.sin(ang)*len*.8+30*Math.sin(u*3)-6,
-   bend=(Math.sin(t*.4+i*1.1))*42,mx=ox+Math.cos(ang)*len*.5-Math.sin(ang)*bend,my=oy+Math.sin(ang)*len*.4+Math.cos(ang)*bend,w=15*pulse;
-  const nx=-Math.sin(ang),ny=Math.cos(ang);
-  g.beginPath();g.moveTo(ox-nx*w,oy-ny*w);g.quadraticCurveTo(mx-nx*w*1.3,my-ny*w*1.3,cx,cy);g.quadraticCurveTo(mx+nx*w*1.3,my+ny*w*1.3,ox+nx*w,oy+ny*w);g.closePath();
-  const lg=g.createLinearGradient(ox,oy,cx,cy);lg.addColorStop(0,'#fff');lg.addColorStop(.3,glow);lg.addColorStop(1,'#0000');g.fillStyle=lg;g.fill();   // Schweif
-  g.strokeStyle='#ffffffcc';g.lineWidth=2;g.beginPath();g.moveTo(ox,oy);g.quadraticCurveTo(mx,my,cx,cy);g.stroke();                                        // heller Kern
-  const R=16+6*Math.sin(t*.7+i);const fg=g.createRadialGradient(cx,cy,1,cx,cy,R*1.8);fg.addColorStop(0,'#fff');fg.addColorStop(.4,glow);fg.addColorStop(1,'#0000');g.fillStyle=fg;g.beginPath();g.arc(cx,cy,R*1.8,0,7);g.fill()}   // Flammenkugel an der Spitze
- g.restore()}
-// Drachen-Feuersturm (ST3-G0-Hyper): Feuerstrom aus dem Maul, kegelförmig nach vorn leicht abwärts. Glutballen wandern nach außen, werden größer und verlöschen; Weltmaß (Länge = m.box[2]).
-function breathFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)return;
- // Feuerstrom: Ursprung m.fxAt=[x,y] (Maul bzw. Hände), Länge m.fxLen, Größe m.fxSize, Deckkraft m.fxAlpha, Neigung m.fxSlope, Farben m.fxPal=[Kern,Mitte,außen,Rand]; ohne Angaben = Feuerstrom aus dem Maul (ST3-G0, Anubis)
- const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/12):1,L=(m.box?m.box[2]:520)*grow*(m.fxLen||1),MX=m.fxAt?m.fxAt[0]:59,MY=m.fxAt?m.fxAt[1]:-158,N=30,slope=m.fxSlope==null?.14:m.fxSlope;
- const PAL=m.fxPal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],SZ=m.fxSize||1,AL=m.fxAlpha||1,EDGE=PAL[2].slice(0,7)+'00';
  g.save();g.globalCompositeOperation='lighter';
- for(let j=N-1;j>=0;j--){const p=(j/N+t*.042)%1,x=MX+p*L,y=MY+p*L*slope+Math.sin(t*.45+j*2.1)*p*16*SZ,r=(9+p*(70+14*Math.sin(t*.6+j)))*SZ,a=fade*Math.pow(1-p,.55)*(p<.04?p/.04:1)*AL;
-  if(a<=.02)continue;g.globalAlpha=Math.min(1,a);
-  const gr=g.createRadialGradient(x,y,r*.1,x,y,r);gr.addColorStop(0,PAL[0]);gr.addColorStop(.35,PAL[1]);gr.addColorStop(.7,PAL[2]);gr.addColorStop(1,PAL[3]);
-  g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
- g.globalAlpha=fade*AL;const mg=g.createRadialGradient(MX,MY,2,MX,MY,38*SZ);mg.addColorStop(0,'#fff');mg.addColorStop(.4,PAL[1]);mg.addColorStop(1,EDGE);g.fillStyle=mg;g.beginPath();g.arc(MX,MY,38*SZ,0,7);g.fill();   // Leuchten am Maul
- for(let i=0;i<10;i++){const p=((i*.137+t*.03)%1),x=MX+p*L*(.5+.5*((i*7)%3)/2),y=MY+p*L*slope*1.1-(10+(i*13)%40)*p-Math.sin(t*.3+i)*8;g.globalAlpha=fade*(1-p)*AL;g.fillStyle=m.fxPal?PAL[1]:'#ffd27a';g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}   // Funken
+ const ox=-6,oy=-74,pulse=.85+.15*Math.sin(t*.65);
+ rigBlob(g,ox,oy,95*grow,95*grow,'rgba(255,255,255,.85)',rigRgba(glow,.45),rigRgba(glow,0),fade*.85);
+ for(let i=0;i<N;i++){
+  const u=i/(N-1),ang=-.92+u*1.52+Math.sin(t*.18+i*1.7)*.09,len=L*(.7+.3*Math.sin(i*2.3+1)*.5+.3*(1-Math.abs(u-.45)*1.2)),
+   cx=ox+Math.cos(ang)*len,cy=oy+Math.sin(ang)*len*.8+28*Math.sin(u*3)-6,
+   bend=Math.sin(t*.32+i*1.1)*44,mx=ox+Math.cos(ang)*len*.5-Math.sin(ang)*bend,my=oy+Math.sin(ang)*len*.4+Math.cos(ang)*bend,
+   nx=-Math.sin(ang),ny=Math.cos(ang);
+  for(const[w,al,hot]of[[24*pulse,.26,false],[13*pulse,.58,false],[5.5*pulse,.92,true]]){
+   const lg=g.createLinearGradient(ox,oy,cx,cy);
+   lg.addColorStop(0,hot?'rgba(255,255,255,.95)':rigRgba(glow,.7));
+   lg.addColorStop(.45,hot?'rgba(255,235,255,.65)':rigRgba(glow,.55));
+   lg.addColorStop(.85,rigRgba(glow,.28));lg.addColorStop(1,rigRgba(glow,0));
+   g.globalAlpha=fade*al;g.fillStyle=lg;g.beginPath();g.moveTo(ox-nx*w,oy-ny*w);g.quadraticCurveTo(mx-nx*w*1.35,my-ny*w*1.35,cx,cy);g.quadraticCurveTo(mx+nx*w*1.35,my+ny*w*1.35,ox+nx*w,oy+ny*w);g.closePath();g.fill()}
+  const R=(18+6*Math.sin(t*.55+i))*pulse;
+  rigBlob(g,cx,cy,R*2.2,R*1.8,'rgba(255,255,255,.92)',rigRgba(glow,.52),rigRgba(glow,0),fade*.9,ang);
+  const sp=(t*.06+i*.19)%1,sx=ox+(cx-ox)*sp+Math.sin(t*.4+i*3)*12,sy=oy+(cy-oy)*sp-sp*18;
+  rigBlob(g,sx,sy,4.5,3,'rgba(255,255,255,.95)',rigRgba(glow,.5),rigRgba(glow,0),fade*Math.sin(sp*Math.PI)*.85)}
  g.restore()}
-// Feuer-Spucken (Alien/A1LIEN-Hyper): rotes Feuer tritt genau aus dem Maul (f._mouth, je Pose aus meta.mouth), dazu roter, flammenartiger Nebel um den Körper. Aufladen -> Speien (aktive Phase) -> Ausklingen.
+// Drachen-Feuersturm (ST3-G0-Hyper): lebendiger, organischer Feuerstrom aus dem Maul mit weichen Glutwolken, heißem Kern & Funkenregen.
+function breathFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)return;
+ const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/12):1,L=(m.box?m.box[2]:520)*grow*(m.fxLen||1),MX=m.fxAt?m.fxAt[0]:59,MY=m.fxAt?m.fxAt[1]:-158,N=28,slope=m.fxSlope==null?.14:m.fxSlope;
+ const PAL=m.fxPal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],SZ=m.fxSize||1,AL=m.fxAlpha||1;
+ g.save();g.globalCompositeOperation='lighter';
+ rigBlob(g,MX+L*.42,MY+L*.42*slope,L*.55,78*SZ,rigRgba(PAL[1],.22),rigRgba(PAL[2],.1),rigRgba(PAL[2],0),fade*AL,Math.atan(slope));
+ for(let j=N-1;j>=0;j--){const p=(j/N+t*.045)%1,x=MX+p*L,y=MY+p*L*slope+Math.sin(t*.38+j*2.1)*p*18*SZ-p*p*10*SZ,
+   rx=(14+p*(84+16*Math.sin(t*.5+j)))*SZ,ry=(10+p*(54+10*Math.cos(t*.45+j)))*SZ,a=fade*Math.pow(1-p,.6)*(p<.05?p/.05:1)*AL;
+  if(a<=.02)continue;
+  rigBlob(g,x,y,rx,ry,p<.3?PAL[0]:PAL[1],p<.45?PAL[1]:PAL[2],PAL[3],Math.min(1,a)*.78,Math.atan(slope)+Math.sin(t*.25+j)*.15)}
+ for(let j=0;j<12;j++){const p=(j/12+t*.075)%1,x=MX+p*L*.72,y=MY+p*L*.72*slope+Math.sin(t*.45+j*2.3)*p*8*SZ,rx=(10+p*34)*SZ,ry=(6+p*18)*SZ;
+  rigBlob(g,x,y,rx,ry,'rgba(255,255,255,.92)',PAL[0],rigRgba(PAL[1],0),fade*AL*(1-p)*.65,Math.atan(slope))}
+ rigBlob(g,MX,MY,48*SZ,42*SZ,'rgba(255,255,255,.95)',PAL[1],rigRgba(PAL[2],0),fade*AL);
+ for(let i=0;i<16;i++){const p=(i*.067+t*.034)%1,x=MX+p*L*(.45+.55*((i*7)%3)/2),y=MY+p*L*slope*1.05-(12+(i*13)%52)*p-Math.sin(t*.28+i)*9,r=(1.8+(i%3)*1.1)*(1-p*.6);
+  rigBlob(g,x,y,r*2.4,r*1.5,'rgba(255,255,255,.95)',PAL[1],rigRgba(PAL[2],0),fade*(1-p)*AL*.9)}
+ g.restore()}
+// Feuer-Spucken (Alien/A1LIEN-Hyper): tiefrotes, organisches Feuer aus dem Maul + flammenartiger Nebel um den Körper.
 function spitFireFx(g,f,m){const t=f.mf,t0=m.su-12,end=m.su+m.ac;if(t<t0||t>end+24)return;
  const mo=f._mouth||m.fxAt||[78,-132],mx=mo[0],my=mo[1],PAL=m.fxPal||['#ffd9a0','#ff4a2a','#c0122acc','#40000000'],slope=m.fxSlope||.05;
- const ramp=Math.min(1,Math.max(0,(t-t0)/(m.su+8-t0))),fade=t>end?Math.max(0,1-(t-end)/20):1,I=ramp*fade;   // Intensität: lädt auf, hält, klingt aus
- const spit=t>=m.su-2&&t<=end+6?Math.min(1,(t-m.su+2)/8)*(t>end?Math.max(0,1-(t-end)/6):1):0;   // Feuer nur in der aktiven Phase
+ const ramp=Math.min(1,Math.max(0,(t-t0)/(m.su+8-t0))),fade=t>end?Math.max(0,1-(t-end)/20):1,I=ramp*fade;
+ const spit=t>=m.su-2&&t<=end+6?Math.min(1,(t-m.su+2)/8)*(t>end?Math.max(0,1-(t-end)/6):1):0;
  const hh=n=>{const q=Math.sin(n*12.9898+7.233)*43758.5453;return q-Math.floor(q)};
- const tongue=(x,y,h,w,al,sw)=>{const gr=g.createLinearGradient(0,y,0,y-h);gr.addColorStop(0,'rgba(255,80,50,.95)');gr.addColorStop(.45,'rgba(220,30,40,.5)');gr.addColorStop(1,'rgba(120,10,30,0)');g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.7,y-h*.55,x+sw,y-h);g.quadraticCurveTo(x+w*.7,y-h*.5,x+w,y);g.closePath();g.shadowColor='rgba(255,70,40,.9)';g.shadowBlur=14;g.fill();g.shadowBlur=0};   // weiche Kanten
- const blob=(x,y,r,al,sx)=>{const gr=g.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,PAL[0]);gr.addColorStop(.3,PAL[1]);gr.addColorStop(.7,PAL[2]);gr.addColorStop(1,PAL[3]);g.save();g.translate(x,y);g.scale(sx||1,1);g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore()};
- g.save();   // normales Mischen (nicht 'lighter'), damit das Feuer ROT bleibt statt zu überstrahlen
- // 1) roter, flammenartiger Nebel um den Körper: aufsteigende Flammenzungen + weiche Nebelwolken + Bodennebel
- for(let j=0;j<24;j++){const u=(j*.0417+t*.02+hh(j)*.6)%1,bx=-85+hh(j+3)*170,by=-8-hh(j+9)*150-u*40,h=(30+hh(j+5)*36)*(1-u*.35),w=11+hh(j+1)*12,sw=Math.sin(t*.13+j*1.7)*11;
-  tongue(bx+Math.sin(t*.07+j)*8,by,h,w,I*.6*Math.pow(1-u,.8)*Math.min(1,u*7),sw)}
- for(let j=0;j<10;j++){const bx=-70+hh(j+20)*150,by=-20-hh(j+30)*190;blob(bx+Math.sin(t*.05+j*2)*10,by+Math.cos(t*.04+j)*8,38+hh(j+40)*38,I*.16*(.75+.25*Math.sin(t*.1+j)))}
- for(let j=0;j<4;j++)blob(-70+j*55+Math.sin(t*.06+j)*10,-10,70,I*.22,1.5);
- // 2) Maul: Aufladen-Leuchten + Feuerstrahl
- g.globalCompositeOperation='lighter';blob(mx,my,(10+spit*20)*(.85+.15*Math.sin(t*.9)),Math.min(1,I*.8));g.globalCompositeOperation='source-over';   // heißer Kern am Maul
- if(spit>0){const Lm=(m.box?m.box[2]:330)*.85*spit,ex=mx+Lm,ey=my+Lm*slope;
-  const cg=g.createLinearGradient(mx,0,ex,0);cg.addColorStop(0,PAL[0]);cg.addColorStop(.25,PAL[1]);cg.addColorStop(1,'rgba(192,18,42,0)');
-  g.globalAlpha=.4*spit;g.fillStyle=cg;g.beginPath();g.moveTo(mx,my-6);g.lineTo(ex,ey-56);g.lineTo(ex,ey+56);g.lineTo(mx,my+6);g.closePath();g.fill();   // Strahlkern (Kegel)
-  for(let j=0;j<18;j++){const p=(j/18+t*.085)%1,x=mx+p*Lm,y=my+p*Lm*slope+Math.sin(t*.3+j*2.1)*p*20;blob(x,y,10+p*42,spit*Math.pow(1-p,.8)*Math.min(1,p*8),1.8)}   // Feuerballen, wachsen nach vorn
-  g.globalCompositeOperation='lighter';for(let j=0;j<10;j++){const p=(j/10+t*.1)%1,x=mx+p*Lm*.8,y=my+p*Lm*slope+Math.sin(t*.35+j*2)*p*10;blob(x,y,5+p*18,spit*(1-p)*.55,2.2)}g.globalCompositeOperation='source-over';   // heißer Kern im Strahl (nur nahe am Maul hell)
-  for(let j=0;j<14;j++){const p=(j/14+t*.12+hh(j+70)*.2)%1,x=mx+p*Lm*.9,y=my+p*Lm*slope+(hh(j+80)-.5)*(20+p*60);g.save();g.translate(x,y);g.rotate(Math.PI/2);tongue(0,0,30+hh(j+90)*50,4+p*8,spit*Math.sin(p*Math.PI)*.6,Math.sin(t*.4+j)*8);g.restore()}   // züngelnde Flammenzungen nach vorn
-  for(let j=0;j<12;j++){const p=(j/12+t*.05+hh(j)*.3)%1,x=mx+p*Lm*1.05,y=my+p*Lm*slope-(hh(j+60)-.3)*70*p;g.globalAlpha=spit*(1-p);g.fillStyle=j%2?PAL[0]:PAL[1];g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}}   // Funken
+ const tongue=(x,y,h,w,al,sw)=>{const gr=g.createLinearGradient(0,y,0,y-h);gr.addColorStop(0,'rgba(255,90,55,.85)');gr.addColorStop(.45,'rgba(220,28,40,.45)');gr.addColorStop(1,'rgba(120,10,30,0)');g.globalAlpha=al;g.fillStyle=gr;g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w*.75,y-h*.55,x+sw,y-h);g.quadraticCurveTo(x+w*.75,y-h*.5,x+w,y);g.closePath();g.fill()};
+ const blob=(x,y,r,al,sx)=>rigBlob(g,x,y,r*(sx||1),r,PAL[0],PAL[1],PAL[3],al);
+ g.save();
+ for(let j=0;j<24;j++){const u=(j*.0417+t*.02+hh(j)*.6)%1,bx=-85+hh(j+3)*170,by=-8-hh(j+9)*150-u*40,h=(32+hh(j+5)*38)*(1-u*.35),w=12+hh(j+1)*13,sw=Math.sin(t*.13+j*1.7)*11;
+  tongue(bx+Math.sin(t*.07+j)*8,by,h,w,I*.58*Math.pow(1-u,.8)*Math.min(1,u*7),sw)}
+ for(let j=0;j<10;j++){const bx=-70+hh(j+20)*150,by=-20-hh(j+30)*190;blob(bx+Math.sin(t*.05+j*2)*10,by+Math.cos(t*.04+j)*8,42+hh(j+40)*40,I*.18*(.75+.25*Math.sin(t*.1+j)))}
+ for(let j=0;j<4;j++)blob(-70+j*55+Math.sin(t*.06+j)*10,-10,74,I*.22,1.6);
+ g.globalCompositeOperation='lighter';blob(mx,my,(12+spit*22)*(.85+.15*Math.sin(t*.7)),Math.min(1,I*.85));g.globalCompositeOperation='source-over';
+ if(spit>0){const Lm=(m.box?m.box[2]:330)*.88*spit;
+  rigBlob(g,mx+Lm*.46,my+Lm*.46*slope,Lm*.56,58*spit,'rgba(255,60,36,.32)','rgba(192,18,42,.16)','rgba(120,0,20,0)',spit,Math.atan(slope));
+  for(let j=0;j<20;j++){const p=(j/20+t*.085)%1,x=mx+p*Lm,y=my+p*Lm*slope+Math.sin(t*.3+j*2.1)*p*20;blob(x,y,12+p*44,spit*Math.pow(1-p,.78)*Math.min(1,p*8),1.85)}
+  g.globalCompositeOperation='lighter';for(let j=0;j<12;j++){const p=(j/12+t*.1)%1,x=mx+p*Lm*.78,y=my+p*Lm*slope+Math.sin(t*.35+j*2)*p*10;blob(x,y,6+p*20,spit*(1-p)*.58,2.2)}g.globalCompositeOperation='source-over';
+  for(let j=0;j<14;j++){const p=(j/14+t*.12+hh(j+70)*.2)%1,x=mx+p*Lm*.9,y=my+p*Lm*slope+(hh(j+80)-.5)*(20+p*60);g.save();g.translate(x,y);g.rotate(Math.PI/2);tongue(0,0,32+hh(j+90)*52,5+p*9,spit*Math.sin(p*Math.PI)*.58,Math.sin(t*.4+j)*8);g.restore()}
+  g.globalCompositeOperation='lighter';for(let j=0;j<14;j++){const p=(j/14+t*.05+hh(j)*.3)%1,x=mx+p*Lm*1.05,y=my+p*Lm*slope-(hh(j+60)-.3)*74*p;rigBlob(g,x,y,4.5*(1-p)+1.2,3*(1-p)+.8,'rgba(255,230,190,.95)',PAL[1],'rgba(192,18,42,0)',spit*(1-p)*.9)}}
  g.restore()}
-// Energiekugel (Anubis-Hyper): vor dem Abschuss sammelt sich vor den Händen eine wachsende Kugel; beim Abschuss übernimmt das Projektil (look 'orb').
+// Energiekugel (Anubis-Hyper): sammelt lebendige, wirbelnde Geisterenergie zwischen den Händen; beim Abschuss übernimmt look 'orb'.
 function orbChargeFx(g,f,m){const t=f.mf,d=m.proj;if(!d||t>d.frame+3)return;
- const PAL=d.pal||['#ffffff','#9ff3ff','#3a8cff','#10208a00'],k=Math.min(1,t/d.frame),fade=t>d.frame?Math.max(0,1-(t-d.frame)/3):1,R=(8+k*d.h*.32)*(1+.06*Math.sin(t*1.3)),x=d.ox||64,y=d.y;
+ const PAL=d.pal||['#ffffff','#9ff3ff','#3a8cff','#10208a00'],k=Math.min(1,t/d.frame),fade=t>d.frame?Math.max(0,1-(t-d.frame)/3):1,R=(10+k*d.h*.34)*(1+.06*Math.sin(t*.9)),x=d.ox||64,y=d.y;
  g.save();g.globalCompositeOperation='lighter';g.translate(x,y);
- const gr=g.createRadialGradient(0,0,R*.05,0,0,R*1.6);gr.addColorStop(0,PAL[0]);gr.addColorStop(.14,PAL[0]);gr.addColorStop(.45,PAL[1]);gr.addColorStop(.8,PAL[2]);gr.addColorStop(1,PAL[3]);
- g.globalAlpha=fade*(.25+.5*k);g.fillStyle=gr;g.beginPath();g.arc(0,0,R*1.6,0,7);g.fill();
- g.strokeStyle=PAL[0];g.shadowColor=PAL[1];g.shadowBlur=10;g.lineWidth=2.4;
- for(let j=0;j<2;j++){g.save();g.rotate(t*.2*(j?-1:1)+j*2);g.globalAlpha=fade*k;g.beginPath();g.arc(0,0,R*(.9+.25*j),0,2.2);g.stroke();g.restore()}
+ rigBlob(g,0,0,R*2.1,R*2.1,rigRgba(PAL[1],.34),rigRgba(PAL[2],.15),rigRgba(PAL[2],0),fade*(.3+.6*k));
+ rigBlob(g,0,0,R*1.15,R*1.15,'rgba(255,255,255,.95)',PAL[1],PAL[3],fade*(.45+.55*k));
+ for(let j=0;j<3;j++){g.save();g.rotate(t*.12*(j%2?-1:1)+j*2.09);const rx=R*(1.1+.22*j),ry=R*(.34+.08*j);
+  const rg=g.createLinearGradient(-rx,0,rx,0);rg.addColorStop(0,rigRgba(PAL[1],0));rg.addColorStop(.5,rigRgba(PAL[0],.75));rg.addColorStop(1,rigRgba(PAL[1],0));
+  g.globalAlpha=fade*k*.65;g.fillStyle=rg;g.beginPath();g.ellipse(0,0,rx,ry,0,0,6.283);g.fill();g.restore()}
+ for(let i=0;i<8;i++){const ph=(t*.08+i*.125)%1,an=i*.785+t*.09,rr=R*(2.2-ph*1.7);
+  rigBlob(g,Math.cos(an)*rr,Math.sin(an)*rr,3.5,2.2,'rgba(255,255,255,.9)',PAL[1],rigRgba(PAL[2],0),fade*k*Math.sin(ph*Math.PI)*.85)}
  g.restore()}
-// Flammenfaust (Ursus-Special): nur ein bisschen Feuer an den Pranken, das beim Ausholen aufflammt und im Treffer als Ring/Funken platzt. `fist` = Position der Schlaghand (Figur-Koordinaten, vorn = +x).
+// Flammenfaust (Ursus-Special): glühende, organische Feuerpranken mit weicher Aura und strahlender Glutwelle beim Einschlag.
 function fistFireFx(g,f,m,fist){const t=f.mf,end=m.su+m.ac,Z=m.fxSize||1;if(t>end+14)return;
  const PAL=m.fxPal||['#fff0c8','#ff9a30','#d2401acc','#7a1a0a00'],k=t<m.su?Math.min(1,.25+t/(m.su*.8)):1,fade=t>end?Math.max(0,1-(t-end)/14):1,A=k*fade;
- const flame=(x,y,s)=>{g.globalAlpha=A*.8;const gl=g.createRadialGradient(x,y,1,x,y,26*s);gl.addColorStop(0,PAL[0]);gl.addColorStop(.4,PAL[1]);gl.addColorStop(1,PAL[3]);g.fillStyle=gl;g.beginPath();g.arc(x,y,26*s,0,7);g.fill();   // Glut
-  for(let i=0;i<6;i++){const a=Math.PI+(i-2.5)*.42+Math.sin(t*.8+i*1.9)*.25,L=(28+(i%3)*12)*s*(.65+.35*Math.sin(t*.9+i*2.1)),w=6*s;
-   let dx=Math.cos(a),dy=Math.sin(a)-.45;const d=Math.hypot(dx,dy);dx/=d;dy/=d;const px=-dy,py=dx,tx=x+dx*L,ty=y+dy*L;   // Flammenzunge: weht nach hinten und steigt auf
+ const flame=(x,y,s)=>{rigBlob(g,x,y,36*s,36*s,PAL[0],PAL[1],PAL[3],A*.85);
+  for(let i=0;i<7;i++){const a=Math.PI+(i-3)*.38+Math.sin(t*.6+i*1.9)*.25,L=(32+(i%3)*14)*s*(.68+.32*Math.sin(t*.7+i*2.1)),w=7.5*s;
+   let dx=Math.cos(a),dy=Math.sin(a)-.48;const dd=Math.hypot(dx,dy);dx/=dd;dy/=dd;const px=-dy,py=dx,tx=x+dx*L,ty=y+dy*L;
    const lg=g.createLinearGradient(x,y,tx,ty);lg.addColorStop(0,PAL[0]);lg.addColorStop(.45,PAL[1]);lg.addColorStop(1,PAL[3]);
-   g.globalAlpha=A*.9;g.fillStyle=lg;g.beginPath();g.moveTo(x+px*w,y+py*w);g.quadraticCurveTo(x+dx*L*.45+px*w*1.3,y+dy*L*.45+py*w*1.3,tx,ty);g.quadraticCurveTo(x+dx*L*.45-px*w*1.3,y+dy*L*.45-py*w*1.3,x-px*w,y-py*w);g.closePath();g.fill()}};
+   g.globalAlpha=A*.82;g.fillStyle=lg;g.beginPath();g.moveTo(x+px*w,y+py*w);g.quadraticCurveTo(x+dx*L*.45+px*w*1.35,y+dy*L*.45+py*w*1.35,tx,ty);g.quadraticCurveTo(x+dx*L*.45-px*w*1.35,y+dy*L*.45-py*w*1.35,x-px*w,y-py*w);g.closePath();g.fill()}};
  g.save();g.globalCompositeOperation='lighter';
- if(m.super){const ag=g.createRadialGradient(0,-86,8,0,-86,120);ag.addColorStop(0,PAL[1]);ag.addColorStop(1,PAL[3]);g.globalAlpha=A*.35*(.8+.2*Math.sin(t*.7));g.fillStyle=ag;g.beginPath();g.ellipse(0,-86,70,100,0,0,7);g.fill()}   // Hyper: Feuer-Aura um den Körper
- flame(fist[0],fist[1],1.3*Z*k);flame(10,fist[1]+16,.7*Z*k);   // Schlaghand + Deckungshand
- if(t>=m.su&&t<end+8){const p=(t-m.su)/(m.ac+8),R=(22+p*78)*Z;   // Einschlag: Feuerring + Funken am Fäustling
-  g.globalAlpha=(1-p)*fade;g.strokeStyle=PAL[0];g.lineWidth=6*(1-p)+1;g.shadowColor=PAL[1];g.shadowBlur=14;g.beginPath();g.arc(fist[0],fist[1],R,0,7);g.stroke();g.shadowBlur=0;
-  for(let i=0;i<9;i++){const ang=i/9*Math.PI*2+i*.7,dd=p*(46+(i%3)*22);g.globalAlpha=(1-p)*fade;g.fillStyle=i%2?PAL[0]:PAL[1];g.beginPath();g.arc(fist[0]+Math.cos(ang)*dd,fist[1]+Math.sin(ang)*dd-p*14,2.4,0,7);g.fill()}}
+ if(m.super)rigBlob(g,0,-86,86,120,rigRgba(PAL[1],.35),rigRgba(PAL[2],.14),rigRgba(PAL[2],0),A*(.82+.18*Math.sin(t*.55)));
+ flame(fist[0],fist[1],1.35*Z*k);flame(10,fist[1]+16,.75*Z*k);
+ if(t>=m.su&&t<end+8){const p=(t-m.su)/(m.ac+8),R=(26+p*88)*Z;
+  const rg=g.createRadialGradient(fist[0],fist[1],R*.45,fist[0],fist[1],R*1.15);rg.addColorStop(0,'rgba(255,240,200,0)');rg.addColorStop(.68,rigRgba(PAL[1],.65));rg.addColorStop(.86,rigRgba(PAL[0],.85));rg.addColorStop(1,'rgba(255,154,48,0)');
+  g.globalAlpha=(1-p)*fade;g.fillStyle=rg;g.beginPath();g.arc(fist[0],fist[1],R*1.15,0,6.283);g.fill();
+  for(let i=0;i<11;i++){const ang=i/11*Math.PI*2+i*.7,dd=p*(52+(i%3)*24);rigBlob(g,fist[0]+Math.cos(ang)*dd,fist[1]+Math.sin(ang)*dd-p*16,4*(1-p)+1,2.6*(1-p)+.8,'rgba(255,255,255,.95)',PAL[1],rigRgba(PAL[2],0),(1-p)*fade)}}
  g.restore()}
-// Solar-Inferno (Leon-Hyper): statt Flammenstrom eine Folge kleiner Feuer-Druckwellen. Sicheln aus Feuer lösen sich aus den Pranken, laufen nach vorn, werden dabei größer/dünner und verlöschen. Weltmaß (Länge = m.box[2]*m.fxLen).
+// Solar-Inferno (Leon-Hyper): strahlende, weiche Sonnenfeuer-Druckwellen lösen sich aus den Pranken und fließen nach vorn.
 function shockFireFx(g,f,m){const t=f.mf,t0=m.su-6,t1=m.su+m.ac;if(t<t0||t>t1+12)return;
- const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/12):1,L=(m.box?m.box[2]:520)*(m.fxLen||1),MX=m.fxAt?m.fxAt[0]:80,MY=m.fxAt?m.fxAt[1]:-118,SZ=m.fxSize||1,AL=m.fxAlpha||1,N=1,A=1.05,slope=m.fxSlope||0;
+ const grow=Math.min(1,(t-t0)/10),fade=t>t1?Math.max(0,1-(t-t1)/12):1,L=(m.box?m.box[2]:520)*(m.fxLen||1),MX=m.fxAt?m.fxAt[0]:80,MY=m.fxAt?m.fxAt[1]:-118,SZ=m.fxSize||1,AL=m.fxAlpha||1,N=2,A=1.1,slope=m.fxSlope||0;
  const PAL=m.fxPal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'];
  g.save();g.globalCompositeOperation='lighter';
- for(let j=N-1;j>=0;j--){const p=(j/N+t*.045)%1,R=(20+p*80)*SZ,lead=MX+p*L*grow,x=lead-R,y=MY+p*L*slope+Math.sin(t*.4+j*2.3)*p*6,a=fade*AL*Math.pow(1-p,.7)*(p<.05?p/.05:1);
+ for(let j=N-1;j>=0;j--){const p=(j/N+t*.042)%1,R=(24+p*84)*SZ,lead=MX+p*L*grow,x=lead-R,y=MY+p*L*slope+Math.sin(t*.35+j*2.3)*p*7,a=fade*AL*Math.pow(1-p,.65)*(p<.06?p/.06:1);
   if(a<=.02)continue;
-  for(let k=2;k>=0;k--){g.save();g.translate(x-k*R*.45,y);g.scale(1-k*.12,1-k*.12);g.globalAlpha=Math.min(1,a)*[1,.4,.18][k];   // Sichel + zwei Nachbilder
-   const gr=g.createRadialGradient(0,0,R*.3,0,0,R);gr.addColorStop(0,PAL[3]);gr.addColorStop(.5,PAL[2]);gr.addColorStop(.82,PAL[1]);gr.addColorStop(1,PAL[0]);
-   g.fillStyle=gr;g.beginPath();g.arc(0,0,R,-A,A);g.quadraticCurveTo(R*.3,0,R*Math.cos(A),-R*Math.sin(A));g.closePath();g.fill();
-   if(!k){g.strokeStyle=PAL[0];g.lineWidth=2.4*(1-p*.6);g.shadowColor=PAL[1];g.shadowBlur=12;g.beginPath();g.arc(0,0,R,-A,A);g.stroke()}
+  rigBlob(g,x+R*.3,y,R*1.5,R*1.2,rigRgba(PAL[1],.24),rigRgba(PAL[2],.1),rigRgba(PAL[2],0),Math.min(1,a));
+  for(let k=2;k>=0;k--){g.save();g.translate(x-k*R*.4,y);g.scale(1-k*.11,1-k*.1);g.globalAlpha=Math.min(1,a)*[.95,.42,.18][k];
+   const gr=g.createRadialGradient(0,0,R*.24,0,0,R*1.06);gr.addColorStop(0,PAL[3]);gr.addColorStop(.45,PAL[2]);gr.addColorStop(.78,PAL[1]);gr.addColorStop(.95,PAL[0]);gr.addColorStop(1,rigRgba(PAL[0],0));
+   g.fillStyle=gr;g.beginPath();g.arc(0,0,R*1.06,-A,A);g.quadraticCurveTo(R*.28,0,R*1.06*Math.cos(A),-R*1.06*Math.sin(A));g.closePath();g.fill();
+   if(!k){const cr=g.createRadialGradient(0,0,R*.62,0,0,R*1.04);cr.addColorStop(0,'rgba(255,255,255,0)');cr.addColorStop(.74,'rgba(255,255,255,.85)');cr.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=cr;g.beginPath();g.arc(0,0,R*1.04,-A*.9,A*.9);g.quadraticCurveTo(R*.52,0,R*1.04*Math.cos(A*.9),-R*1.04*Math.sin(A*.9));g.closePath();g.fill()}
    g.restore()}}
- g.globalAlpha=fade*AL*(.75+.25*Math.sin(t*.9));const mg=g.createRadialGradient(MX,MY,2,MX,MY,40*SZ);mg.addColorStop(0,'#fff');mg.addColorStop(.4,PAL[1]);mg.addColorStop(1,PAL[2].slice(0,7)+'00');g.fillStyle=mg;g.beginPath();g.arc(MX,MY,40*SZ,0,7);g.fill();   // Leuchten an den Pranken
- for(let i=0;i<10;i++){const p=((i*.137+t*.03)%1),x=MX+p*L*grow*(.5+.5*((i*7)%3)/2),y=MY-(10+(i*13)%46)*p-Math.sin(t*.3+i)*8;g.globalAlpha=fade*(1-p)*AL;g.fillStyle=i%2?PAL[0]:PAL[1];g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}   // Funken
+ rigBlob(g,MX,MY,48*SZ,48*SZ,'rgba(255,255,255,.95)',PAL[1],rigRgba(PAL[2],0),fade*AL*(.78+.22*Math.sin(t*.7)));
+ for(let i=0;i<14;i++){const p=(i*.071+t*.032)%1,x=MX+p*L*grow*(.45+.55*((i*7)%3)/2),y=MY-(12+(i*13)%50)*p-Math.sin(t*.28+i)*9,r=(1.8+(i%3)*.9)*(1-p*.6);
+  rigBlob(g,x,y,r*2.4,r*1.4,'rgba(255,255,255,.95)',PAL[1],rigRgba(PAL[2],0),fade*(1-p)*AL*.9)}
  g.restore()}
-// Blitz-Kamehameha (H!T-Hyper): 1) Blitz schlägt von oben in den Kopf ein, 2) Körper knistert / lädt sich auf, 3) Blitzkugel zwischen den Händen, 4) breiter Blitzstrahl nach vorn.
-// Weltmaß; Zeitpunkte relativ zu m.su (Startup) und m.ac (aktiv). Zackenlinien sind pro Frame neu gewürfelt (deterministisch) = Flackern.
+// Blitz-Kamehameha (H!T-Hyper): 1) Einschlag von oben, 2) Plasma-Aufladung, 3) Energiekugel zwischen den Händen, 4) leuchtender Plasma-Blitzstrahl.
 const rn=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
 function zig(g,x0,y0,x1,y1,n,amp,seed){g.beginPath();g.moveTo(x0,y0);const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;for(let i=1;i<n;i++){const u=i/n,o=(rn(i,seed)-.5)*2*amp;g.lineTo(x0+dx*u+nx*o,y0+dy*u+ny*o)}g.lineTo(x1,y1)}
-function bolt(g,x0,y0,x1,y1,n,amp,seed,w,a){   // dreifach gezeichneter Blitz: weiter Schein, Mantel, weißer Kern
- for(const[lw,col,al]of[[w*3.2,'#3fa0ff',.28],[w*1.6,'#8fd8ff',.6],[w*.55,'#ffffff',1]]){g.globalAlpha=a*al;g.strokeStyle=col;g.lineWidth=lw;zig(g,x0,y0,x1,y1,n,amp,seed);g.stroke()}}
+function bolt(g,x0,y0,x1,y1,n,amp,seed,w,a){
+ for(const[lw,col,al]of[[w*4.4,'#2b7fff',.16],[w*2.4,'#60bfff',.38],[w*1.2,'#bdeaff',.72],[w*.48,'#ffffff',1]]){g.globalAlpha=a*al;g.strokeStyle=col;g.lineWidth=lw;zig(g,x0,y0,x1,y1,n,amp,seed);g.stroke()}}
 function boltFx(g,f,m){const t=f.mf,su=m.su,end=su+m.ac,seed=Math.floor(t/2)*3.7;if(t<3||t>end+10)return;
  const HX=-26,HY=-170,OX=74,OY=-105,L=(m.box?m.box[2]:620)*.96;
  g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
- if(t>=3&&t<=26){const a=t<8?(t-3)/5:Math.max(0,1-(t-8)/18);   // 1) Einschlag von oben
+ if(t>=3&&t<=26){const a=t<8?(t-3)/5:Math.max(0,1-(t-8)/18);
   bolt(g,HX+rn(1,seed)*30-15,-1100,HX,HY,22,34,seed,5,a);
-  for(let b=0;b<2;b++){const y=-900+b*260+rn(b,seed)*120;bolt(g,HX+(rn(b,2)-.5)*20,y,HX+(b?1:-1)*(80+rn(b,seed)*60),y+130,5,14,seed+b,2.2,a*.8)}   // Verästelungen
-  g.globalAlpha=a*.8;const hg=g.createRadialGradient(HX,HY,2,HX,HY,90);hg.addColorStop(0,'#fff');hg.addColorStop(.35,'#8fd8ff');hg.addColorStop(1,'#3fa0ff00');g.fillStyle=hg;g.beginPath();g.arc(HX,HY,90,0,7);g.fill()}
- if(t>=7&&t<=end+8){const fade=t>end?Math.max(0,1-(t-end)/8):Math.min(1,(t-7)/8);   // 2) Aufladen: Aura + Körperblitze
-  g.globalAlpha=fade*(.28+.08*Math.sin(t*.9));const ag=g.createRadialGradient(0,-95,10,0,-95,150);ag.addColorStop(0,'#bfe6ff');ag.addColorStop(.5,'#3fa0ff');ag.addColorStop(1,'#1060ff00');g.fillStyle=ag;g.beginPath();g.ellipse(0,-95,120,150,0,0,7);g.fill();
-  for(let i=0;i<7;i++){const sd=seed+i*5.3,x=(rn(i,sd)-.5)*130,y=-20-rn(i+9,sd)*160,an=rn(i+3,sd)*6.28,l=22+rn(i+5,sd)*36;bolt(g,x,y,x+Math.cos(an)*l,y+Math.sin(an)*l,4,7,sd,1.6,fade*.9)}}
- if(t>=su*.4&&t<su){const u=(t-su*.4)/(su*.6),R=6+u*20+Math.sin(t*1.3)*2.5;   // 3) Blitzkugel zwischen den Händen
-  g.globalAlpha=1;const sg=g.createRadialGradient(18,-96,1,18,-96,R*2);sg.addColorStop(0,'#fff');sg.addColorStop(.35,'#9fe0ff');sg.addColorStop(1,'#3fa0ff00');g.fillStyle=sg;g.beginPath();g.arc(18,-96,R*2,0,7);g.fill();
-  for(let i=0;i<6;i++){const an=rn(i,seed)*6.28;bolt(g,18,-96,18+Math.cos(an)*R*2.2,-96+Math.sin(an)*R*2.2,4,6,seed+i,1.5,.9)}}
- if(t>=su&&t<=end+10){const grow=Math.min(1,(t-su+1)/6),fade=t>end?Math.max(0,1-(t-end)/10):1,len=L*grow,wob=1+.1*Math.sin(t*1.7);   // 4) Blitzstrahl
-  const jag=(w,a)=>{g.globalAlpha=fade*a;g.lineWidth=w;zig(g,OX,OY,OX+len,OY+Math.sin(t*.5)*5,16,10,seed);g.stroke()};
-  g.strokeStyle='#2f7fff';jag(104*wob,.2);g.strokeStyle='#6fd0ff';jag(66*wob,.38);g.strokeStyle='#cfeeff';jag(34*wob,.8);g.strokeStyle='#fff';jag(14*wob,1);
-  for(let i=0;i<7;i++){const u=(i+rn(i,seed))/7,bx=OX+len*u,by=OY,an=(rn(i+4,seed)<.5?-1:1)*(.35+rn(i+8,seed)*.5);bolt(g,bx,by,bx+Math.cos(an)*70,by+Math.sin(an)*70*(rn(i,3)<.5?1:-1)+(rn(i,5)-.5)*40,4,9,seed+i,2,fade*.9)}   // Seitenblitze
-  g.globalAlpha=fade;for(const[cx,R]of[[OX+8,64],[OX+len,84]]){const bg=g.createRadialGradient(cx,OY,2,cx,OY,R);bg.addColorStop(0,'#fff');bg.addColorStop(.4,'#8fd8ff');bg.addColorStop(1,'#3fa0ff00');g.fillStyle=bg;g.beginPath();g.arc(cx,OY,R,0,7);g.fill()}   // Leuchten an Hand und Spitze
-  g.globalAlpha=fade*.35;g.fillStyle='#8fd8ff';g.beginPath();g.ellipse(OX+len*.5,8,len*.5,9,0,0,7);g.fill()}   // Bodenschein
+  for(let b=0;b<2;b++){const y=-900+b*260+rn(b,seed)*120;bolt(g,HX+(rn(b,2)-.5)*20,y,HX+(b?1:-1)*(80+rn(b,seed)*60),y+130,5,14,seed+b,2.2,a*.8)}
+  rigBlob(g,HX,HY,105,105,'rgba(255,255,255,.92)','rgba(143,216,255,.5)','rgba(63,160,255,0)',a*.85)}
+ if(t>=7&&t<=end+8){const fade=t>end?Math.max(0,1-(t-end)/8):Math.min(1,(t-7)/8);
+  rigBlob(g,0,-95,130,165,'rgba(191,230,255,.35)','rgba(63,160,255,.16)','rgba(16,96,255,0)',fade*(.85+.15*Math.sin(t*.7)));
+  for(let i=0;i<7;i++){const sd=seed+i*5.3,x=(rn(i,sd)-.5)*130,y=-20-rn(i+9,sd)*160,an=rn(i+3,sd)*6.28,l=22+rn(i+5,sd)*36;bolt(g,x,y,x+Math.cos(an)*l,y+Math.sin(an)*l,4,7,sd,1.5,fade*.85)}}
+ if(t>=su*.4&&t<su){const u=(t-su*.4)/(su*.6),R=8+u*22+Math.sin(t*1.1)*2.5;
+  rigBlob(g,18,-96,R*2.4,R*2.4,'rgba(255,255,255,.95)','rgba(159,224,255,.55)','rgba(63,160,255,0)',1);
+  for(let i=0;i<6;i++){const an=rn(i,seed)*6.28;bolt(g,18,-96,18+Math.cos(an)*R*2.2,-96+Math.sin(an)*R*2.2,4,6,seed+i,1.4,.85)}}
+ if(t>=su&&t<=end+10){const grow=Math.min(1,(t-su+1)/6),fade=t>end?Math.max(0,1-(t-end)/10):1,len=L*grow,wob=1+.08*Math.sin(t*1.4);
+  // Weicher Plasma-Lichtmantel entlang des Strahls
+  rigBlob(g,OX+len*.5,OY,len*.56,64*wob,'rgba(111,208,255,.34)','rgba(47,127,255,.14)','rgba(47,127,255,0)',fade);
+  rigBlob(g,OX+len*.5,OY,len*.52,24*wob,'rgba(255,255,255,.78)','rgba(175,232,255,.35)','rgba(63,160,255,0)',fade);
+  const jag=(w,a)=>{g.globalAlpha=fade*a;g.lineWidth=w;zig(g,OX,OY,OX+len,OY+Math.sin(t*.5)*5,16,9,seed);g.stroke()};
+  g.strokeStyle='#2f7fff';jag(86*wob,.16);g.strokeStyle='#6fd0ff';jag(46*wob,.34);g.strokeStyle='#cfeeff';jag(22*wob,.75);g.strokeStyle='#fff';jag(9*wob,.95);
+  for(let i=0;i<7;i++){const u=(i+rn(i,seed))/7,bx=OX+len*u,by=OY,an=(rn(i+4,seed)<.5?-1:1)*(.35+rn(i+8,seed)*.5);bolt(g,bx,by,bx+Math.cos(an)*70,by+Math.sin(an)*70*(rn(i,3)<.5?1:-1)+(rn(i,5)-.5)*40,4,9,seed+i,1.8,fade*.85)}
+  rigBlob(g,OX+8,OY,74*wob,74*wob,'rgba(255,255,255,.95)','rgba(143,216,255,.55)','rgba(63,160,255,0)',fade);
+  rigBlob(g,OX+len,OY,96*wob,96*wob,'rgba(255,255,255,.95)','rgba(143,216,255,.55)','rgba(63,160,255,0)',fade);
+  rigBlob(g,OX+len*.5,8,len*.54,18,'rgba(143,216,255,.35)','rgba(63,160,255,.14)','rgba(63,160,255,0)',fade)}
  g.restore()}
 // Zeichnet einen Kämpfer. Füße stehen bei (f.x, f.y); f nach rechts blickend, gespiegelt via f.facing.
 export function drawFighter(g,f,clock,alpha=1,floorY=470){

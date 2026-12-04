@@ -138,28 +138,27 @@ function lootBackdrop(g,hud,u){
 function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer(g,x,y,w,h,r);g.clip();g.drawImage(u.bgFrost,0,0,W,H);g.restore()}
 // Große Loot-Panels (Shop, Vault, Tausch): fast durchsichtig, gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel) – dünner Verlauf, heller Rand, kein Glanzstreifen
 function frostDeck(g,hud,u){
- g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);
- hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.restore();
- (()=>{const r={x:14,y:12,w:W-28,h:H-24},clip=()=>hud.kChamfer(g,15,13,W-30,H-26,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)})()}   // Tesla-Kugel im Glas, hinter den Karten
+ g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24,.72);
+ hud.crystalEdge(g,14,12,W-28,H-24,22,'#7fe8ff',{sheen:true,inner:true,bevel:true,outer:true});g.restore();
+ (()=>{const r={x:14,y:12,w:W-28,h:H-24},clip=()=>hud.kChamfer(g,15,13,W-30,H-26,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)})()}   // Leiterbahnen / Tesla im Glas, hinter den Karten
 // Neon-Leuchtrahmen wie bei den Karten der Charakterwahl (select.js): mehrlagiger Glow in der Kartenfarbe (gh = weich ein-/ausblendende Stärke 0..1)
 function neonGlow(g,hud,r,col,gh,corner=15){
  if(!(gh>.01))return;
- g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.fill();
+ g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.18;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.fill();
  g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=30;g.lineJoin='round';
  [[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.stroke()});
  g.restore()}
-// Kartenrand wie in select.js (glassPanel): dünne Glaskante + Innenlinie in Kartenfarbe; ausgewählt zusätzlich farbiger Kantenschein + Neon-Glow (kein weißer Rahmen mehr)
+// Kartenrand wie in select.js (glassPanel): geschliffene Saphirglas-Kante + 45°-Fasen-Glanz + Neon-Glow bei Auswahl
 function cardEdge(g,hud,r,on,u,col,key){
- 
- hud.kChamfer(g,r.x+5,r.y+5,r.w-10,r.h-10,11);g.strokeStyle=`${col}55`;g.lineWidth=1;g.stroke();
+ hud.crystalEdge(g,r.x,r.y,r.w,r.h,15,col,{sheen:false,inner:true,bevel:true,outer:true,rimAlpha:on?1:.8});
  const gl=u.gl||(u.gl={}),cv=gl[key]||0,gh=gl[key]=cv+((on?1:0)-cv)*.2;
- if(on){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,r.x-2,r.y-2,r.w+4,r.h+4,15);g.stroke();g.restore()}
+ if(on){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=20;g.strokeStyle=col;g.lineWidth=1.15;hud.kChamfer(g,r.x-1.5,r.y-1.5,r.w+3,r.h+3,15);g.stroke();g.restore()}
  neonGlow(g,hud,r,col,gh)}
 function glassCard(g,hud,r,on,u,col='#7fe8ff',key=0,edge=true){u=u||{};
  frostFill(g,hud,u,r.x,r.y,r.w,r.h,15);
  hud.kChamfer(g,r.x,r.y,r.w,r.h,15);hud.sapphire(g,r.x,r.y,r.w,r.h);
- g.save();hud.kChamfer(g,r.x+2,r.y+2,r.w-4,r.h-4,13);g.clip();g.fillStyle=`${col}10`;g.fillRect(r.x+2,r.y+2,r.w-4,r.h-4);g.restore();
- g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.clip();const sheen=g.createLinearGradient(r.x,0,r.x+r.w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(r.x,r.y,r.w,r.h);g.restore();
+ g.save();hud.kChamfer(g,r.x+2,r.y+2,r.w-4,r.h-4,13);g.clip();g.fillStyle=`${col}14`;g.fillRect(r.x+2,r.y+2,r.w-4,r.h-4);g.restore();
+ hud.crystalEdge(g,r.x,r.y,r.w,r.h,15,col,{sheen:true,inner:false,bevel:false,outer:false});
  if(edge)cardEdge(g,hud,r,on,u,col,key)}
 export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScroll(u);
  g.save();hud.kChamfer(g,V.x-10,V.y-34,V.w+20,V.h+68,16);g.clip();g.translate(-sc,0);

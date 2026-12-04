@@ -2,6 +2,7 @@
 
 import{attackFx}from'./rig.js';
 import{recolor,skinCount}from'./skins.js';
+import{GENERATED_SPRITE_DEFS}from'../core/generatedChars.js';
 // Sprite-Figuren: Frames aus einem Atlas je Figur (assets/<id>/atlas.webp + meta.json), Animationen = Frame-Listen.
 // Beim Build werden Atlas + Meta als Data-URI in dist/game.js eingebettet (window.__SPRITES__) -> läuft ohne Server.
 export const R=(p,a,b)=>{const o=[];for(let i=a;i<=b;i++)o.push(p+i);return o};
@@ -239,6 +240,7 @@ export const SPRITE_CHARS={
  kitsune:{anims:KITSUNE_ANIMS,fist:[100,-121],height:190,fightScale:.83,lie:['p_9_3','p_11_0'],pose:POSE_KITSUNE,frameSc:KITSUNE_FRAME_SC},
  leon:{anims:LEON_ANIMS,fist:[120,-135],height:195,fightScale:1,rs:.809,lie:['p_6_3']},
  bear:{anims:BEAR_ANIMS,fist:[125,-125],height:205,fightScale:.9,lie:['p_6_3','p_7_3']}};   // fightScale: Kampfposen kleiner als die Sieg-/Niederlagen-Pose (fullAnims bleiben in voller Größe)
+Object.assign(SPRITE_CHARS,GENERATED_SPRITE_DEFS);   // aus dem Character-Export hardcodierte Sprite-Definitionen
 // Eigene Figur (Upload im Startmenü): Sprite-Definition zur Laufzeit eintragen; Atlas liefert window.__SPRITES__[id]={meta,img}
 export function registerSpriteChar(id,def){SPRITE_CHARS[id]=def}
 // Umgefärbtes Atlas-Bild (Skin >0) als Canvas; ohne Canvas/DOM oder bei gesperrtem Canvas (file://) -> Original

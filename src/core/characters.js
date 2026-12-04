@@ -1,5 +1,6 @@
 import{MODS}from'./movesets.js';
 import{loadUnlocks,saveUnlock}from'./unlocks.js';
+import{GENERATED_CHARS}from'./generatedChars.js';
 
 
 
@@ -62,6 +63,7 @@ export const CHARACTERS={
   pros:'Sehr viel HP, wuchtige Normals, Body-Slam, Klauen-Sturm mit Launcher',cons:'Etwas langsam, große Trefferfläche, Spezialangriffe mit längerem Startup',
   ai:[{min:100,max:330,b:'S',dx:-1,p:.16},{min:100,max:270,b:'S',dx:1,p:.14},{min:90,max:260,b:'M',dx:1,p:.17},{min:90,max:270,b:'H',dx:1,p:.15},{min:140,max:330,b:'S',dx:0,dy:1,p:.12}]},
  wolf:{id:'wolf',name:'WOLF',desc:'(nicht im Arcade-Roster)',hp:1050,walk:.94,dmg:1.06,pal:'wolf',glow:'#ff3a55',mods:{'5H':{dmg:100}}}};
+Object.assign(CHARACTERS,GENERATED_CHARS);   // aus dem Character-Export hardcodierte Werte (tools/import-character-export.mjs)
 // Arcade: spielbare Figuren (Reihenfolge der Auswahl), Gegner-Reihenfolge (ohne die eigene Figur)
 export const ROSTER=['tiger','kitsune'];   // ST3-G0 und LEON sind nicht mehr von Anfang an wählbar (Leon: Story 1x durchspielen oder Shop; ST3-G0: 3 Durchläufe oder Shop)
 export const LADDER=['tiger','kitsune'];

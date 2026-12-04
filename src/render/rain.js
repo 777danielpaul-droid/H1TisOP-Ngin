@@ -11,8 +11,8 @@ export class Rain{
  ripple(x,y,r){if(this.rp.length<RAIN_CAP_RP)this.rp.push({x,y,a:0,life:.45+RAINR()*.35,r})}   // y relativ zur Bodenlage (dy wird beim Zeichnen addiert)
  splash(x,y,vx,vy,die,gy,nr){if(this.sp.length<RAIN_CAP_SP)this.sp.push({x,y,vx,vy,a:0,die,gy,nr})}
  burst(x,y,n,dir){for(let k=0;k<n;k++)this.splash(x+(RAINR()-.5)*18,y-1,dir*(40+RAINR()*140)+(RAINR()-.5)*120,-(60+RAINR()*160),.35+RAINR()*.3,y+2,1)}
- // Linsentropfen: sitzt erst still (hold), rollt dann los (Stop-and-go, größere Tropfen schneller), schrumpft dabei leicht und hinterlässt eine Spur (tr)
- lensDrop(){this.lens.push({x:20+RAINR()*(W-40),y:10+RAINR()*H*.75,r:2.5+RAINR()*4,a:0,hold:.4+RAINR()*1.8,life:5+RAINR()*3,vy:0,st:0,stall:false,tr:[]})}
+ // Linsentropfen: sitzt erst still (hold), rollt dann los (Stop-and-go, größere Tropfen schneller), schrumpft beim Rollen deutlich schneller und hinterlässt eine Spur (tr = x, y, Radius)
+ lensDrop(){this.lens.push({x:20+RAINR()*(W-40),y:10+RAINR()*H*.7,r:1.6+RAINR()*2.4,a:0,hold:.4+RAINR()*1.8,life:6+RAINR()*4,vy:0,st:0,stall:false,tr:[]})}
  // Spezialattacke: Pfützen spritzen in Blickrichtung des Angreifers weg
  boom(dir){const dy=this.dy;for(const p of this.pud){const n=Math.min(34,Math.round(p.w*.5));
    for(let k=0;k<n;k++)this.splash(p.x+(RAINR()-.5)*p.w*1.6,p.y+dy,dir*(150+RAINR()*520)+(RAINR()-.5)*150,-(120+RAINR()*520),.9+RAINR()*.9,p.y+dy+RAINR()*6,0);
@@ -32,10 +32,14 @@ export class Rain{
      this.ripple(q.x,q.ly,4+q.d*10);if(RAINR()<.35)this.splash(q.x,q.ly+dy,(RAINR()-.5)*60,-(60+RAINR()*90),.5,q.ly+dy+2,1);
      q.y=-RAINR()*40-10;q.x=RAINR()*(W+240)-120}}
    this.la+=dt*.7*amt;if(this.la>=1){this.la=0;if(this.lens.length<this.lc)this.lensDrop()}
-   for(const l of this.lens){l.a+=dt;if(l.a<=l.hold)continue;l.st-=dt;if(l.st<=0){l.st=.3+RAINR()*.8;l.stall=!l.stall&&RAINR()<.35}
-    l.vy=l.stall?l.vy*Math.exp(-6*dt):Math.min(18+l.r*7,l.vy+30*dt);l.y+=l.vy*dt;l.x+=Math.sin(l.a*3+l.r)*4*dt;l.r=Math.max(1.4,l.r-dt*.3);
-    const t=l.tr,e=t[t.length-1];if(!e||l.y-e[1]>2){t.push([l.x,l.y]);if(t.length>60)t.shift()}}
-   this.lens=this.lens.filter(l=>l.a<l.life&&l.y<H+10)
+   for(const l of this.lens){l.a+=dt;if(l.a<=l.hold)continue;l.st-=dt;if(l.st<=0){l.st=.26+RAINR()*.7;l.stall=!l.stall&&RAINR()<.22}
+    const target=22+l.r*10;   // kleinere Tropfen rollen langsamer, aber deutlich weiter
+    l.vy=l.stall?l.vy*Math.exp(-7*dt):Math.min(target,l.vy+target*1.5*dt);
+    l.y+=l.vy*dt;l.x+=Math.sin(l.a*4.5+l.r)*(1.2+l.r*.6)*dt;   // feines Schlenkern, wird mit dem Tropfen kleiner
+    l.r-=dt*(.18+l.r*.14)+l.vy*dt*.004;   // schrumpft erst zum Ende hin - der Tropfen bleibt lange sichtbar
+    if(l.r<=.5)continue;
+    const t=l.tr,e=t[t.length-1];if(!e||l.y-e[1]>2){t.push([l.x,l.y,l.r]);if(t.length>60)t.shift()}}
+   this.lens=this.lens.filter(l=>l.a<l.life&&l.y<H+10&&l.r>.5)
    for(const p of this.pud)p.w=Math.min(wm,p.w+.5*dt);   // Pfützen füllen sich auch ohne Treffer langsam wieder
    for(const r of this.rp)r.a+=dt;this.rp=this.rp.filter(r=>r.a<r.life);
    const out=[];for(const s of this.sp){s.a+=dt;s.vy+=980*dt;s.vx*=1-.8*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
@@ -53,9 +57,9 @@ export class Rain{
   // Spritzer (aufgewirbelte Tropfen): kurze Striche entlang der Flugrichtung
   g.strokeStyle='#c4e6ff';g.lineWidth=1.3;for(const s of this.sp){g.globalAlpha=s.a>s.die-.25?Math.max(0,(s.die-s.a)/.25)*.85:.85;g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x-s.vx*.02,s.y-s.vy*.02);g.stroke()}
   // Linsentropfen: Spur (3 Abschnitte, nach oben hin blasser) + Tropfen mit Rand und Glanzpunkt
-  g.lineCap='round';g.lineJoin='round';for(const l of this.lens){const f=Math.min(1,l.a/.3,(l.life-l.a)/1.2),t=l.tr;
-   if(t.length>1)for(let c=0;c<3;c++){const i0=Math.floor(t.length*c/3),i1=Math.min(t.length,Math.ceil(t.length*(c+1)/3)+1);if(i1-i0<2)continue;g.globalAlpha=[.07,.13,.2][c]*f;g.strokeStyle='#cfe6ff';g.lineWidth=l.r*.7;g.beginPath();g.moveTo(t[i0][0],t[i0][1]);for(let i=i0+1;i<i1;i++)g.lineTo(t[i][0],t[i][1]);g.stroke()}
+  g.lineCap='round';g.lineJoin='round';for(const l of this.lens){const f=Math.min(1,l.a/.3,(l.life-l.a)/1.2,(l.r-.5)/.5),t=l.tr;
+   if(t.length>1)for(let c=0;c<3;c++){const i0=Math.floor(t.length*c/3),i1=Math.min(t.length,Math.ceil(t.length*(c+1)/3)+1);if(i1-i0<2)continue;const rr=((t[i0][2]||l.r)+(t[i1-1][2]||l.r))/2;g.globalAlpha=[.06,.12,.19][c]*f;g.strokeStyle='#cfe6ff';g.lineWidth=Math.max(.5,rr*[.35,.55,.75][c]);g.beginPath();g.moveTo(t[i0][0],t[i0][1]);for(let i=i0+1;i<i1;i++)g.lineTo(t[i][0],t[i][1]);g.stroke()}
    g.globalAlpha=.2*f;g.fillStyle='#bfdcff';g.beginPath();g.arc(l.x,l.y,l.r,0,7);g.fill();g.globalAlpha=.5*f;g.strokeStyle='#e6f3ff';g.lineWidth=.8;g.stroke();
-   g.globalAlpha=.75*f;g.fillStyle='#fff';g.beginPath();g.arc(l.x-l.r*.3,l.y-l.r*.35,Math.max(.6,l.r*.28),0,7);g.fill()}
+   g.globalAlpha=.75*f;g.fillStyle='#fff';g.beginPath();g.arc(l.x-l.r*.3,l.y-l.r*.35,Math.max(.5,l.r*.28),0,7);g.fill()}
   g.restore()}
 }

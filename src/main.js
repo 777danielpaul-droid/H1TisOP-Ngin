@@ -40,6 +40,7 @@ import{ShopClip}from'./render/shopclip.js';
 import{MusicStore,MusicPanel}from'./render/musicpanel.js';
 import{DevConsole}from'./render/devconsole.js';
 import{registerDevCommands}from'./core/devcmds.js';
+import{isLocalDev}from'./core/devhost.js';
 import{PackOpen}from'./render/packopen.js';
 import{TouchPad,toggleFullscreen}from'./render/touchpad.js';
 // Einstiegspunkt: Vollbild-Canvas, Eingabe, KI, Game-Loop (fester Schritt) und Pause-Menü (M).
@@ -65,8 +66,7 @@ const musicUi=new MusicPanel(musicStore,{onOpen:()=>clearInputs(),onClose:()=>{c
 const legalUi=new LegalUi({onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()}});legalUi.mount();   // AGB- und Datenschutz-Fenster (Knöpfe unten links/rechts im Titelmenü)
 musicStore.init().then(()=>{for(const k of['menu','fight'])applyPl(k);musicUi.refresh()});
 // ---- Entwicklerkonsole (Strg+Alt+D): Eingabezeile + Ausgabebereich, Befehle per devUi.add(). Nicht im Intro, Online-Kampf, Pausenmenü oder bei offenem Panel. Offen = Kampf pausiert. ----
-const _localHost=(()=>{if(typeof location==='undefined')return true;   // kein Browser (Test-Harness) -> Dev-Hooks an; im echten Browser existiert location immer
- try{const h=location.hostname;return location.protocol==='file:'||h===''||h==='localhost'||h==='127.0.0.1'||h==='[::1]'||/^(192\.168|10)\./.test(h)}catch(e){return false}})();   // Dev-Werkzeuge nur lokal (Entwicklung/Test), nicht auf dem öffentlichen Host
+const _localHost=isLocalDev();   // Dev-Werkzeuge nur lokal (Entwicklung/Test), nicht auf dem öffentlichen Host
 const devUi=new DevConsole({deny:()=>!!netMatch,blocked:()=>intro.active||shopClip.active||menuOpen||!!netMatch||studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||legalUi.isOpen,onOpen:()=>clearInputs(),onClose:()=>{clearInputs();canvas.focus()}});if(_localHost){registerDevCommands(devUi,{game,arcade});devUi.mount()}
 // ---- Sound: Lautstärke/Stumm gemerkt; Audio startet erst nach der ersten Tasten-/Klick-Geste (Browser-Regel) ----
 game.stamPref=load('tf_stam',STAMINA.on?'1':'0')==='1';   // Ausdauer-System: Menü-Schalter (Optionen), gemerkt in localStorage tf_stam

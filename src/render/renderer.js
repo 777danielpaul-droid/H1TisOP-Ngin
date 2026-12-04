@@ -148,77 +148,168 @@ drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTr
  // Zwei Durchgänge: front=false hinter der Figur (dichter Nebel, Glühen), front=true davor (dünner Nebel, Blitze, vordere Ringhälfte) -> die Figur steht IN der Aura.
  celeb(g,game,front){const c=game.celeb;if(!c)return;const SK=.72;   // Streubreite der Funkelsterne bei Nicht-Blitz-Figuren (1 = so breit wie bei H!T)
   const f=c.f,id=f.char.id,kind=id==='tiger'?'bolt':'fog',k=Math.min(1,c.t/30),T=c.t/60,sz=f.char.size||1,cx=f.x,gy=f.y,bh=210*sz,bw=62*sz,fx=Math.max(.35,GFX.rays);
-  const gl=f.char.glow||'#ffffff',P=kind==='bolt'?{o:'#2a8cff',m:'#5fd0ff',i:'#d8fbff',c:'#ffffff',s:['#3fe0ff','#ffffff','#7df9ff']}
+  const gl=f.char.glow||'#ffffff',P=kind==='bolt'?{o:'#5a14ff',m:'#3b7cff',i:'#c7a6ff',c:'#ffffff',s:['#8f4dff','#45a6ff','#ffffff']}
    :{o:gl,m:gl,i:'#ffe9a8',c:'#ffffff',s:[gl,'#ffd23f','#ffffff']};
   const H=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v)};
   // Flackern: Aura pulsiert unregelmäßig und fällt ab und zu fast aus (nicht dauernd voll sichtbar)
   const fl=Math.max(.12,.6+.4*Math.sin(T*21)*Math.sin(T*6.1+1))*(H(Math.floor(T*14)*1.7)<.16?.25:1);
-  // Blitz: zackiger Pfad mit Glühen (breit, blau) + heller Kern
-  const bolt=(x0,y0,ang,len,seed,wd,al=1,br=1)=>{const n=9;let px=x0,py=y0,a=ang,mx=x0,my=y0,ma=ang;g.beginPath();g.moveTo(x0,y0);for(let q=0;q<n;q++){a+=(H(seed+q*3.7)-.5)*2.2;px+=Math.cos(a)*len/n;py+=Math.sin(a)*len/n;g.lineTo(px,py);if(q===3){mx=px;my=py;ma=a}}
-   g.lineJoin='round';g.lineCap='round';g.strokeStyle=P.m;g.globalAlpha=.45*k*al;g.lineWidth=wd*4.5;g.stroke();g.strokeStyle=P.c;g.globalAlpha=Math.min(1,k*al);g.lineWidth=wd;g.stroke();
-   if(br)bolt(mx,my,ma+(H(seed+50)<.5?-1:1)*(.7+H(seed+51)*.6),len*.5,seed+9,wd*.7,al,0)};   // Abzweig
-  // Nebel-Aura (render/fog.js): Neonnebel in der Figurenfarbe um den Gewinner; ersetzt Flammen-/Spritesheet-Aura aller Figuren, H!T hat ihn zusätzlich zur Blitzaura.
-  // Hinten (front=false) wird der Nebel gemalt, vorn (front=true) nur noch einmal schwach über die Figur gelegt (sie steht IM Nebel).
+  // Nebel-Aura (render/fog.js): Neonnebel in der Figurenfarbe um den Gewinner
   if(false){const fm=this.auraFog||(this.auraFog={}),fg=fm[id]||(fm[id]=new NeonFog()),fw=bh*3.3,fh=bh*2.05,r={x:cx-fw/2,y:gy-bh*1.5,w:fw,h:fh,hole:cx};
-   g.save();g.globalAlpha=k*.95;if(!front){fg.draw(g,c.t,r,gl,1);g.globalCompositeOperation='lighter';g.globalAlpha=k*.85;fg.blit(g,r,1)}else{g.globalCompositeOperation='lighter';fg.blit(g,r,.3)}g.restore()}   // Normal malen + additiv nachlegen = leuchtender Nebel
+   g.save();g.globalAlpha=k*.95;if(!front){fg.draw(g,c.t,r,gl,1);g.globalCompositeOperation='lighter';g.globalAlpha=k*.85;fg.blit(g,r,1)}else{g.globalCompositeOperation='lighter';fg.blit(g,r,.3)}g.restore()}
   g.save();g.globalCompositeOperation='lighter';
   // Boden: pulsierendes Glühen + auslaufende Druckringe (flache Ellipsen)
-  g.save();g.translate(cx,gy+4);g.scale(1,.26);{const R0=(170+Math.sin(T*6)*14)*sz,rg=g.createRadialGradient(0,0,6,0,0,R0);rg.addColorStop(0,P.c+'cc');rg.addColorStop(.35,P.m+'77');rg.addColorStop(1,P.o+'00');if(!front){g.globalAlpha=k*.9;g.fillStyle=rg;g.beginPath();g.arc(0,0,R0,0,6.283);g.fill()}
-   for(let q=0;q<3;q++){const ph=(T*.9+q/3)%1;g.globalAlpha=k*(1-ph)*.7;g.strokeStyle=q%2?P.i:P.m;g.lineWidth=7*(1-ph)+1;g.beginPath();if(front)g.arc(0,0,(40+ph*230)*sz,0,Math.PI);else g.arc(0,0,(40+ph*230)*sz,Math.PI,6.283);g.stroke()}}g.restore();
-  // Körper-Glühen hinter der Figur
-  if(!front){const R0=bh*1.15*(kind==='bolt'?1:.85),rg=g.createRadialGradient(cx,gy-bh*.5,10,cx,gy-bh*.5,R0);rg.addColorStop(0,P.c+'88');rg.addColorStop(.3,P.m+'55');rg.addColorStop(1,P.o+'00');g.globalAlpha=k*(.5+.5*fl)*(.8+.2*Math.sin(T*8));g.fillStyle=rg;g.fillRect(cx-R0,gy-bh*.5-R0,R0*2,R0*2)}
+  g.save();g.translate(cx,gy+4);g.scale(1,.26);{const R0=(170+Math.sin(T*6)*14)*sz*(kind==='bolt'?1.28:1),rg=g.createRadialGradient(0,0,6,0,0,R0);rg.addColorStop(0,P.c+'dd');rg.addColorStop(.32,P.m+'88');rg.addColorStop(.68,P.o+'55');rg.addColorStop(1,P.o+'00');if(!front){g.globalAlpha=k*.95;g.fillStyle=rg;g.beginPath();g.arc(0,0,R0,0,6.283);g.fill()}
+   for(let q=0;q<(kind==='bolt'?4:3);q++){const ph=(T*(kind==='bolt'?1.15:.9)+q/(kind==='bolt'?4:3))%1;g.globalAlpha=k*(1-ph)*.78;g.strokeStyle=q%2?P.i:P.m;g.lineWidth=7*(1-ph)+1;g.beginPath();if(front)g.arc(0,0,(40+ph*250)*sz,0,Math.PI);else g.arc(0,0,(40+ph*250)*sz,Math.PI,6.283);g.stroke()}}g.restore();
+  // H!T (tiger): Crazy ultraviolett-blaue Flammen- & Hochspannungs-Blitzaura (hinter & vor der Figur)
+  if(kind==='bolt')this.hitAura(g,cx,gy,bw,bh,sz,k,T,!!front);
+  // Körper-Glühen hinter der Figur (Standard für alle anderen Figuren)
+  if(!front&&kind!=='bolt'){const R0=bh*1.15*.85,rg=g.createRadialGradient(cx,gy-bh*.5,10,cx,gy-bh*.5,R0);rg.addColorStop(0,P.c+'88');rg.addColorStop(.3,P.m+'55');rg.addColorStop(1,P.o+'00');g.globalAlpha=k*(.5+.5*fl)*(.8+.2*Math.sin(T*8));g.fillStyle=rg;g.fillRect(cx-R0,gy-bh*.5-R0,R0*2,R0*2)}
   // Aufsteigende Funkelsterne (blinken wie die Feuerwerks-Sterne; nur wenige dünne Energie-Streifen bleiben als Hintergrund)
-  for(let q=0,N=Math.round(9*fx)+2;q<N;q++){if((q%2===1)!==!!front)continue;const ph=(T*(.8+H(q)*.9)+H(q*3.1))%1,x=cx+(H(q*5.1)-.5)*bw*2.9*(kind==='bolt'?1:SK),y=gy-ph*bh*1.8,len=(30+H(q*2)*50)*sz;g.globalAlpha=k*Math.sin(ph*Math.PI)*.4;g.strokeStyle=P.s[q%3];g.lineWidth=(1+H(q*7)*1.4)*sz;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(T*3+q)*4,y+len);g.stroke()}
-  for(let q=0,N=Math.round(11*fx)+3;q<N;q++){if((q%2===1)!==!!front)continue;const sp=.55+H(q+40)*.9,ph=(T*sp+H(q*3.7))%1,x=cx+(H(q*5.9)-.5)*bw*2.7*(kind==='bolt'?1:SK)+Math.sin(T*2.4*sp+q)*7*sz,y=gy-ph*bh*1.7,
+  for(let q=0,N=Math.round(9*fx)+2;q<N;q++){if((q%2===1)!==!!front)continue;const ph=(T*(.8+H(q)*.9)+H(q*3.1))%1,x=cx+(H(q*5.1)-.5)*bw*2.9*(kind==='bolt'?1.15:SK),y=gy-ph*bh*(kind==='bolt'?2.05:1.8),len=(30+H(q*2)*50)*sz;g.globalAlpha=k*Math.sin(ph*Math.PI)*(kind==='bolt'?.55:.4);g.strokeStyle=P.s[q%3];g.lineWidth=(1+H(q*7)*1.4)*sz;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(T*3+q)*4,y+len);g.stroke()}
+  for(let q=0,N=Math.round(11*fx)+(kind==='bolt'?8:3);q<N;q++){if((q%2===1)!==!!front)continue;const sp=.55+H(q+40)*.9,ph=(T*sp+H(q*3.7))%1,x=cx+(H(q*5.9)-.5)*bw*2.7*(kind==='bolt'?1.2:SK)+Math.sin(T*2.4*sp+q)*7*sz,y=gy-ph*bh*(kind==='bolt'?1.95:1.7),
     s=.5+.5*Math.sin(T*(9+H(q*2.3)*14)+q*1.9),tw=s*s*s,fade=Math.sin(ph*Math.PI);g.globalAlpha=k*fade*(.25+.75*tw);sparkDraw(g,x,y,(3.2+H(q*7.7)*4.2)*sz*(.65+.6*tw),q%4===0?36:sparkIdx(P.s[q%3]),tw,1)}
   // Glanzpunkte an der Körperkontur: poppen kurz auf (Kreuzglanz) und springen dann an eine neue Stelle
-  for(let q=0,N=Math.round(3*fx)+1;q<N;q++){if((q%2===1)!==!!front)continue;const per=.7+H(q*3+90)*.9,u=T/per+H(q*5+90),cyc=Math.floor(u),ph=u-cyc,a=Math.sin(ph*Math.PI),th=H(q*7+cyc*3.3+90)*6.283,
+  for(let q=0,N=Math.round(3*fx)+(kind==='bolt'?3:1);q<N;q++){if((q%2===1)!==!!front)continue;const per=.7+H(q*3+90)*.9,u=T/per+H(q*5+90),cyc=Math.floor(u),ph=u-cyc,a=Math.sin(ph*Math.PI),th=H(q*7+cyc*3.3+90)*6.283,
     x=cx+Math.cos(th)*bw*1.15,y=gy-bh*(.08+.92*H(q*3+cyc*1.7+90));g.globalAlpha=k*Math.min(1,a*1.6);sparkDraw(g,x,y,(3.4+H(q*11+cyc)*3.6)*sz*(.4+.8*a*a),q%2?36:sparkIdx(P.s[q%3]),a*a,2)}
-  // H!T: Blitze des Titels (feine Blitze, lange Ausschläge, Funken) um den Körper; die alte Blitzaura und die blinkende Kuppel sind entfernt
-  if(kind==='bolt'&&front){g.save();g.globalCompositeOperation='source-over';drawAuraBolts(g,cx,gy-bh*.5,bw*2.2,bh*.75,60*sz,k);g.restore()}
+  // H!T: Crazy Hochspannungs-Blitze, Bodeneinschläge & Funken um den Körper
+  if(kind==='bolt'&&front){g.save();g.globalCompositeOperation='source-over';drawAuraBolts(g,cx,gy-bh*.5,bw*2.45,bh*.88,68*sz,k);g.restore()}
   g.restore()}
+ // H!T Siegespose: Reine, spektakuläre Hochspannungs-Blitzaura (ohne Flammen):
+ // Hinten: ionisierter Sturm-Lichthof, Himmelsblitze, Boden-Blitznetz & wilde Kronen-Entladungen; Vorn: 3D-Tesla-Wirbelblitze, Körperbögen & Überladungs-Pulse.
+ hitAura(g,cx,gy,bw,bh,sz,k,T,front){
+  const H=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+  const surge=1+.38*Math.pow(.5+.5*Math.sin(T*5.8),6)+.14*Math.sin(T*23.1);
+  const blob=(x,y,rx,ry,c0,c1,c2,al)=>{if(al<=.005)return;g.save();g.translate(x,y);g.scale(rx,ry);g.globalAlpha=al;
+   const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,c0);gr.addColorStop(.45,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,6.283);g.fill();g.restore()};
+  // Rekursiver, verästelter Hochspannungs-Blitz (mehrschichtiger Plasma-Glow + weißer Kern)
+  const bolt=(x0,y0,x1,y1,segs,amp,seed,cO,cM,wd,al,branch=0)=>{
+   const pts=[[x0,y0]],dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+   for(let i=1;i<segs;i++){const u=i/segs,env=Math.sin(u*Math.PI),o=(H(seed+i*7.3)-.5)*2*amp*(.35+.65*env);pts.push([x0+dx*u+nx*o,y0+dy*u+ny*o])}
+   pts.push([x1,y1]);
+   g.lineCap='round';g.lineJoin='round';
+   for(const[lw,col,a]of[[wd*5.6,cO,.2],[wd*2.6,cM,.55],[wd*.82,'#ffffff',1]]){
+    g.globalAlpha=Math.min(1,al*a*k);g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()}
+   if(branch>0&&segs>=4){const bi=Math.max(1,Math.min(segs-1,Math.floor(segs*(.3+H(seed+91)*.42)))),p=pts[bi];
+    const ba=Math.atan2(dy,dx)+(H(seed+47)<.5?-1:1)*(.45+H(seed+53)*.65),bl=l*(.32+H(seed+61)*.28);
+    bolt(p[0],p[1],p[0]+Math.cos(ba)*bl,p[1]+Math.sin(ba)*bl,Math.max(4,(segs*0.6)|0),amp*.55,seed+137,cO,cM,wd*.62,al*.85,branch-1)}};
+  const sd=Math.floor(T*28);
+  if(!front){
+   // 1) Ionisierter Hochspannungs-Lichthof dicht hinter H!T
+   blob(cx,gy-bh*.54,bw*2.65*surge,bh*1.12*surge,'rgba(110,45,255,.32)','rgba(38,118,255,.16)','rgba(30,0,130,0)',k);
+   blob(cx,gy-bh*.52,bw*1.65*surge,bh*.84*surge,'rgba(78,184,255,.42)','rgba(112,56,255,.2)','rgba(50,0,170,0)',k);
+   blob(cx,gy-bh*.5,bw*.92,bh*.58,'rgba(225,250,255,.52)','rgba(72,196,255,.26)','rgba(80,30,255,0)',k*(.78+.22*Math.sin(T*15)));
+   // 2) Seltener, dramatischer Himmelsblitz (Highlight statt Dauerfeuer)
+   const skySlot=Math.floor(T*.62),skyPh=(T*.62)%1;
+   if(skyPh<.15){const sa=Math.sin(skyPh/.15*Math.PI),tx=cx+(H(skySlot*9.1)-.5)*bw*.9,ty=gy-bh*(.8+H(skySlot*4.3)*.2),sx=tx+(H(skySlot*7.7)-.5)*110*sz;
+    bolt(sx,gy-bh*3.8,tx,ty,15,28*sz,skySlot*41+sd*.5,'#6f22ff','#6cd4ff',2.4*sz,sa*1.05,1);
+    blob(tx,ty,58*sz*sa,58*sz*sa,'rgba(255,255,255,.95)','rgba(120,210,255,.55)','rgba(110,40,255,0)',k*sa)}
+   // 3) Kompakte Boden-Blitzentladungen nahe seiner Füße (nur vereinzelt weiter raus)
+   for(let i=0;i<3;i++){const ang=H(sd*1.7+i*11.3)*Math.PI*2,r0=14*sz,r1=(55+H(sd*2.3+i*5.1)*65)*sz*surge;
+    const x0=cx+Math.cos(ang)*r0,y0=gy+4+Math.sin(ang)*r0*.26,x1=cx+Math.cos(ang)*r1,y1=gy+4+Math.sin(ang)*r1*.26;
+    bolt(x0,y0,x1,y1,6,10*sz,sd*19+i*31,i%2?'#7022ff':'#2482ff',i%2?'#be82ff':'#7de6ff',1.3*sz,.85,0)}
+   // 4) Viele körpernahe Silhouette-Blitze direkt entlang seines Körpers
+   for(let i=0;i<5;i++){const side=i%2?1:-1,x0=cx+side*bw*(.22+H(sd+i*6.1)*.52),y0=gy-bh*(.1+H(sd+i*8.3)*.75);
+    const x1=cx+side*bw*(.35+H(sd+i*4.7)*.62),y1=y0+(H(sd+i*3.1)-.55)*bh*.38;
+    bolt(x0,y0,x1,y1,6,11*sz,sd*23+i*19,i%2?'#7824ff':'#227eff',i%2?'#c78cff':'#78e4ff',1.35*sz,.9,0)}
+   // 5) Nur wenige Blitze nach außen (und nur 1 seltener richtig langer bei Energie-Peaks)
+   for(let i=0;i<2;i++){const side=i?1:-1,x0=cx+side*bw*(.35+H(sd+i*5.3)*.4),y0=gy-bh*(.28+H(sd+i*7.1)*.55);
+    const ang=(side>0?-.2:Math.PI+.2)+(H(sd+i*3.9)-.5)*1.1,len=(52+H(sd+i*4.3)*56)*sz;
+    bolt(x0,y0,x0+Math.cos(ang)*len,y0+Math.sin(ang)*len,7,14*sz,sd*29+i*17,i?'#7824ff':'#227eff',i?'#c78cff':'#78e4ff',1.45*sz,.85,1)}
+   if(surge>1.24){const side=H(sd*3.1)<.5?-1:1,x0=cx+side*bw*.45,y0=gy-bh*(.4+H(sd*2.7)*.45);
+    const ang=(side>0?-.28:Math.PI+.28)+(H(sd*5.1)-.5)*.7,len=(130+H(sd*7.3)*70)*sz;
+    bolt(x0,y0,x0+Math.cos(ang)*len,y0+Math.sin(ang)*len,9,22*sz,sd*43,'#7824ff','#78e4ff',1.8*sz,.95,1)}}
+  else{
+   // 1) Drei enge, spiralförmige 3D-Tesla-Blitzwirbel dicht um H!Ts Körper
+   for(let c=0;c<3;c++){const segs=14,pts=[];
+    for(let s=0;s<=segs;s++){const u=s/segs,ang=T*(8.8+c*1.4)*(c%2?1:-1)+u*(6.8+c*1.1)+c*2.094;
+     const rad=bw*(.58+.36*Math.sin(u*Math.PI))*(.92+.12*Math.sin(T*17+s+c));
+     const px=cx+Math.cos(ang)*rad+(H(sd*3+c*41+s*7.1)-.5)*13*sz,py=gy-bh*(.04+u*1.06)+(H(sd*5+c*23+s*5.3)-.5)*9*sz;
+     pts.push([px,py,Math.sin(ang)])}
+    g.lineCap='round';g.lineJoin='round';
+    const cO=c===1?'#7c24ff':c===2?'#2268ff':'#3094ff',cM=c===1?'#cc8eff':c===2?'#84d8ff':'#a0f2ff';
+    for(const[lw,col,al]of[[5.4*sz,cO,.22],[2.3*sz,cM,.62],[.9*sz,'#ffffff',.98]]){
+     g.strokeStyle=col;g.lineWidth=lw;
+     for(let s=0;s<segs;s++){if(pts[s][2]<-.18&&pts[s+1][2]<-.18)continue;
+      const fadeEnd=Math.sin((s+.5)/segs*Math.PI);
+      g.globalAlpha=Math.min(1,k*al*fadeEnd*(.78+.22*surge));
+      g.beginPath();g.moveTo(pts[s][0],pts[s][1]);g.lineTo(pts[s+1][0],pts[s+1][1]);g.stroke()}}}
+   // 2) Dichte, schnell zuckende Körper-Entladungen direkt um seine Silhouette
+   for(let i=0;i<5;i++){const x0=cx+(H(sd*7+i*13)-.5)*bw*1.15,y0=gy-bh*(.1+H(sd*5+i*19)*.84);
+    const x1=x0+(H(sd*11+i*23)-.5)*bw*1.1,y1=y0+(H(sd*13+i*29)-.5)*bh*.34;
+    bolt(x0,y0,x1,y1,6,11*sz,sd*37+i*43,i%2?'#7c24ff':'#2488ff',i%2?'#cf94ff':'#86ebff',1.15*sz,.88,0)}
+   // 3) Elektrischer Überladungs-Blitz auf den Energie-Peaks
+   if(surge>1.28)blob(cx,gy-bh*.52,bw*1.55,bh*.86,'rgba(220,245,255,.24)','rgba(118,68,255,.14)','rgba(70,0,220,0)',k*(surge-1.28)*2.4)}}
  // Banner nach dem Durchbruch (Bildschirmraum)
  areaBanner(g,game,t){const m=game.arena.msg;if(!m)return;const a=Math.min(1,m.t/30)*Math.min(1,(170-m.t)/8+.2);
   g.save();g.globalAlpha=Math.max(0,a);this.hud.fancy(g,'DURCH DIE WAND!',W/2,200,22,['#ffffff','#bfe9ff'],'center','#8f7bff',t,false,false,700,4);
   const ex=m.dir>0?W-56:56,p=.6+.4*Math.sin(t*10);g.globalAlpha=Math.max(0,a)*p;this.hud.fancy(g,m.dir>0?'»»':'««',ex,276,28,['#ffffff','#9fe8ff'],'center','#8f7bff',t,false,false,700,0);g.restore()}
- look(g,p,col){const L=p.def.look,t=p.age;g.save();g.translate(p.x,p.y);g.globalCompositeOperation='lighter';
-  if(L==='claw'){const d=Math.sign(p.vx);g.strokeStyle='#fff';g.shadowColor=col;g.shadowBlur=14;g.lineWidth=4;
-   for(const o of[-12,0,12]){g.beginPath();g.moveTo(-d*34,o*1.3);g.quadraticCurveTo(0,o-8,d*30,o*.8+6);g.stroke()}g.strokeStyle=col;g.lineWidth=2;g.stroke()}
-  else if(L==='sickle'){const d=Math.sign(p.vx)||1,R=Math.max(26,p.h*.62),sp=t*.42*d,a=Math.min(1,t/3);   // Schattensichel: drehende, leuchtende Mondsichel mit Nachbildern + Schweif
-   const tr=g.createLinearGradient(-d*R*3.2,0,0,0);tr.addColorStop(0,col+'00');tr.addColorStop(1,col+'88');g.fillStyle=tr;g.beginPath();g.ellipse(-d*R*1.6,0,R*1.7,R*.34,0,0,7);g.fill();
-   const blade=(rot,al,core)=>{g.save();g.rotate(rot);if(d<0)g.scale(-1,1);g.globalAlpha=al*a;g.beginPath();g.arc(0,0,R,-2.3,2.3);g.quadraticCurveTo(R*2.55,0,R*Math.cos(2.3),-R*Math.sin(2.3));g.closePath();
-    const gr=g.createLinearGradient(-R,0,R,0);gr.addColorStop(0,col);gr.addColorStop(.55,core?'#c9a6ff':col);gr.addColorStop(1,'#f3eaff');g.fillStyle=gr;g.shadowColor=col;g.shadowBlur=core?16:0;g.fill();
-    if(core){g.strokeStyle='#ffffff';g.lineWidth=1.8;g.stroke()}g.restore()};
-   blade(sp-d*.9,.18);blade(sp-d*.6,.3);blade(sp-d*.3,.5);blade(sp,1,true);
-   g.globalAlpha=a*.4;const gl=g.createRadialGradient(0,0,2,0,0,R*1.4);gl.addColorStop(0,col+'66');gl.addColorStop(.5,col+'33');gl.addColorStop(1,col+'00');g.fillStyle=gl;g.beginPath();g.arc(0,0,R*1.4,0,7);g.fill()}
-  else if(L==='fire'){const d=Math.sign(p.vx),R=p.h/2,fl=1+.12*Math.sin(t*.7),FP=p.def.pal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'];   // Feuerwelle: flackernde Glutballen mit Schweif nach hinten
-   for(let i=5;i>=0;i--){const cx=-d*i*R*.62,r=R*(1-i*.11)*fl,cy=Math.sin(t*.5+i*1.7)*R*.18*i/3;g.globalAlpha=Math.max(0,1-i*.15);
-    const gr=g.createRadialGradient(cx,cy,r*.1,cx,cy,r);gr.addColorStop(0,FP[0]);gr.addColorStop(.35,FP[1]);gr.addColorStop(.7,FP[2]);gr.addColorStop(1,FP[3]);
-    g.fillStyle=gr;g.beginPath();g.arc(cx,cy,r,0,7);g.fill()}}
-  else if(L==='orb'){const R=p.h/2*.85,FP=p.def.pal||['#ffffff','#9ff3ff','#3a8cff','#10208a00'],pu=1+.07*Math.sin(t*.35),d=Math.sign(p.vx)||1,a=Math.min(1,t/8);   // Energiekugel: heller Kern, kreisende Ringe, Funken, Zacken, kurzer Schweif
-   const rg=(r,s)=>{const gr=g.createRadialGradient(0,0,r*.05,0,0,r);gr.addColorStop(0,s[0]);gr.addColorStop(.16,s[0]);gr.addColorStop(.48,s[1]);gr.addColorStop(.8,s[2]);gr.addColorStop(1,s[3]);return gr};
-   g.globalAlpha=a*.3;g.fillStyle=rg(R*1.7,[FP[2],FP[2],FP[2],FP[3]]);g.beginPath();g.arc(0,0,R*1.7,0,7);g.fill();   // Halo
-   for(let i=4;i>=1;i--){g.globalAlpha=a*.14*(1-i*.2);g.fillStyle=rg(R*.8,FP);g.beginPath();g.arc(-d*i*R*.55,0,R*.8*(1-i*.14),0,7);g.fill()}   // Schweif
-   g.globalAlpha=a;g.fillStyle=rg(R*pu,FP);g.beginPath();g.arc(0,0,R*pu,0,7);g.fill();   // Kern
-   g.strokeStyle=FP[0];g.shadowColor=FP[1];g.shadowBlur=12;g.lineWidth=3;
-   for(let j=0;j<3;j++){g.save();g.rotate(t*.12*(j%2?-1:1)+j*2.1);g.globalAlpha=a*.9;g.beginPath();g.arc(0,0,R*(.62+.14*j)*pu,0,2.2);g.stroke();g.restore()}   // kreisende Ringe
-   g.shadowBlur=0;g.fillStyle=FP[0];
-   for(let i=0;i<8;i++){const an=t*.09+i*.785,rr=R*(1.05+.25*Math.sin(t*.2+i));g.globalAlpha=a*.9;g.beginPath();g.arc(Math.cos(an)*rr,Math.sin(an)*rr,2.6,0,7);g.fill()}   // Funken
-   g.strokeStyle=FP[1];g.lineWidth=2;const sd=Math.floor(t/2);
-   for(let i=0;i<5;i++){const s=Math.sin(sd*12.9+i*78.2)*43758.5,an=(s-Math.floor(s))*6.283,r0=R*.95,r1=R*(1.3+.25*(((s*7)%1+1)%1)),m=(r0+r1)/2,j=((s*3)%1)*14-7;g.globalAlpha=a*.8;g.beginPath();g.moveTo(Math.cos(an)*r0,Math.sin(an)*r0);g.lineTo(Math.cos(an)*m-Math.sin(an)*j,Math.sin(an)*m+Math.cos(an)*j);g.lineTo(Math.cos(an)*r1,Math.sin(an)*r1);g.stroke()}}   // Zacken
-  else if(L==='fireshock'){const d=Math.sign(p.vx)||1,FP=p.def.pal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],A=1.1,R=p.h*.62*Math.min(1,.55+t/9*.45)*(1+.05*Math.sin(t*.9));   // Feuer-Druckwelle: kleine, nach vorn laufende Feuer-Sichel (Stoßfront) mit Nachbildern + Funken
+ look(g,p,col){const L=p.def.look,t=p.age,d=Math.sign(p.vx)||1;
+  const rgba=(c,a)=>{let h=String(c||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');if(h.length===8)h=h.slice(0,6);if(!/^[0-9a-f]{6}$/i.test(h))return`rgba(255,255,255,${a})`;return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
+  const hn=k=>{const s=Math.sin(k*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
+  const softBlob=(x,y,rx,ry,c0,c1,c2,al,rot=0)=>{g.save();g.translate(x,y);if(rot)g.rotate(rot);g.scale(rx,ry);g.globalAlpha=al;const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,c0);gr.addColorStop(.42,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,6.283);g.fill();g.restore()};
+  g.save();g.translate(p.x,p.y);g.globalCompositeOperation='lighter';
+  if(L==='claw'){const R=Math.max(24,p.h*.7),a=Math.min(1,t/3);   // Klauenwelle: organische, leuchtende Lichtklauen mit weichem Schweif & Funken
+   softBlob(-d*R*.35,0,R*1.9,R*1.15,rgba(col,.38),rgba(col,.14),rgba(col,0),a);
+   for(let i=0;i<3;i++){const o=(i-1)*13,wob=Math.sin(t*.42+i*1.9)*3.5,x0=-d*(38+i*4),x1=d*(30+(1-Math.abs(i-1))*7),ym=o-7+wob;
+    for(const[w,al,hot]of[[10,.22,false],[5.5,.55,false],[2.2,.95,true]]){
+     const lg=g.createLinearGradient(x0,o*1.2,x1,o*.7+4);lg.addColorStop(0,rgba(col,0));lg.addColorStop(.35,rgba(col,hot?.5:.75));lg.addColorStop(.82,hot?'rgba(255,255,255,.95)':rgba(col,.95));lg.addColorStop(1,'rgba(255,255,255,0)');
+     g.globalAlpha=a*al;g.fillStyle=lg;g.beginPath();g.moveTo(x0,o*1.25);g.quadraticCurveTo(0,ym-w,x1,o*.75+4);g.quadraticCurveTo(0,ym+w*.75,x0,o*1.25);g.closePath();g.fill()}}
+   for(let i=0;i<6;i++){const ph=(t*.09+hn(i*3.1))%1,sx=-d*(ph*58-16),sy=(hn(i*7.3)-.5)*34+Math.sin(t*.3+i)*5,sr=(1.5+hn(i*2.1)*2.4)*(1-ph);
+    softBlob(sx,sy,sr*2.4,sr*1.4,'rgba(255,255,255,.95)',rgba(col,.55),rgba(col,0),a*(1-ph)*.85)}}
+  else if(L==='sickle'){const R=Math.max(26,p.h*.64),sp=t*.36*d,a=Math.min(1,t/4);   // Schattensichel: ätherische, geisterhafte Lichtsichel mit Nebelschweif
+   softBlob(-d*R*.5,0,R*2.2,R*1.4,rgba(col,.32),rgba(col,.12),rgba(col,0),a);
+   for(let i=5;i>=1;i--){const u=i/5,tx=-d*u*R*2.5,ty=Math.sin(t*.32+i*1.4)*R*.18*u;
+    softBlob(tx,ty,R*(1.1-u*.45),R*(.42-u*.14),rgba(col,.26*(1-u*.6)),rgba(col,.08),rgba(col,0),a)}
+   const blade=(rot,al,core)=>{g.save();g.rotate(rot);if(d<0)g.scale(-1,1);g.globalAlpha=al*a;
+    const drawC=(sc,fill)=>{g.save();g.scale(sc,sc);g.beginPath();g.arc(0,0,R,-2.25,2.25);g.quadraticCurveTo(R*2.35,0,R*Math.cos(2.25),-R*Math.sin(2.25));g.closePath();g.fillStyle=fill;g.fill();g.restore()};
+    const og=g.createRadialGradient(R*.15,0,R*.15,0,0,R*1.25);og.addColorStop(0,rgba(col,0));og.addColorStop(.55,rgba(col,.45));og.addColorStop(.85,rgba(col,.22));og.addColorStop(1,rgba(col,0));
+    drawC(1.18,og);
+    const gr=g.createLinearGradient(-R,0,R,0);gr.addColorStop(0,rgba(col,0));gr.addColorStop(.35,rgba(col,.72));gr.addColorStop(.78,core?'rgba(232,208,255,.95)':rgba(col,.88));gr.addColorStop(1,'rgba(255,250,255,.95)');
+    drawC(1,gr);
+    if(core){const ig=g.createLinearGradient(-R*.3,0,R,0);ig.addColorStop(0,'rgba(255,255,255,0)');ig.addColorStop(.7,'rgba(255,255,255,.65)');ig.addColorStop(1,'rgba(255,255,255,.95)');drawC(.88,ig)}
+    g.restore()};
+   blade(sp-d*.75,.14);blade(sp-d*.48,.24);blade(sp-d*.22,.42);blade(sp,.95,true);
+   for(let i=0;i<7;i++){const ph=(t*.08+hn(i*4.7))%1,ang=sp+i*.9,rr=R*(.7+ph*.75),px=Math.cos(ang)*rr-d*ph*R*1.4,py=Math.sin(ang)*rr*.85;
+    softBlob(px,py,3.8*(1-ph)+1,2.2*(1-ph)+.8,'rgba(255,255,255,.9)',rgba(col,.5),rgba(col,0),a*(1-ph)*.85)}}
+  else if(L==='fire'){const R=p.h*.52,FP=p.def.pal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],a=Math.min(1,t/4),fl=1+.08*Math.sin(t*.55);   // Organische Feuer-/Geisterfeuer-Welle
+   softBlob(-d*R*.55,0,R*2.5*fl,R*1.45*fl,rgba(FP[1],.28),rgba(FP[2],.12),rgba(FP[2],0),a);
+   for(let i=9;i>=0;i--){const u=i/9,cx=-d*u*R*2.35,cy=Math.sin(t*.38+i*1.35)*R*.22*u-u*R*.12,rx=R*(1.12-u*.58)*fl,ry=R*(.84-u*.42)*(1+.12*Math.sin(t*.6+i*2.1));
+    softBlob(cx,cy,rx,ry,i<2?FP[0]:FP[1],i<3?FP[1]:FP[2],FP[3],a*Math.pow(1-u,.65)*.82,Math.sin(t*.25+i)*.18)}
+   for(let i=0;i<5;i++){const u=i/5,ph=(t*.1+u)%1,tx=-d*(R*.2+ph*R*2.1),ty=(hn(i*5.3)-.5)*R*.85-ph*R*.35,len=R*(.65+.5*(1-ph)),w=R*(.24+.14*(1-ph));
+    const lg=g.createLinearGradient(tx+d*len*.4,ty,tx-d*len,ty-len*.28);lg.addColorStop(0,rgba(FP[0],.75));lg.addColorStop(.45,rgba(FP[1],.5));lg.addColorStop(1,rgba(FP[2],0));
+    g.globalAlpha=a*Math.sin(ph*Math.PI)*.7;g.fillStyle=lg;g.beginPath();g.moveTo(tx+d*w*.6,ty);g.quadraticCurveTo(tx-d*len*.35,ty-w*1.15,tx-d*len,ty-len*.25+Math.sin(t*.5+i*2)*6);g.quadraticCurveTo(tx-d*len*.35,ty+w*.85,tx+d*w*.6,ty);g.closePath();g.fill()}
+   softBlob(d*R*.15,0,R*.62*fl,R*.48*fl,'rgba(255,255,255,.95)',FP[0],rgba(FP[1],0),a*.92);
+   for(let i=0;i<8;i++){const ph=(t*.07+hn(i*6.1))%1,ex=-d*(ph*R*2.8-R*.3),ey=(hn(i*2.9)-.5)*R*1.2-ph*R*.55+Math.sin(t*.4+i*2)*5,er=(1.6+hn(i*8.3)*2.6)*(1-ph*.7);
+    softBlob(ex,ey,er*2.4,er*1.5,'rgba(255,255,255,.95)',FP[1],rgba(FP[2],0),a*(1-ph)*.85)}}
+  else if(L==='orb'){const R=p.h/2*.88,FP=p.def.pal||['#ffffff','#9ff3ff','#3a8cff','#10208a00'],pu=1+.06*Math.sin(t*.28),a=Math.min(1,t/8);   // Energiekugel: lebendige Plasma-/Geisterkugel mit weichen Lichtschleiern
+   softBlob(0,0,R*2.15*pu,R*2.15*pu,rgba(FP[1],.3),rgba(FP[2],.14),rgba(FP[2],0),a);
+   for(let i=6;i>=1;i--){const u=i/6,tx=-d*u*R*2.3,ty=Math.sin(t*.22+i*1.3)*R*.14*u;
+    softBlob(tx,ty,R*(1.05-u*.52),R*(.72-u*.38),rgba(FP[1],.22*(1-u*.5)),rgba(FP[2],.1),rgba(FP[2],0),a)}
+   for(let i=0;i<4;i++){const an=t*.09*(i%2?1:-1)+i*1.57,ox=Math.cos(an)*R*.22,oy=Math.sin(an)*R*.22;
+    softBlob(ox,oy,R*.82*pu,R*.68*pu,FP[0],FP[1],FP[3],a*.52,an)}
+   softBlob(0,0,R*1.02*pu,R*1.02*pu,'rgba(255,255,255,.98)',FP[1],FP[3],a*.95);
+   for(let j=0;j<3;j++){g.save();g.rotate(t*.08*(j%2?-1:1)+j*2.09);const rx=R*(.88+.16*j)*pu,ry=R*(.34+.08*j)*pu;
+    const rg=g.createLinearGradient(-rx,0,rx,0);rg.addColorStop(0,rgba(FP[1],0));rg.addColorStop(.5,rgba(FP[0],.75));rg.addColorStop(1,rgba(FP[1],0));
+    g.globalAlpha=a*.62;g.fillStyle=rg;g.beginPath();g.ellipse(0,0,rx,ry,0,0,6.283);g.fill();g.restore()}
+   for(let i=0;i<10;i++){const an=t*.075+i*.628,rr=R*(1.02+.28*Math.sin(t*.16+i*1.7)),sr=2.2+hn(i*3.7)*2.6;
+    softBlob(Math.cos(an)*rr,Math.sin(an)*rr,sr*2.4,sr*1.8,'rgba(255,255,255,.95)',FP[1],rgba(FP[2],0),a*(.5+.5*Math.sin(t*.25+i))*.9)}}
+  else if(L==='fireshock'){const FP=p.def.pal||['#fffbd0','#ffc531','#ff5a14cc','#c0180000'],A=1.15,R=p.h*.64*Math.min(1,.58+t/8*.42)*(1+.05*Math.sin(t*.7)),a=Math.min(1,t/4);   // Solar-Pranke: weiche, strahlende Sonnenfeuer-Druckwelle
    g.scale(d,1);
-   for(let k=3;k>=0;k--){g.save();g.translate(-k*R*.5,0);g.scale(1-k*.1,1-k*.1);g.globalAlpha=k?[0,.4,.22,.1][k]:1;
-    const gr=g.createRadialGradient(0,0,R*.3,0,0,R);gr.addColorStop(0,FP[3]);gr.addColorStop(.5,FP[2]);gr.addColorStop(.82,FP[1]);gr.addColorStop(1,FP[0]);
-    g.fillStyle=gr;g.beginPath();g.arc(0,0,R,-A,A);g.quadraticCurveTo(R*.3,0,R*Math.cos(A),-R*Math.sin(A));g.closePath();g.fill();
-    if(!k){g.strokeStyle=FP[0];g.lineWidth=2.2;g.shadowColor=FP[1];g.shadowBlur=12;g.beginPath();g.arc(0,0,R,-A,A);g.stroke()}
+   softBlob(-R*.2,0,R*1.75,R*1.35,rgba(FP[1],.32),rgba(FP[2],.12),rgba(FP[2],0),a);
+   for(let k=3;k>=0;k--){g.save();g.translate(-k*R*.42,0);g.scale(1-k*.1,1-k*.09);g.globalAlpha=a*(k?[0,.42,.24,.12][k]:.95);
+    const gr=g.createRadialGradient(0,0,R*.22,0,0,R*1.08);gr.addColorStop(0,FP[3]);gr.addColorStop(.45,FP[2]);gr.addColorStop(.78,FP[1]);gr.addColorStop(.95,FP[0]);gr.addColorStop(1,rgba(FP[0],0));
+    g.fillStyle=gr;g.beginPath();g.arc(0,0,R*1.08,-A,A);g.quadraticCurveTo(R*.28,0,R*1.08*Math.cos(A),-R*1.08*Math.sin(A));g.closePath();g.fill();
+    if(!k){const cr=g.createRadialGradient(0,0,R*.65,0,0,R*1.05);cr.addColorStop(0,'rgba(255,255,255,0)');cr.addColorStop(.75,'rgba(255,255,255,.85)');cr.addColorStop(1,'rgba(255,255,255,0)');
+     g.fillStyle=cr;g.beginPath();g.arc(0,0,R*1.05,-A*.92,A*.92);g.quadraticCurveTo(R*.55,0,R*1.05*Math.cos(A*.92),-R*1.05*Math.sin(A*.92));g.closePath();g.fill()}
     g.restore()}
-   for(let i=0;i<7;i++){const s=Math.sin((i+1)*12.9898+Math.floor(t/2)*4.1)*43758.5453,h=s-Math.floor(s),ang=(h*2-1)*A,rr=R*(.95+((s*7)%1+1)%1*.4);   // Funken an der Front, alle 2 Frames neu verteilt
-    g.globalAlpha=.85;g.fillStyle=i%2?FP[0]:FP[1];g.beginPath();g.arc(Math.cos(ang)*rr-h*R*.5,Math.sin(ang)*rr,1.4+h*1.8,0,7);g.fill()}}
+   for(let i=0;i<9;i++){const ph=(t*.09+hn(i*4.3))%1,ang=(hn(i*7.1)*2-1)*A,rr=R*(.82+ph*.45),px=Math.cos(ang)*rr-ph*R*.9,py=Math.sin(ang)*rr,sr=(1.5+hn(i*2.7)*2.2)*(1-ph*.7);
+    softBlob(px,py,sr*2.6,sr*1.4,'rgba(255,255,255,.95)',FP[1],rgba(FP[2],0),a*(1-ph)*.9)}}
   g.restore()}
- projectile(g,p,o){if(p.def.look&&p.def.look!=='ring'){this.look(g,p,o.char.glow||'#fff');return}const col=o.char.glow||'#fff',d=Math.sign(p.vx);g.save();g.globalCompositeOperation='lighter';
-  const tr=g.createLinearGradient(p.x,0,p.x-d*120,0);tr.addColorStop(0,col+'aa');tr.addColorStop(1,'#0000');g.fillStyle=tr;g.beginPath();g.ellipse(p.x-d*50,p.y,70,16,0,0,7);g.fill();
-  const gr=g.createRadialGradient(p.x,p.y,2,p.x,p.y,42);gr.addColorStop(0,'#fff');gr.addColorStop(.35,col);gr.addColorStop(1,'#0000');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,42,0,7);g.fill();g.restore()}
+ projectile(g,p,o){if(p.def.look&&p.def.look!=='ring'){this.look(g,p,o.char.glow||'#fff');return}const col=o.char.glow||'#fff',d=Math.sign(p.vx)||1,t=p.age;g.save();g.globalCompositeOperation='lighter';
+  const tr=g.createLinearGradient(p.x+d*10,p.y,p.x-d*135,p.y);tr.addColorStop(0,'#ffffffaa');tr.addColorStop(.25,col+'99');tr.addColorStop(1,'#0000');g.fillStyle=tr;g.beginPath();g.ellipse(p.x-d*54,p.y,78,18+Math.sin(t*.5)*3,0,0,6.283);g.fill();
+  const ha=g.createRadialGradient(p.x,p.y,4,p.x,p.y,62);ha.addColorStop(0,col+'66');ha.addColorStop(.5,col+'22');ha.addColorStop(1,'#0000');g.fillStyle=ha;g.beginPath();g.arc(p.x,p.y,62,0,6.283);g.fill();
+  const gr=g.createRadialGradient(p.x,p.y,1,p.x,p.y,36);gr.addColorStop(0,'#ffffff');gr.addColorStop(.32,col);gr.addColorStop(1,'#0000');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,36,0,6.283);g.fill();g.restore()}
  debugBoxes(g,game){g.save();g.lineWidth=1.5/game.camera.zoom;for(const f of game.fighters){const h=f.hurtbox();g.strokeStyle='#3fff7a';g.strokeRect(h.x,h.y,h.w,h.h);const a=f.activeHitbox();if(a){g.strokeStyle='#ff3a3a';g.strokeRect(a.rect.x,a.rect.y,a.rect.w,a.rect.h)}}
   for(const p of game.projectiles){const r=p.rect();g.strokeStyle='#ff3a3a';g.strokeRect(r.x,r.y,r.w,r.h)}g.restore()}
  debugText(g,game){g.save();g.fillStyle='#fff';g.font='11px monospace';g.textAlign='left';

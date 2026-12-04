@@ -4,10 +4,12 @@ import{CUS_SHEETS,CUS_ANIMS,CUS_ANIM_LABELS,CUS_ATLAS_W,CUS_STAND_H,CUS_AIR_CENT
 import{registerSpriteChar,SPRITE_CHARS,sheet}from'./sprites.js';
 import{pcbMenuGeometry,PCB}from'./pcb.js';
 import{ovrAll,ovrSet,ovrReset,ovrHas,ovrSpriteAnims}from'../core/overrides.js';
+import{isLocalDev}from'../core/devhost.js';
 // Eigene Figur: Editor-Fenster (Upload der Sprite-Sheets, Vorschau, Werte, Speichern). Die Bildverarbeitung läuft komplett im Browser, gespeichert wird in IndexedDB.
 // Reiter „Einzelne Moves“ (Move-Editor): jede Attacke/Bewegung bekommt eigene Frames (Sheet oder Einzelbilder), einzelne Frames sind austauschbar, löschbar und umsortierbar; Logik in core/custom.js (cusPlanMoveSheet, cusPlanImage, cusMoveAnims …).
 // Logik (Hintergrund, Raster, Maßstab, Animationen): core/custom.js. Draußen nutzbar: studioOpen / studioIsOpen / studioLoadSaved / studioDelete / studioHas.
 const STUDIO=(()=>{
+ const LOCAL_DEV=isLocalDev();   // wie die Entwicklerkonsole: eingebaute Figuren nur lokal bearbeitbar
  const S={open:false,profile:{...CUS_DEFAULT},desc:'',files:{},cache:{},built:null,saved:null,gen:0,timer:0,raf:0,url:null,ui:null,onDone:null,loose:[],
    moves:{},imgs:{},undo:[],redo:[],tab:'sheets',mv:{key:'punch',sel:0,hold:false,mode:'sheet',cols:3,rows:2,auto:true,calib:true,append:false,pick:'import',hl:-1},ready:false,busy:0,q:Promise.resolve(),over:[],adjSnap:null,packRaf:0};
  const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -29,12 +31,13 @@ const STUDIO=(()=>{
  function refreshLib(){const u=S.ui;if(!u)return;const ix=S.ix||{ids:[],active:null,names:{}};u.fig.innerHTML='';const gc=el('optgroup');gc.label='Eigene Figuren';u.fig.appendChild(gc);
   for(const id of ix.ids){const o=el('option');o.value=id;o.textContent=(ix.names[id]||'FIGUR')+(id===ix.active?'  · im Spiel':'');gc.appendChild(o)}
   if(!S.cur){const o=el('option');o.value='__new';o.textContent='＋ Neue Figur (noch nicht gespeichert)';u.fig.appendChild(o);u.fig.value='__new'}
-  const gb=el('optgroup');gb.label='Spielfiguren';u.fig.appendChild(gb);   // eingebaute Figuren: Werte änderbar (core/overrides.js)
-  for(const id of BASE_IDS()){const o=el('option');o.value='base:'+id;o.textContent=CHARACTERS[id].name+' · '+id+(ovrHas(id)?' · angepasst':'');gb.appendChild(o)}
-  u.fig.value=S.base?'base:'+S.base:S.cur||'__new';u.newBtn.disabled=!S.cur&&!S.base}
+  const gb=el('optgroup');gb.label='Spielfiguren';u.fig.appendChild(gb);   // eingebaute Figuren: nur lokal änderbar (wie die Entwicklerkonsole)
+  if(LOCAL_DEV)for(const id of BASE_IDS()){const o=el('option');o.value='base:'+id;o.textContent=CHARACTERS[id].name+' · '+id+(ovrHas(id)?' · angepasst':'');gb.appendChild(o)}
+  else{const o=el('option');o.value='__locked';o.disabled=true;o.textContent='nur auf localhost änderbar';gb.appendChild(o)}
+  u.fig.value=S.base&&LOCAL_DEV?'base:'+S.base:S.cur||'__new';u.newBtn.disabled=!S.cur&&!S.base}
  function syncUi(){if(!S.ui)return;fillForm();refreshAll();fillAnims();applyMode();refreshLib();if(S.tab==='moves')setTab('moves')}
  const leaveOk=()=>!S.dirty||confirm('Ungespeicherte Änderungen an dieser Figur gehen verloren. Trotzdem wechseln?');
- async function switchFig(id){if(id.startsWith('base:'))return openBase(id.slice(5));if(id==='__new')return newFig();if(id===S.cur&&!S.base)return refreshLib();if(!leaveOk())return refreshLib();S.base=null;setLimits(false);
+ async function switchFig(id){if(id.startsWith('base:'))return LOCAL_DEV?openBase(id.slice(5)):refreshLib();if(id==='__new')return newFig();if(id===S.cur&&!S.base)return refreshLib();if(!leaveOk())return refreshLib();S.base=null;setLimits(false);
   try{const ix=await getIndex();ix.active=id;await tx('readwrite',s=>s.put({ids:ix.ids,active:ix.active,names:ix.names},'index'));S.ix=ix}catch(e){}
   if(await loadFig(id)){syncUi();setStatus('„'+S.profile.name+'“ ist jetzt deine Figur im Spiel.')}else{syncUi();setStatus('Diese Figur konnte nicht geladen werden.',1)}}
  function newFig(force){if(!force&&!S.cur&&!S.base)return;if(!force&&!leaveOk())return;S.base=null;setLimits(false);   // die gespeicherten Figuren bleiben unverändert; die im Spiel aktive wechselt erst beim Speichern
@@ -72,15 +75,15 @@ const STUDIO=(()=>{
  // Nur Felder übernehmen, die im Formular wirklich geändert wurden (sonst würde Runden z. B. 1.073 -> 1.07 stillschweigend verändern)
  function readBase(){const u=S.ui,i=S.baseInit,v={name:u.name.value,hp:+u.hp.value,tempo:+u.tempo.value,dmg:+u.dmg.value,abwehr:+u.abwehr.value,glow:u.glow.value},o={};
   if(v.name!==i.name)o.name=v.name;if(v.hp!==i.hp)o.hp=v.hp;if(v.tempo!==i.tempo)o.walk=v.tempo/100;if(v.dmg!==i.dmg)o.dmg=v.dmg/100;if(v.abwehr!==i.abwehr)o.def=100/v.abwehr;if(v.glow!==i.glow)o.glow=v.glow;return o}
- async function loadBase(id){const sid=sprOf(id);S.base=id;S.dirty=false;S.sprDirty=false;S.gen++;clearTimeout(S.timer);S.timer=0;setLimits(true);const f=baseForm(id);S.profile=f;S.baseInit={...f};
+ async function loadBase(id){if(!LOCAL_DEV)return;const sid=sprOf(id);S.base=id;S.dirty=false;S.sprDirty=false;S.gen++;clearTimeout(S.timer);S.timer=0;setLimits(true);const f=baseForm(id);S.profile=f;S.baseInit={...f};
   S.built=null;S.cache={};S.files={};S.moves={};S.imgs={};S.undo=[];S.redo=[];S.ready=false;S.saved=null;S.desc='';   // Editor-Zustand = Ersatz-Sprites dieser Figur (leer, solange das Original gilt)
   try{const r=await tx('readonly',s=>s.get(SPR+sid));if(r&&r.meta&&r.atlas&&S.base===id){S.desc=r.desc||'';S.files=r.files||{};S.moves=cusCleanMoves(r.moves);
     for(const mid of cusMoveImgs(S.moves))if(r.frameBlobs&&r.frameBlobs[mid])S.imgs[mid]={blob:r.frameBlobs[mid]};
     S.saved={profile:S.profile,meta:r.meta,atlasBlob:r.atlas,files:S.files,moves:JSON.parse(JSON.stringify(S.moves)),merge:!!r.merge}}}catch(e){}
   if(S.base!==id)return;syncUi();
   setStatus('Spielfigur „'+CHARACTERS[id].name+'“ ('+id+'): Werte gelten im ganzen Spiel (nicht online). Die Vorschau zeigt '+(S.saved?'deine Ersatz-Sprites':'die Standard-Sprites')+'; eigene Sheets ersetzen den Sprite-Satz „'+sid+'“ für alle Figuren, die ihn nutzen.')}
- function openBase(id){if(!CHARACTERS[id])return refreshLib();if(!leaveOk())return refreshLib();loadBase(id)}
- async function saveBase(){const id=S.base,sid=sprOf(id);if(!id)return;
+ function openBase(id){if(!LOCAL_DEV||!CHARACTERS[id])return refreshLib();if(!leaveOk())return refreshLib();loadBase(id)}
+ async function saveBase(){const id=S.base,sid=sprOf(id);if(!LOCAL_DEV||!id)return;
   if(S.sprDirty){   // Ersatz-Sprites: wie bei einer eigenen Figur zuerst bauen und prüfen (Idle nötig), erst dann irgendetwas speichern
    if(S.timer){clearTimeout(S.timer);S.timer=0;await rebuild()}
    let meta=null,blob=null,merge=false;   // merge = Original + geänderte Moves (eingebaute Figur), sonst kompletter Ersatz
@@ -93,7 +96,7 @@ const STUDIO=(()=>{
     catch(e){alert('Die Sprites konnten nicht dauerhaft im Browser gespeichert werden (nur für diese Sitzung).');try{await applySprites(sid,meta,blob,merge)}catch(x){}}}}
   const ok=ovrSet(id,{...ovrAll()[id],...readBase()});
   if(!ok)alert('Die Änderung konnte nicht dauerhaft im Browser gespeichert werden (nur für diese Sitzung).');S.dirty=false;S.sprDirty=false;close()}
- async function resetBase(){const id=S.base,sid=sprOf(id);if(!id||!confirm('Alle Änderungen an „'+CHARACTERS[id].name+'“ ('+id+') zurücksetzen – Werte und eigene Sprites?'))return;
+ async function resetBase(){const id=S.base,sid=sprOf(id);if(!LOCAL_DEV||!id||!confirm('Alle Änderungen an „'+CHARACTERS[id].name+'“ ('+id+') zurücksetzen – Werte und eigene Sprites?'))return;
   ovrReset(id);try{await tx('readwrite',s=>s.delete(SPR+sid))}catch(e){}restoreSprites(sid);await loadBase(id);setStatus('Zurückgesetzt – wieder die Originalwerte und Original-Sprites.')}
  async function leaveBase(){S.base=null;S.dirty=false;setLimits(false);   // zurück zur eigenen Figur (gespeicherter Stand), sonst leerer Editor
   try{const ix=await getIndex();S.ix=ix;const id=S.cur&&ix.ids.includes(S.cur)?S.cur:ix.ids.includes(ix.active)?ix.active:ix.ids[0];if(id&&await loadFig(id)){syncUi();return}}catch(e){}
@@ -338,6 +341,53 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   if(S.url)URL.revokeObjectURL(S.url);S.url=url;
   registerSpriteChar('custom',{anims:meta.anims,fist:[104,-130],height:190});(window.__SPRITES__=window.__SPRITES__||{}).custom={meta,img}}
  const readForm=()=>{const u=S.ui;return cusClean({name:u.name.value,template:u.tpl.value,hp:u.hp.value,tempo:u.tempo.value,dmg:u.dmg.value,abwehr:u.abwehr.value,glow:u.glow.value})};
+ // ---- Export: kompletter, maschinenlesbarer Stand der Figur (Brücke zum festen Code der Roster-Charaktere) ----
+ // Enthält exakt die Frame-Listen (inkl. Duplikate in ihrer Reihenfolge), fps/loop/Optionen, Atlas-Geometrie,
+ // Move-Frames samt Feinabstimmung, Charakterwerte und - bei eigener Figur - die Vorlagen-Moves/KI.
+ const jsonClone=o=>{try{return o==null?null:JSON.parse(JSON.stringify(o))}catch(e){return null}};
+ const fileInfo=f=>f&&typeof f==='object'?{name:f.name||null,size:f.size||null,type:f.type||null,lastModified:f.lastModified||null}:null;
+ const dataUrl=async b=>{if(!b)return null;return new Promise(r=>{try{const f=new FileReader();f.onload=()=>r(String(f.result));f.onerror=()=>r(null);f.readAsDataURL(b)}catch(e){r(null)}})};
+ const blobOfCanvas=c=>c?canvasPng(c):null;
+ async function exportJSON({images=false}={}){
+  if(S.timer){clearTimeout(S.timer);S.timer=0;await rebuild()}   // wie beim Speichern: letzte Bildänderungen einbauen
+  await prepare();
+  const u=S.ui,raw={name:u.name.value,template:S.base?CUS_DEFAULT.template:u.tpl.value,hp:+u.hp.value,tempo:+u.tempo.value,dmg:+u.dmg.value,abwehr:+u.abwehr.value,glow:u.glow.value};
+  const A=curr(),anims=jsonClone((S.built&&S.built.anims)||(A&&A.anims)||{});
+  let atlasFrames=(S.built&&S.built.frames)||(S.saved&&S.saved.meta&&S.saved.meta.frames);
+  if(!atlasFrames&&S.base){const sid=sprOf(S.base),sp=sid&&sheet(sid);atlasFrames=sp&&sp.meta&&sp.meta.frames}
+  atlasFrames=jsonClone(atlasFrames||{});
+  const moves={};
+  for(const k of CUS_MOVE_KEYS){const m=S.moves[k];if(!m||!m.frames||!m.frames.length)continue;
+   moves[k]={props:jsonClone(m.props||{}),frames:m.frames.map((f,i)=>({index:i,id:f.id,img:f.img,atlasName:cusMoveName(f.id),w:f.w,h:f.h,ox:f.ox,oy:f.oy,air:!!f.air,adj:jsonClone(f.adj||{}),geom:cusFrameGeom(f)}))}}
+  const source={};for(const k of Object.keys(anims))source[k]=(S.over||[]).includes(k)?'move':(S.built&&S.built.real&&S.built.real[k])?'sheet':'fallback';
+  const baseId=S.base,sid=baseId&&sprOf(baseId);
+  const spriteDef=jsonClone(S.base?(SPRITE_CHARS[sid]||null):(SPRITE_CHARS.custom||null));
+  const character=S.base?jsonClone(CHARACTERS[baseId]):jsonClone(cusMakeChar(raw,CHARACTERS[raw.template]||CHARACTERS.tiger));
+  const refs=new Set();for(const a of Object.values(anims))for(const n of (a.frames||[]))refs.add(n);
+  const notes=[];if(!anims.idle)notes.push('Kein Idle - Speichern im Spiel nicht moeglich');
+  const missing=[...refs].filter(n=>!atlasFrames[n]&&!/^mv_/.test(n));if(missing.length)notes.push('Frame-Namen ohne Atlas-Eintrag: '+missing.join(', '));
+  const data={format:'hitisop-character-export',version:1,exportedAt:new Date().toISOString(),
+   mode:S.base?'base':'custom',targetId:S.base?baseId:'custom',template:raw.template,
+   profile:S.base?jsonClone(raw):cusClean(raw),overrides:S.base?jsonClone(readBase()):null,
+   description:S.desc||'',character,
+   sprite:{set:sid||'custom',def:spriteDef,atlasWidth:CUS_ATLAS_W,standHeight:CUS_STAND_H,airCenter:CUS_AIR_CENTER,frames:atlasFrames},
+   sheets:CUS_SHEETS.map(sh=>({key:sh.key,cols:sh.c,rows:sh.r,label:sh.label,file:fileInfo(S.files[sh.key])})),
+   looseFiles:[...(S.loose||[])],animations:anims,animationSource:source,moves,notes};
+  if(images){const imgs={};for(const id of cusMoveImgs(S.moves)){const e=S.imgs[id];if(e)imgs[id]=await dataUrl(e.blob||await blobOfCanvas(e.canvas))}
+   data.images={atlas:await dataUrl((S.built&&(await blobOfCanvas(S.built.canvas)))||(S.saved&&S.saved.atlasBlob)),frames:imgs}}
+  const text=JSON.stringify(data,null,2);
+  try{localStorage.setItem('hitisop.dev.export',text);data._savedLocal=true}catch(e){data._savedLocal=false;notes.push('Zu gross fuer localStorage - nur Datei/Clipboard verwenden')}
+  if(typeof window!=='undefined'){window.__HITISOP_CHAR_EXPORT__=data;window.__HITISOP_CHAR_EXPORT_JSON__=text}
+  console.log('[hitisop] Character-Export bereit: window.__HITISOP_CHAR_EXPORT__, localStorage "hitisop.dev.export"',data.mode,data.targetId);
+  return{data,json:JSON.stringify(data,null,2)}}
+ const copyText=async text=>{try{await navigator.clipboard.writeText(text);return true}catch(e){const a=el('textarea');a.value=text;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}};
+ const downloadJSON=(text,name)=>{const b=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(b),a=el('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+ async function exportTo(kind){const u=S.ui,imgs=!!(u.expImg&&u.expImg.checked);setStatus('Exportiere ...');
+  try{const{data,json}=await exportJSON({images:imgs});const name='hitisop-'+(data.targetId||'figur')+'-export.json';
+   if(kind==='file'){downloadJSON(json,name);setStatus(`JSON-Datei „${name}“ erstellt (${Math.round(json.length/1024)} KB, ${Object.keys(data.animations).length} Animationen, ${Object.keys(data.moves).length} Moves).`)}
+   else if(await copyText(json))setStatus(`JSON kopiert (${Math.round(json.length/1024)} KB). Auch unter window.__HITISOP_CHAR_EXPORT__ und localStorage „hitisop.dev.export“.`)
+   else setStatus('Zwischenablage blockiert - JSON liegt unter window.__HITISOP_CHAR_EXPORT__ und in localStorage.',1)}
+  catch(e){setStatus('Export fehlgeschlagen: '+(e&&e.message||e),1)}}
  async function save(fight){const p=readForm();let meta,blob;
   if(S.timer){clearTimeout(S.timer);S.timer=0;await rebuild()}
   if(S.built){if(!S.built.anims||!S.built.real.idle){setStatus('Es fehlt noch „Idle“ (Sheet „Idle – Teil 1“ oder eigene Frames im Reiter „Einzelne Moves“) – ohne das geht es nicht.',1);return}
@@ -387,7 +437,7 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
    <p>Pro Sheet gibt es bei jeder Zeile den Knopf <b>Prompt</b>: Er kopiert einen fertigen Text für Gemini. Hänge dazu ein Bild deiner Figur an und lass es das Sheet erzeugen. Wichtig: <b>grüner Hintergrund (#00FF00)</b>, feste Zellenzahl (3×2 bzw. 4×2), <b>Zelle 1 = neutrale Kampfhaltung</b> (daraus wird die Größe berechnet), Figur blickt nach rechts, in jeder Zelle gleich groß und mit Abstand zum Rand. Höchste Auflösung wählen.</p>
    <p>Statt jedes Sheet einzeln zu erzeugen, kannst du über <b>Master-Prompt kopieren</b> (unter der Ablagefläche) einen einzigen Text an einen KI-Agenten geben (Referenzbild anhängen): Er erzeugt alle Sheets, benennt sie passend (<code>idle_1.png</code> …), legt sie in einen Ordner und prüft sie. Die Figurenbeschreibung unten und der Name oben werden eingesetzt.</p>
    <label class="st-desc">Beschreibung deiner Figur (Englisch, wird in den Prompt eingesetzt)<textarea id="st-desc" rows="2" placeholder="a muscular red panda martial artist with a white-striped tail, black gi and orange belt"></textarea></label></details>
-  <div class="foot st-foot"><span id="st-status" class="st-status"></span><span class="st-btns"><button id="st-del" class="warn">Figur löschen</button><button id="st-close">Schließen</button><button id="st-save">Speichern</button><button id="st-fight" class="primary">Speichern &amp; kämpfen!</button></span></div></div>`;
+  <div class="foot st-foot"><span id="st-status" class="st-status"></span><span class="st-btns"><button id="st-exp-copy" title="Kompletten Stand als JSON in die Zwischenablage (auch in window.__HITISOP_CHAR_EXPORT__ und localStorage)">JSON kopieren</button><button id="st-exp-file" title="Kompletten Stand als JSON-Datei herunterladen">JSON Datei</button><label class="st-ck" title="Sprite-Bilder als Data-URLs einbetten (Datei wird gross)"><input id="st-exp-img" type="checkbox"> Bilder</label><button id="st-del" class="warn">Figur löschen</button><button id="st-close">Schließen</button><button id="st-save">Speichern</button><button id="st-fight" class="primary">Speichern &amp; kämpfen!</button></span></div></div>`;
   document.body.appendChild(m);
   // Leiterbahn-Gravur im Tansanit-Glas (wie M-Menü/Combatant Bay): zwei SVGs hinter dem Inhalt, Cursor lässt die Bahnen in der Nähe aufleuchten
   {const pn=m.firstElementChild;pn.insertAdjacentHTML('afterbegin','<svg class="menu-pcb menu-pcb-base" aria-hidden="true"></svg><svg class="menu-pcb menu-pcb-glow" aria-hidden="true"></svg>');
@@ -405,7 +455,7 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
    if(typeof MutationObserver!=='undefined'){let f=0;new MutationObserver(()=>{if(f)return;f=requestAnimationFrame(()=>{f=0;draw()})}).observe(pn,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']})}   // Reiterwechsel/Move-Liste ändern die Höhe
    m._pcb=draw}
   const q=id=>m.querySelector('#'+id),u={root:m,paneS:q('st-pane-sheets'),paneM:q('st-pane-moves'),tabS:q('st-tab-sheets'),tabM:q('st-tab-moves'),drop:q('st-drop'),pick:q('st-pick'),files:q('st-files'),slots:q('st-slots'),prev:q('st-prev'),anim:q('st-anim'),name:q('st-name'),tpl:q('st-tpl'),
-   hp:q('st-hp'),tempo:q('st-tempo'),dmg:q('st-dmg'),abwehr:q('st-abwehr'),glow:q('st-glow'),report:q('st-report'),desc:q('st-desc'),status:q('st-status'),del:q('st-del'),fig:q('st-fig'),newBtn:q('st-new'),title:m.querySelector('h1'),left:m.querySelector('.st-l'),lead:m.querySelector('.st-lead'),help:m.querySelector('.st-help'),fightBtn:q('st-fight'),tplRow:q('st-tpl').parentElement,rows:{}};
+   hp:q('st-hp'),tempo:q('st-tempo'),dmg:q('st-dmg'),abwehr:q('st-abwehr'),glow:q('st-glow'),report:q('st-report'),desc:q('st-desc'),status:q('st-status'),del:q('st-del'),fig:q('st-fig'),newBtn:q('st-new'),title:m.querySelector('h1'),left:m.querySelector('.st-l'),lead:m.querySelector('.st-lead'),help:m.querySelector('.st-help'),fightBtn:q('st-fight'),expImg:q('st-exp-img'),tplRow:q('st-tpl').parentElement,rows:{}};
   u.pick.onclick=()=>u.files.click();u.files.onchange=()=>{addFiles([...u.files.files]);u.files.value=''};
   const stop=e=>{e.preventDefault();e.stopPropagation()};
   ['dragenter','dragover'].forEach(n=>u.drop.addEventListener(n,e=>{stop(e);u.drop.classList.add('over')}));
@@ -426,7 +476,7 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
      const b=e.target;b.textContent=ok?'Kopiert ✓':'Fehler';setTimeout(()=>b.textContent='Prompt',1600)};
     u.rows[sh.key]={row,st:row.querySelector('.st-s')};box.appendChild(row)}
    u.slots.appendChild(box)});
-  m.querySelector('#st-close').onclick=()=>close();m.querySelector('#st-save').onclick=()=>S.base?saveBase():save(false);m.querySelector('#st-fight').onclick=()=>save(true);m.querySelector('#st-del').onclick=()=>S.base?resetBase():remove();u.fig.onchange=()=>switchFig(u.fig.value);u.newBtn.onclick=()=>newFig();m.querySelector('.st-form').addEventListener('input',()=>{S.dirty=true});
+  m.querySelector('#st-close').onclick=()=>close();m.querySelector('#st-save').onclick=()=>S.base?saveBase():save(false);m.querySelector('#st-fight').onclick=()=>save(true);m.querySelector('#st-del').onclick=()=>S.base?resetBase():remove();m.querySelector('#st-exp-copy').onclick=()=>exportTo('copy');m.querySelector('#st-exp-file').onclick=()=>exportTo('file');u.fig.onchange=()=>switchFig(u.fig.value);u.newBtn.onclick=()=>newFig();m.querySelector('.st-form').addEventListener('input',()=>{S.dirty=true});
   m.addEventListener('mousedown',e=>{if(e.target===m)close()});
   addEventListener('keydown',e=>{if(S.open&&e.code==='Escape'){e.preventDefault();close()}});
   addEventListener('dragover',e=>{if(S.open)e.preventDefault()});addEventListener('drop',e=>{if(S.open)e.preventDefault()});
@@ -467,10 +517,13 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
  const loop=()=>{if(!S.open)return;try{draw()}catch(e){}S.raf=requestAnimationFrame(loop)};
  function fillForm(){const u=S.ui,p=S.profile;u.name.value=p.name;u.tpl.value=p.template;u.hp.value=p.hp;u.tempo.value=p.tempo;u.dmg.value=p.dmg;u.abwehr.value=p.abwehr;u.glow.value=p.glow;u.desc.value=S.desc||'';
   for(const k of['hp','tempo','dmg','abwehr'])u[k].oninput()}
- function open(onDone){if(!S.ui)S.ui=build();S.onDone=onDone;S.loose=[];setLimits(!!S.base);fillForm();refreshAll();fillAnims();applyMode();refreshLib();getIndex().then(ix=>{S.ix=ix;refreshLib()});S.ui.root.classList.remove('hidden');S.open=true;if(ui.root._pcb)requestAnimationFrame(ui.root._pcb);setStatus('');if(S.tab==='moves')setTab('moves');cancelAnimationFrame(S.raf);loop()}
+ function open(onDone){if(!S.ui)S.ui=build();if(!LOCAL_DEV)S.base=null;   // öffentlicher Host: keine Bearbeitung der eingebauten Figuren
+  S.onDone=onDone;S.loose=[];setLimits(!!S.base);fillForm();refreshAll();fillAnims();applyMode();refreshLib();getIndex().then(ix=>{S.ix=ix;refreshLib()});S.ui.root.classList.remove('hidden');S.open=true;if(S.ui.root._pcb)requestAnimationFrame(S.ui.root._pcb);setStatus('');if(S.tab==='moves')setTab('moves');cancelAnimationFrame(S.raf);loop()}
  function close(silent){if(!S.ui)return;S.open=false;cancelAnimationFrame(S.raf);S.ui.root.classList.add('hidden');if(S.base)leaveBase();if(!silent&&S.onDone)try{S.onDone({closed:true})}catch(e){}}
- return{open,isOpen:()=>S.open,loadSaved:async()=>{try{await loadSprites()}catch(e){}return loadSaved()},has:()=>!!CHARACTERS.custom}
+ if(typeof window!=='undefined')window.__hitisopStudioExport=opts=>exportJSON(opts);   // Dev: window.__hitisopStudioExport({images:false}) -> {data,json}
+ return{open,isOpen:()=>S.open,loadSaved:async()=>{try{await loadSprites()}catch(e){}return loadSaved()},has:()=>!!CHARACTERS.custom,exportJSON}
 })();
 export const studioOpen=cb=>STUDIO.open(cb);
 export const studioIsOpen=()=>STUDIO.isOpen();
 export const studioLoadSaved=()=>STUDIO.loadSaved();
+export const studioExportJSON=opts=>STUDIO.exportJSON(opts);

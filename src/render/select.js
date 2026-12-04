@@ -171,10 +171,14 @@ export class SelectScreen{
   this.consoleFrame(g,BAY,BAY_FLIP,bay);g.save();
   hud.lab(g,'HOLOGRAPHIC COMBATANT BAY',BAY.x+18,122,9,'#78d8e7','left',2,null,'700');
   hud.lab(g,'BIO-SIGNATURE',BAY.x+18,475,8,'#668e9c','left',1,null,'700');hud.lab(g,'SYNC  /  READY',BAY.x+BAY.w-18,475,8,'#7be5ee','right',1,null,'700');g.restore();
-  // Deck rails: machined dark-chrome hardware ties the character bay and profile console together (links/rechts gespiegelt).
-  g.save();g.strokeStyle='rgba(144,198,207,.22)';g.lineWidth=1;g.beginPath();g.moveTo(BAY.x,96);g.lineTo(W-BAY.x,96);g.moveTo(BAY.x,504);g.lineTo(W-BAY.x,504);g.stroke();
-    glitch(g,()=>hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700'));
-  hud.lab(g,'BAY 01',28,146,8,'#6d9aa4','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#6d9aa4','right',2,null,'700');g.restore();
+  // Deck rails: geschliffene Kristall-Schienen verbinden Combatant Bay und Subject Data
+  g.save();
+  for(const ry of[96,504]){const rg=g.createLinearGradient(BAY.x,0,W-BAY.x,0);
+   rg.addColorStop(0,'rgba(127,232,255,0)');rg.addColorStop(.18,'rgba(127,232,255,.42)');rg.addColorStop(.5,'rgba(225,245,255,.72)');rg.addColorStop(.82,'rgba(166,137,255,.42)');rg.addColorStop(1,'rgba(166,137,255,0)');
+   g.strokeStyle=rg;g.lineWidth=1;g.beginPath();g.moveTo(BAY.x,ry);g.lineTo(W-BAY.x,ry);g.stroke();
+   g.fillStyle='#dffbff';g.save();g.translate(W/2,ry);g.rotate(Math.PI/4);g.fillRect(-2.2,-2.2,4.4,4.4);g.restore()}
+  glitch(g,()=>hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700'));
+  hud.lab(g,'BAY 01',28,146,8,'#78c8d8','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#78c8d8','right',2,null,'700');g.restore();
   this.modePill(g,arcade,t);
   // Titel (klein, links oben) + Unterzeile
   hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'sel:'+arcade.mode));
@@ -209,19 +213,25 @@ export class SelectScreen{
    g.save();g.globalAlpha=(this.ln?(i===cur?1:.18):lerp(1,.5,ad))*fade;
    if(part!=='label'){
     if(behind(o)&&'filter' in g)g.filter='blur('+(1+ad*.9).toFixed(1)+'px) brightness(.85)';   // Tiefenunschärfe: Figuren hinter dem Nebel
-    // Physischer Character-Dock: eingelassene Obsidian-Kapsel mit gefräster Chromkante.
+    // Physischer Character-Dock: geschliffene Saphir-/Tansanit-Kapsel mit Holo-Mulde & Leuchtsockel
     const podW=132*k,podH=218*k,podX=cx-podW/2,podY=base-podH+28*k;
-    g.save();this.glassPanel(g,{x:podX,y:podY,w:podW,h:podH},col,sel?1:.72,14);
-    g.save();hud.kChamfer(g,podX+8,podY+12,podW-16,podH-42,10);g.clip();
-    const well=g.createRadialGradient(cx,podY+podH*.52,4,cx,podY+podH*.52,podW*.72);well.addColorStop(0,col+(sel?'30':'16'));well.addColorStop(1,'#0000');g.fillStyle=well;g.fillRect(podX+8,podY+12,podW-16,podH-42);
-    g.fillStyle='rgba(220,250,255,.055)';for(let yy=podY+20;yy<podY+podH-34;yy+=7)g.fillRect(podX+8,yy,podW-16,1);
-    g.restore();g.fillStyle=sel?'rgba(104,237,242,.9)':'rgba(105,160,174,.48)';g.fillRect(podX+12,podY+podH-24,podW-24,1.5);
-    g.fillStyle=sel?'#eaffff':'#72939d';g.fillRect(podX+12,podY+podH-18,Math.max(12,(podW-24)*(sel?1:.42)),2);
-    if(sel){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,podX-2,podY-2,podW+4,podH+4,14);g.stroke();g.restore()}
-    const gh=this.hg&&this.hg[i]||0;if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,podX,podY,podW,podH,14);g.fill();g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,podX,podY,podW,podH,14);g.stroke()});g.restore()}
+    g.save();this.glassPanel(g,{x:podX,y:podY,w:podW,h:podH},col,sel?1:.74,14);
+    g.save();hud.kChamfer(g,podX+7,podY+10,podW-14,podH-38,10);g.clip();
+    const well=g.createRadialGradient(cx,podY+podH*.54,4,cx,podY+podH*.54,podW*.78);well.addColorStop(0,col+(sel?'44':'1c'));well.addColorStop(.6,col+(sel?'14':'08'));well.addColorStop(1,'#0000');g.fillStyle=well;g.fillRect(podX+7,podY+10,podW-14,podH-38);
+    g.fillStyle='rgba(220,250,255,.045)';for(let yy=podY+18;yy<podY+podH-32;yy+=7)g.fillRect(podX+7,yy,podW-14,1);
     g.restore();
-    // Bodenlicht / Magnetischer Dock-Ring
-    const rw=86*k,gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
+    // Leuchtender Kristall-Sockelbalken am unteren Kapselrand
+    {const bx=podX+12,bw=podW-24,by=podY+podH-22;
+     const bg=g.createLinearGradient(bx,0,bx+bw,0);bg.addColorStop(0,'rgba(255,255,255,0)');bg.addColorStop(.2,col+(sel?'cc':'55'));bg.addColorStop(.5,sel?'#ffffff':'rgba(200,235,255,.65)');bg.addColorStop(.8,col+(sel?'cc':'55'));bg.addColorStop(1,'rgba(255,255,255,0)');
+     g.save();if(sel){g.shadowColor=col;g.shadowBlur=10}g.fillStyle=bg;g.fillRect(bx,by,bw,sel?2:1.2);g.restore();
+     const pg2=g.createLinearGradient(bx,0,bx+bw,0);pg2.addColorStop(0,'rgba(127,232,255,.2)');pg2.addColorStop(.5,sel?'#eaffff':'#7ea6b8');pg2.addColorStop(1,'rgba(127,232,255,.2)');
+     g.fillStyle=pg2;g.fillRect(bx+(sel?0:bw*.28),by+5,Math.max(12,bw*(sel?1:.44)),1.6)}
+    if(sel){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=20;g.strokeStyle=col;g.lineWidth=1.15;hud.kChamfer(g,podX-1.5,podY-1.5,podW+3,podH+3,14);g.stroke();g.restore()}
+    const gh=this.hg&&this.hg[i]||0;if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.18;hud.kChamfer(g,podX,podY,podW,podH,14);g.fill();g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,podX,podY,podW,podH,14);g.stroke()});g.restore()}
+    g.restore();
+    // Bodenlicht / Magnetischer Doppel-Dock-Ring
+    {const rw=88*k,gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'bb':'38'));gl.addColorStop(.55,col+(ad<.5?'38':'10'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
+     if(sel){g.save();g.globalCompositeOperation='lighter';g.strokeStyle=col+'aa';g.lineWidth=1;g.beginPath();g.ellipse(cx,base+4,rw*.66,rw*.14,0,0,7);g.stroke();g.restore()}}
     if(ch){const f=this.fake(id,t/2),s=CAR.sc*k*(FIG[id]||1);f.skin=arcade.skinOf(id);f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(s,s);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore()}
     else{const kk=lerp(1.8,1,ad);g.strokeStyle=col;g.lineWidth=3*kk;g.lineCap='round';g.beginPath();g.moveTo(cx-16*kk,base-50*kk);g.lineTo(cx+16*kk,base-50*kk);g.moveTo(cx,base-66*kk);g.lineTo(cx,base-34*kk);g.stroke()}}
    if(part!=='body'){
@@ -237,26 +247,34 @@ export class SelectScreen{
   this.fogLayer(g,slots[cur],t,dt);                    // 2) Nebelebene (z=fog): hinter der gewählten Figur, vor den übrigen
   for(const o of items)if(!behind(o))one(o,'all');    // 3) die gewählte Figur (und alles, was schon vor dem Nebel steht)
   for(const o of items)if(behind(o))one(o,'label');   // 4) Namen der hinteren Figuren bleiben über dem Nebel lesbar
-  // Pfeile links/rechts neben dem Namen der Mitte
-  if(!this.ln){const pu=.5+.5*Math.sin(t*.14);g.save();g.fillStyle='#9fe8ff';g.shadowColor='#7fe8ff';g.shadowBlur=10;g.globalAlpha=.6+.4*pu;
-   for(const sgn of[-1,1]){const x=CAR.cx+sgn*(92+pu*4),y=CAR.base+26;g.beginPath();g.moveTo(x+sgn*9,y);g.lineTo(x-sgn*6,y-11);g.lineTo(x-sgn*6,y+11);g.closePath();g.fill()}g.restore();
-   // Positionspunkte unter dem Rondell
-   g.save();for(let k=0;k<N;k++){const on=k===cur;g.globalAlpha=on?1:.4;g.fillStyle=on?'#ffffff':'#8f95d8';g.beginPath();g.arc(CAR.cx+(k-(N-1)/2)*16,CAR.base+82+0,on?4:3,0,7);g.fill()}g.restore()}}
- // Rahmen einer Konsole: Fläche, Außenkante, innere Haarlinie, Akzentstriche oben + unten. flip=true ergibt das exakte Spiegelbild (Schrägen, Akzente, Farben vertauscht).
- // Die Combatant Bay (BAY, flip=false) und die beiden Hälften der Subject-Data-Konsole (PNL_*, flip=true) benutzen dieselbe Funktion -> gleiche Optik.
+  // Geschliffene Doppel-Chevrons links/rechts neben dem Namen der Mitte
+  if(!this.ln){const pu=.5+.5*Math.sin(t*.14);g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor='#7fe8ff';g.shadowBlur=12;
+   for(const sgn of[-1,1]){const x=CAR.cx+sgn*(93+pu*4),y=CAR.base+26;
+    g.globalAlpha=.45+.3*pu;g.strokeStyle='#7fe8ff';g.lineWidth=2.2;g.beginPath();g.moveTo(x-sgn*8,y-9);g.lineTo(x+sgn*1,y);g.lineTo(x-sgn*8,y+9);g.stroke();
+    g.globalAlpha=.72+.28*pu;g.strokeStyle='#e8fbff';g.lineWidth=1.8;g.beginPath();g.moveTo(x-sgn*2,y-9);g.lineTo(x+sgn*7,y);g.lineTo(x-sgn*2,y+9);g.stroke()}
+   g.restore();
+   // Leuchtende Positions-Indikatoren unter dem Rondell (aktiver Slot als edle Leuchtpille)
+   g.save();const sp=16,x0=CAR.cx-(N-1)*sp/2;
+   for(let k=0;k<N;k++){const on=k===cur,px=x0+k*sp,py=CAR.base+82;
+    if(on){g.save();g.shadowColor='#7fe8ff';g.shadowBlur=10;g.fillStyle='#ffffff';g.beginPath();if(g.roundRect)g.roundRect(px-7,py-2.6,14,5.2,2.6);else g.rect(px-7,py-2.6,14,5.2);g.fill();g.restore()}
+    else{g.globalAlpha=.45;g.fillStyle='#9aa4e8';g.beginPath();g.arc(px,py,2.4,0,7);g.fill();g.globalAlpha=1}}
+   g.restore()}}
+ // Rahmen einer Konsole / Saphirglas-Karte: tiefes Tansanitglas, Farbschleier, geschliffene Kristallkante + 45°-Fasen-Glanz.
   glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
    const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
-  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);hud.sapphire(g,x,y,w,h,tint);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
-  g.save();cp(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2));g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
-  g.save();cp(g,x,y,w,h,corner);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
-  cp(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4));g.strokeStyle=`${col}55`;g.stroke();
+  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);hud.sapphire(g,x,y,w,h,tint);
+  g.save();cp(g,x,y,w,h,corner);g.clip();const sm=g.createLinearGradient(0,y,0,y+h);sm.addColorStop(0,'rgba(2,3,10,.26)');sm.addColorStop(1,'rgba(0,0,4,.46)');g.fillStyle=sm;g.fillRect(x,y,w,h);g.restore();   // 2. Tönungslayer: „smoky“ (rauchiges Schwarz über der bunten Tansanit-Tönung, unten dichter)
+  g.save();cp(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2));g.clip();g.fillStyle=`${col}12`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
+  hud.crystalEdge(g,x,y,w,h,corner,col,{sheen:true,inner:true,bevel:accent,outer:true,rimAlpha:accent?1:.75});
   g.restore()}
- consoleFrame(g,r,flip,fill,cutAll=false){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
-  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll,CONSOLE_TINT);   // große Konsolen: Tönung etwas transparenter
-  // Hintergrund-Effekt im Glas, hinter Figuren/Texten/Karten/Controls: Leiterbahn (Default) oder Tesla (Menü-Umschalter).
+ consoleFrame(g,r,flip,fill,cutAll=false){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;
+  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll,CONSOLE_TINT);
   const clip=()=>cutAll?cutAllCorners(g,x+1,y+1,w-2,h-2,18):this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
   if(PCB.mode==='tesla')teslaPanel(g,r,clip,[x+w/2>W/2?x:x+w,y+h/2]);
-  else pcbPanel(g,r,clip,flip);void ax}   // Effekt im Glas, hinter den Karten
+  else pcbPanel(g,r,clip,flip);
+  // Dezente leuchtende Ecken-Akzente oben/unten an den großen Konsolen
+  g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(145,238,255,.72)';g.shadowColor='#7fe8ff';g.shadowBlur=8;
+  g.fillRect(ax(24,36),y+1.2,36,1.6);g.fillRect(ax(24,26),y+h-2.8,26,1.4);g.restore()}
  // Neon-Nebel (render/fog.js) in der Bay-Fläche: Farbe = Neonfarbe der gewählten Figur
  fogLayer(g,id,t,dt){const ch=CHARACTERS[id];if(!this.fog)this.fog=new NeonFog();
   g.save();this.hud.kChamfer(g,BAY.x,BAY.y,BAY.w,BAY.h,18);g.clip();this.fog.draw(g,t,{x:BAY.x,y:BAY.y,w:BAY.w,h:BAY.h,hole:CAR.cx},(ch&&ch.glow)||'#3fe0ff',dt);g.restore()}
@@ -265,6 +283,40 @@ export class SelectScreen{
  vsFog(g,pl,ch,pc,t,dt){const fm=this.vsFogs||(this.vsFogs={}),fg=fm[pl]||(fm[pl]=new NeonFog()),y=pl===1?BAY.y:302,h=pl===1?302-BAY.y:BAY.y+BAY.h-302;
   g.save();this.hud.kChamfer(g,BAY.x,BAY.y,BAY.w,BAY.h,18);g.clip();g.beginPath();g.rect(BAY.x,y,BAY.w,h);g.clip();fg.draw(g,t,{x:BAY.x,y,w:BAY.w,h,hole:VCAR.cx},(ch&&ch.glow)||pc,dt);g.restore()}
 
+ // Schattenboxen im Profil-Porträt (Subject Data): die gewählte Figur boxt vor Namensschild und Schrift – kurze Kombos (Schlag, Tritt, Heavy, Upper), ab und zu Special, selten Hyper –
+ // und dasht zwischendurch auf die andere Seite der Karte, dreht sich dort um (schaut zurück) und boxt in die andere Richtung, dann wieder zurück usw.
+ // Eigener Kämpfer pro Figur (nicht der des Rondells), eigene Uhr (ms), Zufallsfolge; Figurwechsel startet neu. Ohne Sprite-Figur: false -> Standbild.
+ shadowBox(g,id,ch,arcade,x,y,w,h,col){
+  if(!ch||!ch.sprites)return false;
+  const now=performance.now(),MV=[['punch',.30,3],['kick',.40,3],['heavy',.56,2],['upper',.50,1.5],['special',.82,1.1],['hyper',1.25,.3]],
+   xa=x+w/2-6,xb=PNL.x+PNL.w-74,ease=v=>v*v*(3-2*v);   // linke Position (Porträt) / rechte Position (Kartenende)
+  const sb=(this.sb&&this.sb.id===id)?this.sb:(this.sb={id,cur:null,next:now+450,combo:0,last:'',side:0,x:xa,face:1});
+  let anim='idle',u=0,px=sb.x,face=sb.face;
+  if(sb.cur){
+   const e=(now-sb.cur.t0)/1000;
+   if(e>=sb.cur.dur){   // Aktion fertig
+    if(sb.cur.a==='dash'){sb.x=sb.cur.to;sb.side=sb.side?0:1;sb.face=sb.side?-1:1;sb.combo=1+(Math.random()*3|0);sb.next=now+140;px=sb.x;face=sb.face}   // angekommen: umdrehen, zurück zur Mitte schauen, gleich losboxen
+    else sb.next=now+(sb.combo>0?70:520+Math.random()*900);
+    sb.cur=null}
+   else if(sb.cur.a==='dash'){anim='dash';u=e/sb.cur.dur;px=sb.cur.from+(sb.cur.to-sb.cur.from)*ease(u);face=sb.cur.to>sb.cur.from?1:-1}
+   else{anim=sb.cur.a;u=e/sb.cur.dur}
+  }
+  if(!sb.cur&&now>=sb.next){
+   if(sb.combo<=0&&Math.random()<.45){   // Seitenwechsel per Dash
+    const to=sb.side?xa:xb;sb.cur={a:'dash',dur:.44,t0:now,from:sb.x,to};anim='dash';u=0;face=to>sb.x?1:-1;sb.last=''}
+   else{
+    if(sb.combo<=0)sb.combo=1+(Math.random()*3|0);
+    let tot=0;for(const m of MV)if(m[0]!==sb.last)tot+=m[2];let r=Math.random()*tot,pick=MV[0];for(const m of MV){if(m[0]===sb.last)continue;r-=m[2];if(r<=0){pick=m;break}}
+    sb.cur={a:pick[0],dur:pick[1],t0:now};sb.last=pick[0];sb.combo--;anim=pick[0];u=0}}
+  const fs=this.sbf||(this.sbf={}),f=fs[id]||(fs[id]={x:0,y:0,facing:1,char:ch,anim:'idle',animU:0,sf:0,mf:0,move:null,state:'idle',trail:[],vx:0,vy:0,menu:true});
+  const fy=y+h-4,sc=Math.min(.7,h*.78/(215*(ch.spriteScale||1))),big=anim==='special'||anim==='hyper',pu=Math.sin(Math.min(1,u)*Math.PI),att=anim!=='idle'&&anim!=='dash'&&!big;
+  const fx=px+(att?pu*9*face:0);
+  f.char=ch;f.skin=arcade.skinOf(id);f.anim=anim;f.animU=u;f.sf=now/16.667;f.facing=face;f.state='idle';f.move=null;f.x=fx;f.y=fy;
+  g.save();g.beginPath();g.rect(PNL.x+6,y-10,PNL.w-12,h+18);g.clip();   // bleibt im oberen Subject-Data-Feld
+  if(big){const a=g.createRadialGradient(fx,fy-70,4,fx,fy-70,120);a.addColorStop(0,col+(anim==='hyper'?'99':'66'));a.addColorStop(1,'#0000');g.globalCompositeOperation='lighter';g.globalAlpha=.25+.75*pu;g.fillStyle=a;g.fillRect(fx-130,y-30,260,h+60);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+  g.translate(fx,fy);g.scale(sc,sc);g.translate(-fx,-fy);
+  drawFighter(g,f,now/1000,1,fy);
+  g.restore();return true}
  // Profil rechts: Porträt, Name, Kurzbeschreibung, Werte, Stärken/Schwächen, Arcade-Gegner
  profile(g,id,arcade,t,W){const hud=this.hud,ch=CHARACTERS[id],col=ch?ch.glow||'#fff':'#3fe0ff';
   g.save();
@@ -282,7 +334,7 @@ export class SelectScreen{
   const ncw=PX+PW-(PX+16+ps+10),ncx=PNL.x+PNL.w/2-ncw/2;this.plate(g,ncx,py+13,ncw,89,col);   // Name + Beschreibung: Karte mittig im Subject-Data-Panel (gleiche Höhe wie vorher), liegt hinter dem Porträt – das verdeckt sie links etwas
   const pg=g.createRadialGradient(pcx,pcy+30,6,pcx,pcy+30,ps*.8);pg.addColorStop(0,col+'55');pg.addColorStop(1,'#0000');g.fillStyle=pg;g.fillRect(PX+8,py-6,ps+16,ph+12);
   g.save();
-  if(!drawFullFrame(g,ch,PX+16,py,ps,ph,arcade.skinOf(id))){g.fillStyle=col;g.font=`900 90px ${F_TECH}`;g.textAlign='center';g.fillText(ch.name[0],pcx,pcy+30)}
+  if(!(ch&&ch.sprites)&&!drawFullFrame(g,ch,PX+16,py,ps,ph,arcade.skinOf(id))){g.fillStyle=col;g.font=`900 90px ${F_TECH}`;g.textAlign='center';g.fillText(ch.name[0],pcx,pcy+30)}
   g.restore();
   // Name + Beschreibung
   const tx=PX+16+ps+20;   // Text bleibt rechts neben dem Porträt (lesbar), Karte dahinter ist nach links gerückt
@@ -291,6 +343,7 @@ export class SelectScreen{
   const parts=ch.desc.split(' · ');
   hud.fam(F_TECH,()=>{let dz=10,rows=[];const build=()=>{rows=[];parts.slice(0,2).forEach((q,qi)=>this.wrap(g,dig(q),dz,mtw-q.length).forEach(l=>rows.push([l,qi?col:TXT])))};build();while(rows.length>3&&dz>7){dz-=.5;build()}   // zentrierter Zeilenumbruch, höchstens 3 Zeilen in der Karte
    const st=Math.min(14,Math.max(10,28/Math.max(1,rows.length-1)));rows.forEach(([l,c],k)=>hud.lab(g,l,mcx,py+68+k*st,dz,c,'center',1,null,'700'))});
+  if(ch&&ch.sprites)this.shadowBox(g,id,ch,arcade,PX+16,py,ps,ph,col);   // Schattenboxen ZULETZT gezeichnet: die Figur steht vor Namensschild und Schrift
   // Während des Starts: statt Werten/Stärken/Gegnern läuft das Kurzvideo der Figur (bleibt am Ende auf dem letzten Frame stehen)
   // Werte als Balken
   const bars=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
@@ -425,7 +478,10 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   hud.txt(g,A.cpu?'klicken oder  B · ▲▼ · T':'klicken oder  B · T',W-14,lr.y+lr.h+14,10,'#8f95d8','right')}
  // ---- 2-Spieler-Modus: Stage-Wahl ----
  drawStagePick(g,A,t,W,H){const hud=this.hud,v=A.vs,N=THEMES.length+1,slots=Arcade.slotIds(),fitSz=(sz,s,mx,w=800)=>{while(sz>7&&hud.mw(g,s,sz,w)>mx)sz-=.5;return sz};
-  g.save();this.glassPanel(g,{x:24,y:138,w:912,h:302},'#7fe8ff',.96,20);hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,384,9,'#78d8e7','left',2,null,'700');g.restore();
+  // Stage-Wahl: großes Saphirglas-Deck mit Leiterbahnen im Hintergrund (wie Combatant Bay / Shop)
+  g.save();const sdR={x:24,y:138,w:912,h:302};this.glassPanel(g,sdR,'#7fe8ff',.96,20,false,true,true,false,CONSOLE_TINT);
+  {const clip=()=>hud.kChamfer(g,sdR.x+1,sdR.y+1,sdR.w-2,sdR.h-2,20);if(PCB.mode==='tesla')teslaPanel(g,sdR,clip);else pcbPanel(g,sdR,clip)}
+  hud.lab(g,'TACTICAL ENVIRONMENT SELECT  /  STAGE DATA',44,384,9,'#78d8e7','left',2,null,'700');g.restore();
   if(this.ln&&this.ln.vs)return this.drawVsLaunch(g,A,t,W,H,slots);
   this.title(g,t,W,A.mode==='aivsai'?'KI VS KI – STAGE WÄHLEN':A.mode==='melee'?'MELEE – STAGE WÄHLEN':'STAGE WÄHLEN',A.mode==='aivsai'?'#7fe8ff':A.mode==='melee'?'#bfe9ff':undefined);
   for(let i=0;i<N;i++){const b=stageRect(i,N),T=THEMES[i],sel=v.stage===i,pulse=.5+.5*Math.sin(t*.12),cx=b.x+b.w/2,col=T?T.lights[0]:'#9fe8ff',lk=!A.stageOpen(i);

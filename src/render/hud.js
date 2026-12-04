@@ -3,7 +3,7 @@ import{CHARACTERS}from'../core/characters.js';
 import{EFFECT,METER,ROUND,SPAM,STAMINA}from'../core/config.js';
 
 
-import{F_DISP,F_TECH,F_UI}from'./fonts.js';
+import{F_DISP,F_TECH,F_UI,NEON_MINT}from'./fonts.js';
 
 import{drawPortrait}from'./sprites.js';
 import{THEMES}from'./stage.js';
@@ -51,6 +51,20 @@ export const hpath = (g, pts) => {
   g.beginPath();
   pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
   g.closePath();
+};
+// Button-Palette „Farbe A“ (ungerade Knöpfe, vorher Türkis): Quelle ist das CSS (:root --btn-a-rgb / --btn-a-light / --btn-a-hue in styles/main.css),
+// damit DOM- und Canvas-Knöpfe immer dieselbe Farbe haben. Ohne DOM (Tests) oder vor dem Laden des Stylesheets gelten die Standardwerte.
+let _btnA = null;
+const btnA = () => {
+  if (_btnA) return _btnA;
+  try {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      const cs = getComputedStyle(document.documentElement), rd = n => cs.getPropertyValue(n).trim();
+      const gz = rd('--btn-a-rgb'), gl = rd('--btn-a-light'), GH = parseFloat(rd('--btn-a-hue'));
+      if (gz && gl && isFinite(GH)) return (_btnA = { gz, gl, GH });
+    }
+  } catch (e) { /* Standardwerte */ }
+  return { gz: '52,104,255', gl: '170,196,255', GH: 224 };
 };
 // Laserfarbe (RGB) zu einer Knopffarbe: violette/lila Töne -> Violett wie die geraden Startmenü-Knöpfe, alles andere -> Eis-Blau
 const laserOf = c => {
@@ -379,36 +393,100 @@ export class Hud {
   // Füllt den aktuellen Pfad (x,y,w,h = dessen Umriss); Verlauf in Bildkoordinaten (0..W), damit linke und rechte Konsole Spiegelbilder sind.
   tanzanite(g, x, y, w, h, k = 1) {   // k < 1 nimmt Deckkraft aus der Tönung (Standard 1 = unverändert)
     g.save(); g.globalAlpha *= k;
-    const W = this.W, H = this.H, A = .74;
+    const W = this.W, H = this.H, A = .78;
     const base = g.createLinearGradient(0, 0, W, 0);
-    [[0, '46,20,128'], [.08, '70,32,170'], [.19, '48,38,186'], [.3, '30,50,194'], [.41, '40,66,210'], [.5, '28,44,180'],
-     [.59, '40,66,210'], [.7, '30,50,194'], [.81, '48,38,186'], [.92, '70,32,170'], [1, '46,20,128']]
+    [[0, '38,16,118'], [.09, '66,28,176'], [.2, '44,36,192'], [.31, '24,54,204'], [.42, '38,76,222'], [.5, '22,42,184'],
+     [.58, '38,76,222'], [.69, '24,54,204'], [.8, '44,36,192'], [.91, '66,28,176'], [1, '38,16,118']]
       .forEach(([o, c]) => base.addColorStop(o, 'rgba(' + c + ',' + A + ')'));
     g.fillStyle = base; g.fill();
     g.save(); g.clip();
+    // Vertikale Kristall-Tiefe (oben leichter Eisglanz, unten satter Edelstein-Schatten)
+    const vdep = g.createLinearGradient(0, y, 0, y + h);
+    vdep.addColorStop(0, 'rgba(185,220,255,.16)');
+    vdep.addColorStop(.26, 'rgba(90,115,255,.04)');
+    vdep.addColorStop(.78, 'rgba(12,10,58,.14)');
+    vdep.addColorStop(1, 'rgba(6,8,42,.34)');
+    g.fillStyle = vdep; g.fillRect(x, y, w, h);
     for (let m = 0; m < 2; m++) {   // m=1: Spiegelbild für die rechte Hälfte
       g.save();
       if (m) { g.translate(W, 0); g.scale(-1, 1); }
-      const band = g.createLinearGradient(0, -H * .25, W * .5, H * 1.25);
-      [[0, 'rgba(124,70,230,.30)'], [.2, 'rgba(58,96,240,.15)'], [.4, 'rgba(84,38,198,.30)'], [.58, 'rgba(18,28,128,.24)'],
-       [.76, 'rgba(70,108,245,.15)'], [1, 'rgba(108,48,208,.26)']].forEach(([o, c]) => band.addColorStop(o, c));
+      const band = g.createLinearGradient(0, -H * .22, W * .5, H * 1.22);
+      [[0, 'rgba(138,76,245,.34)'], [.18, 'rgba(54,108,255,.18)'], [.38, 'rgba(92,42,216,.32)'], [.56, 'rgba(16,28,136,.26)'],
+       [.75, 'rgba(64,132,255,.18)'], [1, 'rgba(116,52,226,.28)']].forEach(([o, c]) => band.addColorStop(o, c));
       g.fillStyle = band; g.fillRect(0, 0, W * .5, H);
-      const bl = g.createRadialGradient(W * .22, H * .34, 0, W * .22, H * .34, H * .62);
-      bl.addColorStop(0, 'rgba(104,120,255,.22)'); bl.addColorStop(.6, 'rgba(80,70,230,.08)'); bl.addColorStop(1, 'rgba(80,70,230,0)');
+      // Zwei versetzte interne Kristall-Kaustiken (Saphir-Cyan + Tansanit-Violett)
+      const bl = g.createRadialGradient(W * .20, H * .30, 0, W * .20, H * .30, H * .58);
+      bl.addColorStop(0, 'rgba(110,165,255,.26)'); bl.addColorStop(.52, 'rgba(84,78,240,.11)'); bl.addColorStop(1, 'rgba(80,70,230,0)');
       g.fillStyle = bl; g.fillRect(0, 0, W * .5, H);
-      // Facetten: schräge, sehr dezente Licht- und Schattenbänder
-      g.fillStyle = 'rgba(200,184,255,.055)';
-      g.beginPath(); g.moveTo(W * .05, 0); g.lineTo(W * .17, 0); g.lineTo(W * .02, H); g.lineTo(-W * .1, H); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(160,170,255,.04)';
-      g.beginPath(); g.moveTo(W * .31, 0); g.lineTo(W * .36, 0); g.lineTo(W * .24, H); g.lineTo(W * .19, H); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(8,6,44,.20)';
-      g.beginPath(); g.moveTo(W * .44, 0); g.lineTo(W * .5, 0); g.lineTo(W * .5, H); g.lineTo(W * .36, H); g.closePath(); g.fill();
+      const uv = g.createRadialGradient(W * .38, H * .72, 0, W * .38, H * .72, H * .48);
+      uv.addColorStop(0, 'rgba(162,96,255,.22)'); uv.addColorStop(.55, 'rgba(96,52,220,.08)'); uv.addColorStop(1, 'rgba(80,40,200,0)');
+      g.fillStyle = uv; g.fillRect(0, 0, W * .5, H);
+      // Geschliffene Edelstein-Facetten mit weichem Verlauf (statt harter Streifen)
+      const f1 = g.createLinearGradient(W * .04, 0, W * .18, H);
+      f1.addColorStop(0, 'rgba(220,235,255,.10)'); f1.addColorStop(.5, 'rgba(170,185,255,.04)'); f1.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = f1;
+      g.beginPath(); g.moveTo(W * .04, 0); g.lineTo(W * .18, 0); g.lineTo(W * .03, H); g.lineTo(-W * .09, H); g.closePath(); g.fill();
+      const f2 = g.createLinearGradient(W * .29, 0, W * .37, H);
+      f2.addColorStop(0, 'rgba(165,228,255,.085)'); f2.addColorStop(.55, 'rgba(160,170,255,.03)'); f2.addColorStop(1, 'rgba(140,120,255,0)');
+      g.fillStyle = f2;
+      g.beginPath(); g.moveTo(W * .30, 0); g.lineTo(W * .36, 0); g.lineTo(W * .24, H); g.lineTo(W * .18, H); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(6,6,42,.20)';
+      g.beginPath(); g.moveTo(W * .43, 0); g.lineTo(W * .5, 0); g.lineTo(W * .5, H); g.lineTo(W * .35, H); g.closePath(); g.fill();
       g.restore();
     }
     g.restore();
     g.restore();
   }
   sapphire(g, x, y, w, h, k = 1) { this.tanzanite(g, x, y, w, h, k); }   // alter Name bleibt als Alias, damit alle Aufrufer (select.js, lootui.js) weiter funktionieren
+  // Edelstein-Schliffkante für Saphir-/Tansanit-Glaskarten (einheitlich für Auswahlmenü, Shop/Vault, Story-Händler, Slots):
+  // feiner diagonaler Glasglanz, obere Lichtkante, geschliffener Außenrand, innere Haarlinie + 45°-Fasen-Glanzlichter.
+  crystalEdge(g, x, y, w, h, c = 16, col = '#7fe8ff', o = {}) {
+    const { sheen = true, inner = true, bevel = true, outer = true, rimAlpha = 1 } = o;
+    g.save();
+    if (sheen) {
+      g.save(); this.kChamfer(g, x, y, w, h, c); g.clip();
+      const sh = g.createLinearGradient(x, y, x + w, y + h * .7);
+      sh.addColorStop(0, 'rgba(225,242,255,.22)'); sh.addColorStop(.18, 'rgba(255,255,255,.04)'); sh.addColorStop(.52, 'rgba(255,255,255,0)');
+      sh.addColorStop(.84, 'rgba(170,130,255,.05)'); sh.addColorStop(1, 'rgba(140,225,255,.14)');
+      g.fillStyle = sh; g.fillRect(x, y, w, h);
+      // Feiner oberer Lichtreflex entlang der Glas-Oberkante
+      const topG = g.createLinearGradient(x + c, 0, x + w - c, 0);
+      topG.addColorStop(0, 'rgba(255,255,255,0)'); topG.addColorStop(.2, 'rgba(230,248,255,.52)');
+      topG.addColorStop(.5, 'rgba(180,242,255,.68)'); topG.addColorStop(.8, 'rgba(215,195,255,.45)'); topG.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = topG; g.fillRect(x + c, y + .6, Math.max(0, w - c * 2), 1.3);
+      g.restore();
+    }
+    if (outer) {
+      const og = g.createLinearGradient(x, y, x + w, y + h);
+      og.addColorStop(0, `rgba(220,244,255,${.62 * rimAlpha})`);
+      og.addColorStop(.35, `rgba(148,185,255,${.36 * rimAlpha})`);
+      og.addColorStop(.7, `rgba(166,125,255,${.40 * rimAlpha})`);
+      og.addColorStop(1, `rgba(127,232,255,${.58 * rimAlpha})`);
+      this.kChamfer(g, x + .5, y + .5, w - 1, h - 1, c);
+      g.strokeStyle = og; g.lineWidth = 1.1; g.stroke();
+    }
+    if (inner && w > 28 && h > 24) {
+      const pad = Math.min(6, Math.max(4, Math.round(c * .32))), ic = Math.max(4, c - pad * .7);
+      this.kChamfer(g, x + pad, y + pad, w - pad * 2, h - pad * 2, ic);
+      g.strokeStyle = col.length === 7 ? col + '5c' : col; g.lineWidth = .85; g.stroke();
+    }
+    // Präzisions-Glanzlichter auf den vier 45°-Fasen (wie geschliffener Saphir)
+    if (bevel && c >= 8) {
+      g.lineCap = 'round'; g.lineWidth = 1.35;
+      const b1 = Math.min(c * .78, 14);
+      g.strokeStyle = `rgba(235,250,255,${.72 * rimAlpha})`;
+      g.beginPath();
+      g.moveTo(x + .8, y + b1); g.lineTo(x + b1, y + .8);
+      g.moveTo(x + w - b1, y + .8); g.lineTo(x + w - .8, y + b1);
+      g.stroke();
+      g.strokeStyle = `rgba(148,236,255,${.52 * rimAlpha})`;
+      g.beginPath();
+      g.moveTo(x + .8, y + h - b1); g.lineTo(x + b1, y + h - .8);
+      g.moveTo(x + w - b1, y + h - .8); g.lineTo(x + w - .8, y + h - b1);
+      g.stroke();
+    }
+    g.restore();
+  }
   kChamfer(g, x, y, w, h, c = 10, flip = false) {
     // Alle vier Ecken abgeschnitten (Oktagon) – global für alle Glaspaneele und Karten. flip bleibt aus Kompatibilitätsgründen erhalten.
     g.beginPath();
@@ -435,7 +513,7 @@ export class Hud {
   }
   // ===== Knopf = 1:1 der Startmenü-Knopf (`#start .modes button`, styles/main.css V5/V7/V8/V9) =====
   // Form: Parallelogramm (Schräge = 12 px bei 58 px Höhe, d. h. 20,7 % der Höhe). Alle Knöpfe zeigen in dieselbe Richtung (Spitze unten links), nur o.flip spiegelt (rechte Gruppe der oberen Leiste).
-  // Farben: ungerade cyan 56,224,216 / gerade violett 150,105,255 (o.col wählt nur cyan oder violett).
+  // Farben: ungerade = Palette „Farbe A“ (Blau, siehe btnA) / gerade violett 150,105,255 (o.col wählt nur cyan oder violett).
   // Ruhe: Glas (backdrop blur 9 + saturate 1.65), Glanz-Verlauf (::before), Kante nur oben/unten (die Schrägen sind per clip-path beschnitten), Rand pulsiert 55 -> 95 %
   //       (demoGlowBox, 2,64 s), Innenleuchten, Laserlinie oben (laserGlassSweep, 2,2 s), Text mit Leuchten (demoGlowText).
   // .on: hellere Fläche, weiße Kante, stärkeres Innenleuchten (demoGlowBoxOn).
@@ -445,7 +523,7 @@ export class Hud {
     this.kReg(x, y, w, h);
     const { col = ICE, on = false, al = 1, blur = true } = o;
     const L = laserOf(o.laser || col), alt = L[0] === 166, mir = !!o.flip,   // alt = Farbe (violett), mir = Form: nur die rechte Gruppe (Start/Shop/Booster/Coins) ist gespiegelt, alle anderen Knöpfe zeigen gleich (greifen ineinander)
-      gz = alt ? '150,105,255' : '56,224,216', gl = alt ? '222,205,255' : '200,255,251', GH = alt ? 262 : 176,
+      A = btnA(), gz = alt ? '150,105,255' : A.gz, gl = alt ? '222,205,255' : A.gl, GH = alt ? 262 : A.GH,
       sk = Math.max(3, Math.round(h * 0.207)),
       hv = o.hot !== undefined ? o.hot : this.kHot(x, y, w, h),
       sc = (g.getTransform && g.getTransform().a) || 1,   // shadowBlur zählt in Gerätepixeln -> mit dem Canvas-Maßstab skalieren
@@ -476,70 +554,88 @@ export class Hud {
     g.save(); g.globalAlpha = al;
     if (blur) this.backdropBlur(g, x, y, w, h, sk, false, 9, path, 1.65);
     g.globalAlpha = al;
-    // Grundfläche
+    // Grundfläche: tiefes, geschliffenes Tansanit-/Saphirglas mit leichtem Lichtreflex
     path();
     const base = g.createLinearGradient(0, y, 0, y + h);
-    if (on) { base.addColorStop(0, 'rgba(105,172,240,.14)'); base.addColorStop(1, 'rgba(105,172,240,.14)'); }   // einfarbig, kein Weiß->Schwarz-Verlauf
-    else { base.addColorStop(0, 'rgba(94,154,210,.075)'); base.addColorStop(1, 'rgba(94,154,210,.075)'); }
+    if (on) {
+      base.addColorStop(0, `rgba(${gl},.22)`);
+      base.addColorStop(.42, `rgba(${gz},.18)`);
+      base.addColorStop(1, 'rgba(14,18,56,.46)');
+    } else {
+      base.addColorStop(0, `rgba(${gl},.11)`);
+      base.addColorStop(.46, 'rgba(34,46,112,.22)');
+      base.addColorStop(1, 'rgba(10,12,42,.38)');
+    }
     if (!o.nofill) { g.fillStyle = base; g.fill(); }   // o.nofill = Knopf ohne Hintergrundfläche (z. B. Item-Leiste)
     if (hv) {   // Hover: Farbfläche (linear) + heller radialer Kern (130 % x 150 %)
       g.save(); path(); g.clip();
       const lg = g.createLinearGradient(0, y, 0, y + h);
-      lg.addColorStop(0, hsl(72, .5)); lg.addColorStop(.42, hsl(30, .9, 95)); lg.addColorStop(1, hsl(13, .96, 90));
+      lg.addColorStop(0, hsl(76, .58)); lg.addColorStop(.42, hsl(34, .92, 95)); lg.addColorStop(1, hsl(15, .96, 90));
       g.fillStyle = lg; g.fillRect(x, y, w, h);
-      g.translate(x + w / 2, y + h / 2); g.scale(w * 1.3, h * 1.5);
+      g.translate(x + w / 2, y + h / 2); g.scale(w * 1.32, h * 1.52);
       const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      rg.addColorStop(0, hsl(92, Math.min(1, .55 * gi))); rg.addColorStop(.34, hsl(68, Math.min(1, .45 * gi))); rg.addColorStop(.68, hsl(46, .28)); rg.addColorStop(1, hsl(32, .4));
+      rg.addColorStop(0, hsl(94, Math.min(1, .62 * gi))); rg.addColorStop(.34, hsl(70, Math.min(1, .48 * gi))); rg.addColorStop(.68, hsl(48, .3)); rg.addColorStop(1, hsl(32, .42));
       g.fillStyle = rg; g.fillRect(-1, -1, 2, 2);
       g.restore();
     }
-    // Glanz (::before): 112°-Verlauf + senkrechter Verlauf, etwas eingerückt
+    // Glanz (::before): 112°-Verlauf + senkrechter Kristallglanz, etwas eingerückt
     if (!o.nofill) {
-    g.save(); path(4, 2); g.clip();
+    g.save(); path(3, 1.5); g.clip();
     const ang = 112 * Math.PI / 180, dx = Math.sin(ang), dy = -Math.cos(ang), len = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2;
     const sh = g.createLinearGradient(cx - dx * len / 2, cy - dy * len / 2, cx + dx * len / 2, cy + dy * len / 2);
-    sh.addColorStop(0, `rgba(255,255,255,${on ? .34 : .30})`); sh.addColorStop(.17, 'rgba(255,255,255,0)'); sh.addColorStop(.67, 'rgba(255,255,255,0)'); sh.addColorStop(1, `rgba(255,255,255,${on ? .12 : .10})`);
+    sh.addColorStop(0, `rgba(255,255,255,${on ? .38 : .32})`); sh.addColorStop(.18, 'rgba(255,255,255,0)'); sh.addColorStop(.67, 'rgba(255,255,255,0)'); sh.addColorStop(1, `rgba(${gl},${on ? .18 : .14})`);
     g.fillStyle = sh; g.fillRect(x, y, w, h);
     const sv = g.createLinearGradient(0, y, 0, y + h);
-    sv.addColorStop(0, 'rgba(255,255,255,.14)'); sv.addColorStop(.42, 'rgba(255,255,255,0)'); sv.addColorStop(1, 'rgba(9,14,29,.08)');
+    sv.addColorStop(0, 'rgba(255,255,255,.18)'); sv.addColorStop(.42, 'rgba(255,255,255,0)'); sv.addColorStop(.82, 'rgba(9,14,29,.08)'); sv.addColorStop(1, `rgba(${gz},${on || hv ? .24 : .12})`);
     g.fillStyle = sv; g.fillRect(x, y, w, h);
     g.restore();
     }
     // Innenleuchten + Kante
     if (hv) {
-      g.save(); path(); g.clip(); g.fillStyle = hsl(98, .95); g.fillRect(x, y, w, 1); g.restore();
+      g.save(); path(); g.clip(); g.fillStyle = hsl(98, .98); g.fillRect(x, y, w, 1.2); g.restore();
       const hs = (l, a, bl) => { g.save(); path(); g.clip(); g.beginPath(); g.rect(x - 220, y - 220, w + 440, h + 440); rr(); g.shadowColor = hsl(l, a); g.shadowBlur = bl * sc; g.fillStyle = '#000'; g.fill('evenodd'); g.restore(); };
-      hs(78, Math.min(1, .6 * gi), 16); hs(62, Math.min(1, .45 * gi), 44);
+      hs(78, Math.min(1, .64 * gi), 16); hs(62, Math.min(1, .48 * gi), 44);
     } else if (on) {
-      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(x, y, w, 1); g.restore();
-      g.save(); path(); g.clip(); g.strokeStyle = `rgba(${gz},${.65 + .30 * pb})`; g.lineWidth = 1; g.beginPath(); rr(1.5); g.stroke(); g.restore();
-      ins(gz, .38 + .22 * pb, 34 + 14 * pb);
-      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(x, y, w, h); g.restore();   // filter: brightness(1.3)
+      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(x, y, w, 1.1); g.restore();
+      ins(gz, .42 + .24 * pb, 32 + 14 * pb);
+      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(x, y, w, h); g.restore();
     } else {
-      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.62)'; g.fillRect(x, y, w, 1); g.restore();
-      g.save(); path(); g.clip(); g.strokeStyle = `rgba(${gz},${.30 + .40 * pb})`; g.lineWidth = 1; g.beginPath(); rr(1.5); g.stroke(); g.restore();
-      ins(gz, .20 + .22 * pb, 22 + 16 * pb);
+      g.save(); path(); g.clip(); g.fillStyle = 'rgba(255,255,255,.68)'; g.fillRect(x, y, w, 1); g.restore();
+      ins(gz, .22 + .22 * pb, 22 + 14 * pb);
     }
-    // Rand: 1-px-Rechteck mit 3 px Radius, von der Schräge beschnitten -> nur oben und unten, an den Spitzen leicht um die Ecke geschwungen, nicht durchgehend
-    g.save(); path(); g.clip();
-    g.strokeStyle = hv ? hsl(93, 1) : on ? `rgba(${gl},${.85 + .15 * pb})` : `rgba(${gz},${.55 + .40 * pb})`;
-    g.lineWidth = .6; g.beginPath(); rr(.3); g.stroke();   // feiner Rand (0,6 px statt 1 px)
-    g.restore();
-    // Laserlinie oben (::after): 7 % bis 93 %, im Original 2 px auf 58 px Höhe -> hier mit der Knopfhöhe skaliert (dünn), Schein ebenfalls skaliert, pulsiert (laserGlassSweep)
+    // Präzise geschliffene Parallelogramm-Kante rundum (inklusive der Schrägen!)
     {
-      const kh = Math.min(1, h / 58), lx = x + w * .07, lw = w * .86, ly = y + Math.max(2, 3 * kh + .5), th = Math.max(.8, 2 * kh), rl = g.createLinearGradient(lx, 0, lx + lw, 0);
-      rl.addColorStop(0, 'rgba(255,255,255,0)'); rl.addColorStop(.18, '#fff'); rl.addColorStop(.5, `rgb(${gz})`); rl.addColorStop(.82, '#fff'); rl.addColorStop(1, 'rgba(255,255,255,0)');
+      const rim = g.createLinearGradient(x, y, x, y + h);
+      if (hv) { rim.addColorStop(0, hsl(96, 1)); rim.addColorStop(.5, hsl(80, .95)); rim.addColorStop(1, hsl(90, .95)); }
+      else if (on) { rim.addColorStop(0, `rgba(255,255,255,${.92 + .08 * pb})`); rim.addColorStop(.5, `rgba(${gl},${.85 + .15 * pb})`); rim.addColorStop(1, `rgba(${gz},${.88 + .12 * pb})`); }
+      else { rim.addColorStop(0, `rgba(${gl},${.72 + .22 * pb})`); rim.addColorStop(.5, `rgba(${gz},${.52 + .34 * pb})`); rim.addColorStop(1, `rgba(${gz},${.64 + .28 * pb})`); }
+      g.save(); path(.5, .5); g.strokeStyle = rim; g.lineWidth = hv ? 1.25 : on ? 1.05 : .85; g.stroke(); g.restore();
+    }
+    // Laserlinie oben (::after) mit sanft wanderndem Lichtpunkt + zarter Bodenreflex bei on/hover
+    {
+      const kh = Math.min(1, h / 58), lx = x + w * .08, lw = w * .84, ly = y + Math.max(1.8, 2.8 * kh + .4), th = Math.max(.9, 1.9 * kh);
+      const sw = ((now * .42 + x * .002) % 1), rl = g.createLinearGradient(lx, 0, lx + lw, 0);
+      rl.addColorStop(0, 'rgba(255,255,255,0)');
+      rl.addColorStop(.16, 'rgba(255,255,255,.85)');
+      rl.addColorStop(Math.max(.2, Math.min(.8, sw)), '#ffffff');
+      rl.addColorStop(.84, `rgba(${gz},.92)`);
+      rl.addColorStop(1, 'rgba(255,255,255,0)');
       g.save(); path(); g.clip();
-      g.globalAlpha = al * (.55 + .4 * ls); g.fillStyle = rl; g.shadowColor = `rgb(${gz})`; g.shadowBlur = 10 * kh * sc; g.fillRect(lx, ly, lw, th);
+      g.globalAlpha = al * (.6 + .38 * ls); g.fillStyle = rl; g.shadowColor = `rgb(${gz})`; g.shadowBlur = 10 * kh * sc; g.fillRect(lx, ly, lw, th);
+      if (on || hv) {
+        const bl = g.createLinearGradient(lx, 0, lx + lw, 0);
+        bl.addColorStop(0, 'rgba(255,255,255,0)'); bl.addColorStop(.5, hv ? hsl(86, .95) : `rgba(${gl},.75)`); bl.addColorStop(1, 'rgba(255,255,255,0)');
+        g.globalAlpha = al * (hv ? .9 : .65); g.fillStyle = bl; g.fillRect(lx, y + h - Math.max(1.6, 2.2 * kh), lw, Math.max(.8, 1.3 * kh));
+      }
       g.restore();
     }
     g.restore();
     return { hv, gi, pb, gz, GH, alt, mir, sc, hsl };
   }
-  // Knopf + Beschriftung wie `.mname` im Startmenü: Orbitron 700, Versalien, Laufweite .15em, weiß mit pulsierendem Leuchten (demoGlowText); Hover: Text-Bloom
+  // Knopf + Beschriftung wie `.mname` im Startmenü: Orbitron 700, Versalien, Laufweite .15em, Mint (NEON_MINT) mit pulsierendem Leuchten (demoGlowText); Hover: Text-Bloom
   kBtn(g, x, y, w, h, label, o = {}) {
     const { al = 1, dim = false } = o;
-    const a = dim ? al * .55 : al;
+    const a = dim ? al * .64 : al;
     const hv = this.kHot(x, y, w, h);
     const st = this.kPlate(g, x, y, w, h, { ...o, al: a, hot: hv }), sk = Math.max(3, Math.round(h * 0.207)), sc = st.sc;
     let size = o.size || Math.round(h * 0.40);
@@ -551,10 +647,12 @@ export class Hud {
       g.font = `700 ${size}px ${F_TECH}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       if ('letterSpacing' in g) g.letterSpacing = sp + 'px';
       const cx = x + w / 2 + sp / 2, cy = y + h / 2 + size * 0.36, gz = st.gz, pb = st.pb, gi = st.gi;
-      g.fillStyle = dim && !st.hv ? '#c9d4e0' : '#f8fdff';
+      // Knackiger dunkler Kontrastschatten für gestochen scharfe Lesbarkeit auf jedem Hintergrund
+      g.fillStyle = 'rgba(2,4,16,.88)'; g.shadowColor = 'rgba(0,0,12,.9)'; g.shadowBlur = 3 * sc; g.fillText(label, cx, cy + 1);
+      g.fillStyle = st.hv ? '#e8fffb' : NEON_MINT;
       const lay = st.hv
-        ? [[64, st.hsl(50, .5 * gi)], [36, st.hsl(58, .8 * gi)], [18, st.hsl(68, .95 * gi)], [8, st.hsl(86, 1)], [2, '#fff']]
-        : [[34 + 12 * pb, `rgba(${gz},${.35 + .30 * pb})`], [20 + 8 * pb, `rgba(${gz},${.65 + .30 * pb})`], [10 + 4 * pb, `rgba(${gz},${.95 + .05 * pb})`], [3, '#fff']];
+        ? [[56, st.hsl(52, .52 * gi)], [30, st.hsl(62, .82 * gi)], [14, st.hsl(72, .95 * gi)], [6, st.hsl(88, 1)], [2, NEON_MINT]]
+        : [[28 + 12 * pb, `rgba(${gz},${.35 + .30 * pb})`], [16 + 8 * pb, `rgba(${gz},${.65 + .30 * pb})`], [8 + 4 * pb, `rgba(${gz},${.95 + .05 * pb})`], [2.5, NEON_MINT]];
       for (const [bl, c] of lay) { g.shadowColor = c; g.shadowBlur = bl * sc; g.fillText(label, cx, cy); }
     });
     g.restore();
@@ -595,17 +693,24 @@ export class Hud {
     }
     g.restore();
   }
-  // Wertebalken in Glasoptik (Glasröhre: Mulde mit Innenschatten, getönte Füllung, Glanzstreifen, Perle an der Spitze)
+  // Wertebalken in edler Saphirglas-Optik (eingelassene Glasröhre, segmentierte Teilung, leuchtende Füllung, strahlende Spitze)
   kBar(g, x, y, w, h, v, col, t = 0, sk = 5) {
-    v=hclamp(v,0,1);const fk=glitchFk(),ga=Math.min(1,.62+fk*.4);g.save();para(g,x,y,w,h,sk);g.fillStyle='rgba(1,5,11,.96)';g.fill();
-    g.save();g.shadowColor=col;g.shadowBlur=8*(.5+fk*.6);g.strokeStyle=col+'88';g.lineWidth=1;para(g,x,y,w,h,sk);g.stroke();g.restore();   // Schein in Leistenfarbe, pulsiert mit dem Titel-Flimmern
+    v=hclamp(v,0,1);const fk=glitchFk(),ga=Math.min(1,.68+fk*.34);g.save();
+    para(g,x,y,w,h,sk);
+    const bg=g.createLinearGradient(0,y,0,y+h);bg.addColorStop(0,'rgba(4,8,28,.92)');bg.addColorStop(1,'rgba(12,18,52,.82)');
+    g.fillStyle=bg;g.fill();
+    g.save();g.shadowColor=col;g.shadowBlur=9*(.5+fk*.5);g.strokeStyle=col+'77';g.lineWidth=1;para(g,x,y,w,h,sk);g.stroke();g.restore();
     g.save();para(g,x+1,y+1,w-2,h-2,Math.max(1,sk-1));g.clip();const fw=w*v;
-    if(fw>1){const fg=g.createLinearGradient(x,y,x+fw,y);fg.addColorStop(0,col+'55');fg.addColorStop(.72,col+'d8');fg.addColorStop(1,'#eaffff');g.fillStyle=fg;g.fillRect(x,y,fw,h);
-      const shine=g.createLinearGradient(0,y,0,y+h);shine.addColorStop(0,'rgba(255,255,255,.62)');shine.addColorStop(.38,'rgba(255,255,255,.12)');shine.addColorStop(1,'rgba(0,0,0,.32)');g.fillStyle=shine;g.fillRect(x,y,fw,h);
-      if(ga<1){g.fillStyle=`rgba(0,0,10,${(1-ga)*.6})`;g.fillRect(x,y,fw,h)}
-      if(fk>.95){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.5,(fk-.95)*2.5);g.fillStyle=fg;g.fillRect(x,y,fw,h);g.restore()}
-      const sx=x+((t*1.2+x*.03)%(Math.max(1,fw+28)))-14;g.fillStyle='rgba(255,255,255,.35)';g.fillRect(sx,y,2,h)}
-    g.restore();g.strokeStyle='rgba(155,210,225,.62)';g.lineWidth=.8;para(g,x,y,w,h,sk);g.stroke();g.restore();
+    if(fw>1){const fg=g.createLinearGradient(x,y,x+fw,y);fg.addColorStop(0,col+'55');fg.addColorStop(.68,col+'e0');fg.addColorStop(.94,'#e8ffff');fg.addColorStop(1,'#ffffff');g.fillStyle=fg;g.fillRect(x,y,fw,h);
+      const shine=g.createLinearGradient(0,y,0,y+h);shine.addColorStop(0,'rgba(255,255,255,.68)');shine.addColorStop(.42,'rgba(255,255,255,.12)');shine.addColorStop(1,'rgba(0,0,12,.28)');g.fillStyle=shine;g.fillRect(x,y,fw,h);
+      if(ga<1){g.fillStyle=`rgba(0,0,12,${(1-ga)*.48})`;g.fillRect(x,y,fw,h)}
+      if(fk>.95){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.45,(fk-.95)*2.2);g.fillStyle=fg;g.fillRect(x,y,fw,h);g.restore()}
+      const sx=x+((t*1.1+x*.03)%(Math.max(1,fw+32)))-16;const gl=g.createLinearGradient(sx-6,0,sx+6,0);gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(.5,'rgba(255,255,255,.55)');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(sx-6,y,12,h);
+      // Leuchtende Spitze am Balkenende
+      g.fillStyle='#ffffff';g.fillRect(x+fw-2,y,2,h)}
+    // Feine Glas-Segmente
+    g.fillStyle='rgba(6,8,28,.34)';for(let xx=x+Math.max(14,w/8);xx<x+w-4;xx+=Math.max(14,w/8))g.fillRect(xx,y,1,h);
+    g.restore();g.strokeStyle='rgba(190,235,255,.66)';g.lineWidth=.8;para(g,x,y,w,h,sk);g.stroke();g.restore();
   }
   // Untertitel mit auslaufenden Haarlinien und Rauten links/rechts (wie „ROUND 1“ im HUD)
   kSub(g, s, cx, y, size, col, sp = 4, t = 0, glow = null) {
@@ -697,23 +802,21 @@ export class Hud {
     g.restore();
   }
   // Stern (Rundensieg): on = Kristall-Verlauf mit Glow, sonst nur dunkler Umriss
+  // Rundensieg-Symbol: lateinisches Kreuz (aufrecht, Längsbalken länger, Querbalken im oberen Drittel). Gewonnen = leuchtend in Spielerfarbe, offen = dunkler Umriss.
   skull(g, x, y, s, on, P, rot = 0) {
     g.save();
     g.translate(x, y);
-    g.rotate(rot);
-    const R = s * 0.62, r = s * 0.26;
+    const H = s * 1.3, t = s * 0.11, a = s * 0.4, top = -H / 2, cy = top + H * 0.3;   // Gesamthöhe, halbe Balkenbreite, halbe Querbalken-Breite, Mitte des Querbalkens
     const shape = () => {
       g.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const a = -Math.PI / 2 + (k * Math.PI) / 5, d = k % 2 ? r : R;
-        k ? g.lineTo(Math.cos(a) * d, Math.sin(a) * d) : g.moveTo(Math.cos(a) * d, Math.sin(a) * d);
-      }
+      const pts = [[-t, top], [t, top], [t, cy - t], [a, cy - t], [a, cy + t], [t, cy + t], [t, H / 2], [-t, H / 2], [-t, cy + t], [-a, cy + t], [-a, cy - t], [-t, cy - t]];
+      pts.forEach(([px, py], k) => (k ? g.lineTo(px, py) : g.moveTo(px, py)));
       g.closePath();
     };
     if (on) {
       g.shadowColor = P.glow;
       g.shadowBlur = s * 0.55;
-      const gr = g.createLinearGradient(0, -R, 0, R * 0.8);
+      const gr = g.createLinearGradient(0, top, 0, H / 2);
       gr.addColorStop(0, "#ffffff");
       gr.addColorStop(0.55, P.a);
       gr.addColorStop(1, P.b);
@@ -1150,11 +1253,11 @@ export class Hud {
     g.globalCompositeOperation = "source-over";
     const nw = g.measureText(nm);
     g.restore();
-    // Rundensiege: Sterne (gewonnen = leuchtend, noch offen = dunkle Umrisse)
+    // Rundensiege: Kreuze (gewonnen = leuchtend, noch offen = dunkle Umrisse)
     for (let k = 0; k < (noWins ? 0 : ROUND.wins); k++) {
       const on = k < f.wins,
-        px = mx(HB.x + HB.w - 10 - k * 22);
-      this.skull(g, px, 60, 19, on, P, m * (k ? 0.05 : -0.06));
+        px = mx(HB.x + HB.w - 10 - k * 17);
+      this.skull(g, px, 60, 13, on, P);   // aufrecht, ohne Neigung
     }
     g.restore();
   }
@@ -1585,10 +1688,8 @@ export class Hud {
     g.strokeStyle = "hsla(275,70%,6%,1)";
     g.strokeText(text, cx, y);
     const gr = g.createLinearGradient(cx - w * 0.5, y - s * 0.4, cx + w * 0.5, y + s * 0.4);
-    gr.addColorStop(0, "hsla(268,100%,56%,1)");
-    gr.addColorStop(0.38, "hsla(264,100%,46%,1)");
-    gr.addColorStop(0.5, "#fff");
-    gr.addColorStop(0.62, "hsla(218,100%,62%,1)");
+    gr.addColorStop(0, "hsla(268,100%,56%,1)");   // wie das Logo (titlefx.js): Lila → Blau ohne Weiß in der Mitte, das Blau setzt spät ein (mehr Lila)
+    gr.addColorStop(0.76, "hsla(218,100%,62%,1)");
     gr.addColorStop(1, "hsla(222,100%,50%,1)");
     g.fillStyle = gr;
     g.fillText(text, cx, y);
@@ -1605,7 +1706,7 @@ export class Hud {
     g.restore();
     const rim = g.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
     rim.addColorStop(0, "hsla(268,100%,60%,1)");
-    rim.addColorStop(0.5, "#fff");
+    rim.addColorStop(0.58, "hsla(268,100%,60%,1)");   // Kontur bleibt länger lila
     rim.addColorStop(1, "hsla(220,100%,60%,1)");
     g.lineWidth = Math.max(1, s * 0.022);
     g.strokeStyle = rim;
@@ -1662,6 +1763,17 @@ export class Hud {
   // ---------- Combo-Zähler (clean, ohne Boxen) ----------
   combos(g, game, t) {
     const { W } = this;
+    // Runde vorbei (K.O., Ergebnis, Match, Story-Ende): Combo sofort ausblenden, damit die Siegespose frei bleibt.
+    // Läuft über game.frame (zählt auch im Hitstop), damit der Fade nicht durch die K.O.-Verzögerung blockiert wird.
+    const over = game.phase === "ko" || game.phase === "result" || game.phase === "match" || game.phase === "storyover";
+    const fr = game.frame | 0;
+    if (over && !this._comboWasOver) this._comboOverFrom = fr;
+    this._comboWasOver = over;
+    const overFade = over ? hclamp(1 - (fr - (this._comboOverFrom || 0)) / 8, 0, 1) : 1;
+    if (overFade <= 0.01) {
+      this.prevHits = [0, 0];
+      return;
+    }
     game.fighters.forEach((v, i) => {
       const att = i ? 0 : 1,
         c =
@@ -1693,7 +1805,7 @@ export class Hud {
         num = String(c.hits),
         nw = this.mw(g, num, 46, 500);
       g.save();
-      g.globalAlpha = fade;
+      g.globalAlpha = fade * overFade;
       g.translate(x + ox, y + oy);
       g.scale(sc, sc);
       g.rotate(-dir * 0.04);
@@ -1772,7 +1884,9 @@ export class Hud {
     // Alles im gleichen Blitz-Look wie K.O. / FIGHT!; keine kleinen Zusatztexte, Weiter/Revanche laufen über die Knöpfe unten.
     if (ph === "ko" || ph === "result" || ph === "match") {
       const KY = 118, A = game.arcade;   // K.O. weit oben, damit die Siegerpose der Kämpfer frei bleibt
-      drawKO(g, W / 2, KY, game.timedOut ? 56 : 72, game.timedOut ? "TIME UP" : game.melee ? "GAME!" : "K.O.");
+      // Entscheidet dieser Sieg den Kampf (zweiter Rundensieg), steht statt K.O. „R.I.P.“; die Siege werden erst nach der K.O.-Phase gezählt, daher dort +1.
+      const wn = game.winner, rip = !game.melee && !game.timedOut && wn && (wn.wins + (ph === "ko" ? 1 : 0)) >= ROUND.wins;
+      drawKO(g, W / 2, KY, game.timedOut ? 56 : 72, game.timedOut ? "TIME UP" : game.melee ? "GAME!" : rip ? "R.I.P." : "K.O.");
       if (ph !== "ko") {
         const w = game.winner || (ph === "match" ? game.fighters.find((f) => f.wins >= ROUND.wins) : null),
           nm = w ? w.char.name.toUpperCase() + (ph === "match" && !A ? " WINS THE MATCH" : " WINS") : "DRAW";
