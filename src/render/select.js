@@ -44,11 +44,11 @@ export function hitEdit(lx,ly){const r=editRect();return lx>=r.x&&lx<=r.x+r.w&&l
 // Melee-Optionen als klickbare Felder (Spieler 2 Mensch/CPU, CPU-Stärke, Stocks)
 // „GEGEN CPU“ sitzt in der oberen Leiste auf dem (im Melee freien) SHOP-Platz = Spiegel von „2 SPIELER“ links (gleiche Geometrie wie topBtn(1) in lootui.js).
 // CPU-Stärke und Stocks erscheinen erst bei aktivem CPU in einer zweiten Reihe darunter, rechtsbündig mit COINS.
-export const MELEE_OPTS=[{x:724.5,y:12,w:73.5,h:26},{x:724.5,y:46,w:110.5,h:26},{x:835.5,y:46,w:110.5,h:26}];
+export const MELEE_OPTS=[{x:724.5,y:12,w:73.5,h:20},{x:724.5,y:40,w:110.5,h:20},{x:835.5,y:40,w:110.5,h:20}];
 export function hitMeleeOpt(lx,ly,cpu=true){for(let i=0;i<3;i++){if(i&&!cpu)break;const r=MELEE_OPTS[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
 // Obere Leiste: 4 Knöpfe à 73,5 px, Abstand 0,5 px (ursprünglich 6–9 px); die rechte Gruppe in lootui.js (topBtn) ist das Spiegelbild
-export const MODE_PILL={x:14,y:12,w:295.5,h:26};
-export const modeBtnRect=i=>({x:14+i*74,y:12,w:73.5,h:26});
+export const MODE_PILL={x:14,y:12,w:295.5,h:20};
+export const modeBtnRect=i=>({x:14+i*74,y:12,w:73.5,h:20});
 export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie hitChapter
 // Banderole am unteren Bildrand aller Auswahlmenüs: zwei direkte Links (meine anderen Webseiten), Optik wie die Überschrift „WÄHLE DEINEN KÄMPFER“ (Neon-Mint, Leuchten, Glitch).
 // Links und rechts neben dem Tastenhinweis (Mitte, DOM). Text, Adresse und Lage hier ändern; cx = Mitte des Links.

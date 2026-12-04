@@ -65,7 +65,7 @@ export const shopArrowRects=()=>{const V=shopViewport(),y=V.y+V.h/2-18;return[{x
 export const hitShopArrow=(lx,ly)=>{const a=shopArrowRects();return inR(a[0],lx,ly)?-1:inR(a[1],lx,ly)?1:0};
 export const shopBackRect=()=>({x:W/2-80,y:H-84,w:160,h:28});
 // Leiste oben rechts (STARTSEITE · SHOP · BOOSTER · COINS): exakt an der Mittelachse gespiegelte Modus-Leiste links (MODE_PILL in select.js: gleiche Knopfgröße, gleiche Abstände, gleiche Höhe, gleicher Abstand zum Titel)
-const topBtn=i=>{const k=3-i,w=73.5,x=14+k*74;return{x:W-(x+w),y:12,w,h:26}};   // Spiegel der Modus-Leiste (select.js modeBtnRect): 73,5 px breit, 0,5 px Abstand
+const topBtn=i=>{const k=3-i,w=73.5,x=14+k*74;return{x:W-(x+w),y:12,w,h:20}};   // Spiegel der Modus-Leiste (select.js modeBtnRect): 73,5 px breit, 0,5 px Abstand
 export const shopSelRect=()=>topBtn(1);
 export const hitShopSel=(lx,ly)=>inR(shopSelRect(),lx,ly);
 export const startSelRect=()=>topBtn(0);   // „STARTSEITE“: 1. Knopf der Leiste (Spiegel von MELEE links), führt zurück zur Startseite mit dem Demokampf

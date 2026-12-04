@@ -521,7 +521,7 @@ export class Hud {
     // Rand: 1-px-Rechteck mit 3 px Radius, von der Schräge beschnitten -> nur oben und unten, an den Spitzen leicht um die Ecke geschwungen, nicht durchgehend
     g.save(); path(); g.clip();
     g.strokeStyle = hv ? hsl(93, 1) : on ? `rgba(${gl},${.85 + .15 * pb})` : `rgba(${gz},${.55 + .40 * pb})`;
-    g.lineWidth = 1; g.beginPath(); rr(.5); g.stroke();
+    g.lineWidth = .6; g.beginPath(); rr(.3); g.stroke();   // feiner Rand (0,6 px statt 1 px)
     g.restore();
     // Laserlinie oben (::after): 7 % bis 93 %, im Original 2 px auf 58 px Höhe -> hier mit der Knopfhöhe skaliert (dünn), Schein ebenfalls skaliert, pulsiert (laserGlassSweep)
     {
