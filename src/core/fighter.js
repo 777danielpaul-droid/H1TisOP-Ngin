@@ -1,4 +1,4 @@
-import{AIR,BARRIER,BOUNCE,COMBO_FINISH,GROUND,MELEE,PHYS,SPAM,STAMINA,WALL_L,WALL_R,WORLD}from'./config.js';
+import{AIR,BARRIER,BOUNCE,COMBO_FINISH,GROUND,MELEE,PHYS,SPAM,STAMINA,W,WALL_L,WALL_R,WORLD}from'./config.js';
 import{freshStats}from'./score.js';
 const K1={regen:1,delay:1,empty:1,rest:1};   // Ausdauer-Regler (Menü) – Standardfaktoren, siehe Game.stamTune
 import{Hitbox}from'./hitbox.js';
@@ -273,6 +273,8 @@ export class Fighter{
   else if(this.x<A.l||this.x>A.r){const edge=this.x<A.l?A.l:A.r,over=this.x-edge,fast=Math.abs(this.vx);
    if(hurt){this.x=edge;if(fast>BARRIER.impactV)A.hitWall(game,this,(fast-BARRIER.impactV+1)*BARRIER.impactMul);this.x=edge+over} // Treffer dürfen über die frühere Wandlinie hinausfliegen.
    else this.x=edge}
+  {const cam=game.camera;if(!M&&!game.story&&cam&&cam.fixedZoom&&!cam.cine){const hw=W/2/cam.zoom-26,l=cam.x-hw,r=cam.x+hw;   // Bildrand-Begrenzung (normaler Kampf): auch Weggeschlagene können nicht aus dem Bild fliegen, sie stoppen am sichtbaren Rand (Körperhälfte bleibt im Bild)
+   if(this.x<l){this.x=l;if(this.vx<0)this.vx=0}else if(this.x>r){this.x=r;if(this.vx>0)this.vx=0}}}
   this.ceiling(game,px);
   this.wallHit=false;const T=this.terrain;   // Story-Kanten: eine höhere Ebene ist von unten eine Wand (wallHit = die KI springt dann hinauf)
   if(T&&!M&&this.x!==px){const nx=T.block(px,this.x,this.y);if(nx!==this.x){this.x=nx;this.vx=0;this.wallHit=true}}

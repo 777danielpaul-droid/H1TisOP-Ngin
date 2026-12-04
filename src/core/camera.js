@@ -9,6 +9,10 @@ const groundLock=(zoom)=>GROUND-(GROUND-H/2)/zoom;   // Bei jedem Zoom bleibt di
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export class Camera{
  constructor(){this.x=W/2;this.y=H/2;this.zoom=1;this.punch=0;this.cine=null;this.melee=false;this.fixedZoom=false;this.follow=false;this.limitX=0;this.locked=null;this.target={x:W/2,y:H/2,zoom:1}}
+ // Luftkampf (normaler Kampf): sind BEIDE Kämpfer in der Luft, steigt die Kamera mit (Körpermitte beider + etwas Luft, Köpfe behalten Abstand zum Bildrand oben);
+ // sonst bleibt der Boden-Anker (groundLock). Nur nach oben, nie unter den Boden-Anker; die weiche Nachführung macht update().
+ airY(al){const gl=groundLock(1);if(al.length<2||al.some(f=>f.grounded))return gl;let top=1e9,yc=0;for(const f of al){const sz=(f.char&&f.char.size)||1;top=Math.min(top,f.y-165*sz);yc+=f.y-80*sz}yc/=al.length;
+  return Math.max(WORLD.y0+H/2,Math.min(gl,yc+40,top-CAMERA.headroom+H/2))}
  // Zielwerte aus der Bounding-Box beider Kämpfer: Breite (Abstand) UND Höhe (Sprünge) bestimmen den Zoom.
  get wd(){return this.melee?MWORLD:WORLD}
  // Melee: Plattform bleibt immer im Bild; Kämpfer (auch weit draußen, begrenzt auf die Blast-Zonen) werden mit eingerahmt, Tote ignoriert
@@ -25,12 +29,12 @@ export class Camera{
    this.span=lo>hi?null:{min:lo,max:hi};
    return{x:lo>hi?(lo+hi)/2:clamp(p.x+p.facing*70,lo,hi),y:Math.min(H-hh,Math.max(sf,p.y)-.24*hh)-Math.max(0,Math.min(JUMP_RISE,(sf-p.y)*.7)),zoom}}const C=CAMERA;let minX=1e9,maxX=-1e9,minTop=1e9;
   // Titel-Demo (render/renderer.js drawDemo): Kamera folgt der Mitte aller Kämpfer und darf höchstens limitX nach links/rechts, genau bis zum Rand des Hintergrundbildes
-  if(this.fixedZoom&&this.follow&&this.limitX>0){const al=fighters.filter(f=>f.dead<=0);if(!al.length)return{x:this.x,y:groundLock(1),zoom:1};const mx=(Math.min(...al.map(f=>f.x))+Math.max(...al.map(f=>f.x)))/2;return{x:clamp(mx,W/2-this.limitX,W/2+this.limitX),y:groundLock(1),zoom:1}}
+  if(this.fixedZoom&&this.follow&&this.limitX>0){const al=fighters.filter(f=>f.dead<=0);if(!al.length)return{x:this.x,y:groundLock(1),zoom:1};const mx=(Math.min(...al.map(f=>f.x))+Math.max(...al.map(f=>f.x)))/2;return{x:clamp(mx,W/2-this.limitX,W/2+this.limitX),y:this.airY(al),zoom:1}}
   if(this.fixedZoom){const focus=fighters.filter(f=>f.dead<=0&&!['airhit','tumble','ko','knockdown','wakeup'].includes(f.state));
    if(focus.length){let minF=Math.min(...focus.map(f=>f.x-70)),maxF=Math.max(...focus.map(f=>f.x+70)),x=this.x,left=120,right=W-120,minS=minF-x+W/2,maxS=maxF-x+W/2;
     if(minS<left&&maxS<=right)x=minF+W/2-left;else if(maxS>right&&minS>=left)x=maxF+W/2-right;
-    x=clamp(x,WORLD.x0+W/2,WORLD.x1-W/2);this.span=this.versusSpan();return{x,y:groundLock(1),zoom:1}}
-   this.span=this.versusSpan();return{x:this.x,y:groundLock(1),zoom:1}}
+    x=clamp(x,WORLD.x0+W/2,WORLD.x1-W/2);this.span=this.versusSpan();return{x,y:this.airY(fighters.filter(f=>f.dead<=0)),zoom:1}}
+   this.span=this.versusSpan();return{x:this.x,y:this.airY(fighters.filter(f=>f.dead<=0)),zoom:1}}
   for(const f of fighters){minX=Math.min(minX,f.x-70);maxX=Math.max(maxX,f.x+70);
    const lying=f.state==='knockdown'||(f.state==='ko'&&f.grounded);minTop=Math.min(minTop,f.y-(lying?40:165*((f.char&&f.char.size)||1)))}
   const needW=(maxX-minX)+C.marginX*2;           // benötigte Weltbreite
@@ -56,7 +60,7 @@ export class Camera{
  // Kamerafahrt (Hyper): Fokus auf einen Weltpunkt. w (0..1) blendet zwischen Kampfkamera und Fokus; focus(null) beendet sie.
  focus(x,y,zoom,w=1){this.cine=x==null?null:{x,y,zoom,w}}
  update(fighters){this.punch=this.punch>.0004?this.punch*.84:0;const C=CAMERA,K=this.cine;
-  if(this.fixedZoom&&!this.melee&&!this.story&&!K){this.locked=null;const t=this.compute(fighters);this.target=t;this.x+=(t.x-this.x)*C.lerpPos;if(this.follow&&this.limitX>0){this.y+=(t.y-this.y)*C.lerpPos;this.zoom=Math.abs(this.zoom-1)<.002?1:this.zoom+(1-this.zoom)*C.lerpZoom;this.demoClamp()}else{this.y=t.y;this.zoom=1}return}   // Titel-Demo: nach der Hyper-Fahrt weich zurück statt Zoom/Höhe in einem Frame zu springen
+  if(this.fixedZoom&&!this.melee&&!this.story&&!K){this.locked=null;const t=this.compute(fighters);this.target=t;this.x+=(t.x-this.x)*C.lerpPos;if(this.follow&&this.limitX>0){this.y+=(t.y-this.y)*C.lerpPos;this.zoom=Math.abs(this.zoom-1)<.002?1:this.zoom+(1-this.zoom)*C.lerpZoom;this.demoClamp()}else{this.y+=(t.y-this.y)*(Math.abs(t.y-this.y)<.05?1:C.lerpPos);this.zoom=1}return}   // Titel-Demo: nach der Hyper-Fahrt weich zurück statt Zoom/Höhe in einem Frame zu springen
   const cinematic=fighters.some(f=>f.state==='attack'&&f.move&&f.move.super),knocked=!this.melee&&!this.story&&!cinematic?fighters.filter(f=>f.dead<=0&&['airhit','tumble','ko'].includes(f.state)):[];
   if(knocked.length&&!K&&!this.locked){const hitter=fighters.find(f=>f.dead<=0&&!['airhit','tumble','ko'].includes(f.state));this.locked={x:hitter?hitter.x:this.x,y:this.y,zoom:this.zoom,anchorX:knocked[0].x};this.x=this.locked.x}
   if(!knocked.length&&!K)this.locked=null;

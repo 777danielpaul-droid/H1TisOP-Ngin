@@ -15,7 +15,7 @@ const ENDL=WALL_L-BARRIER.width,ENDR=WALL_R+BARRIER.width;
 {const{g}=setup(),A=g.arena;assert.equal(A.l,WALL_L);assert.equal(A.r,WALL_R);assert.equal(WALL_R-WALL_L,1260,'Arena 21:9 breit');
  for(const s of['L','R']){assert.equal(A[s].visible,true);assert.equal(A[s].final,false);assert.equal(A[s].hp,BARRIER.hp[0])}assert.equal(A.endL,ENDL);assert.equal(A.endR,ENDR);ok('Startzustand: Gasse '+(WALL_R-WALL_L)+' px, beide Wände brechbar')}
 // 2) Treffer auf Gegner an der Wand beschädigen sie (echter Kampf) – beide Seiten
-for(const side of['R','L']){const{g,p1,p2,tick}=setup(),A=g.arena,d=side==='R'?1:-1;p2.x=A[side].x;p1.x=p2.x-d*70;p1.facing=d;
+for(const side of['R','L']){const{g,p1,p2,tick}=setup(),A=g.arena,d=side==='R'?1:-1;p2.x=A[side].x;p1.x=p2.x-d*70;p1.facing=d;g.camera.x=(p1.x+p2.x)/2;   // Kamera am Wandende (wie im echten Kampf, die Bildrand-Begrenzung hält Figuren im Bild)
  for(let k=0;k<12;k++)tick();tick(['M']);let n=0;while(A[side].hp===BARRIER.hp[0]&&n++<40)tick();
  assert.ok(A[side].hp<BARRIER.hp[0],'Wand beschädigt');assert.ok(A[side].show>0);assert.equal(A[side].x,side==='R'?WALL_R:WALL_L);ok('Treffer in der Ecke beschädigt die Wand ('+side+', '+(BARRIER.hp[0]-A[side].hp).toFixed(0)+' Schaden)')}
 // 3) Weiter verprügeln -> Wand bricht, Gegner fliegt ins Gebäude (links und rechts)
@@ -36,9 +36,9 @@ for(const side of['R','L']){const{g,p1,p2,tick}=setup(),A=g.arena,d=side==='R'?1
 {const{g,p2}=setup(),A=g.arena;p2.x=A.l+2;p2.vx=-9;p2.state='airhit';p2.stun=99;p2.y=GROUND-50;p2.vy=0;g.simulate(false);assert.ok(A.L.hp<BARRIER.hp[0],'Aufprall links schadet');
  const h=A.L.hp;p2.x=A.l+1;p2.vx=-1.5;p2.state='hit';p2.stun=20;g.simulate(false);assert.equal(A.L.hp,h);ok('Aufprall-Schaden nur bei hohem Tempo')}
 // 7) In die Gebäude laufen, Rückwände stoppen
-{const{g,p1,tick}=setup(),A=g.arena;A.hitWall(g,{x:A.r,y:GROUND,vx:0,state:'idle'},1e6);A.hitWall(g,{x:A.l,y:GROUND,vx:0,state:'idle'},1e6);
- p1.x=WALL_R-20;for(let k=0;k<700;k++)tick([],1);assert.ok(p1.x>WALL_R+150&&p1.x<=ENDR+.01,'rechts '+p1.x.toFixed(0));
- p1.x=WALL_L+20;for(let k=0;k<700;k++)tick([],-1);assert.ok(p1.x<WALL_L-150&&p1.x>=ENDL-.01,'links '+p1.x.toFixed(0));ok('Laufen in beide Gebäude, Rückwände stoppen')}
+{const{g,p1,p2,tick}=setup(),A=g.arena;A.hitWall(g,{x:A.r,y:GROUND,vx:0,state:'idle'},1e6);A.hitWall(g,{x:A.l,y:GROUND,vx:0,state:'idle'},1e6);   // Gegner läuft mit (Bildrand-Begrenzung: die Kamera folgt beiden, sonst stoppt die Figur am Bildrand)
+ p1.x=WALL_R-20;for(let k=0;k<700;k++){tick([],1);p2.x=p1.x-150}assert.ok(p1.x>WALL_R+150&&p1.x<=ENDR+.01,'rechts '+p1.x.toFixed(0));
+ p1.x=WALL_L+20;for(let k=0;k<700;k++){tick([],-1);p2.x=p1.x+150}assert.ok(p1.x<WALL_L-150&&p1.x>=ENDL-.01,'links '+p1.x.toFixed(0));ok('Laufen in beide Gebäude, Rückwände stoppen')}
 // 8) Neue Runde: beide Wände wieder heil
 {const{g,p2}=setup(),A=g.arena;p2.x=A.r;A.hitWall(g,p2,1e6);p2.x=A.l;A.hitWall(g,p2,1e6);g.startRound();assert.equal(g.arena.r,WALL_R);assert.equal(g.arena.l,WALL_L);assert.equal(g.arena.R.hp,BARRIER.hp[0]);assert.equal(g.arena.openT.L,-1);assert.equal(g.arena.broken,0);ok('Rundenstart setzt die Gasse zurück')}
 // 9) Welt umfasst beide Gebäude komplett
@@ -55,11 +55,11 @@ assert.ok(BARRIER.width>=900);ok('Gebäude '+BARRIER.width+' px breit');
  assert.ok(inn<HOUSE.ceil+20,'stößt wirklich an die Decke ('+inn.toFixed(0)+')');
  ok('Decke: Hof Kopfhöhe '+hof.toFixed(0)+', im Gebäude nie über '+HOUSE.ceil)}
 // 12) Vom Hof aus nicht über dem Türsturz in das Gebäude springen (kein Ploppen in die Decke)
-for(const side of['R','L']){const{g,p1,tick}=setup(),A=g.arena,d=side==='R'?1:-1,hh=132*(p1.char.size||1);
+for(const side of['R','L']){const{g,p1,p2,tick}=setup(),A=g.arena,d=side==='R'?1:-1,hh=132*(p1.char.size||1);
  A.hitWall(g,{x:A[side].x,y:GROUND,vx:0,state:'idle'},1e6);
  p1.x=(side==='R'?WALL_R:WALL_L)-d*30;p1.y=HOUSE.ceil-60;p1.vy=0;p1.state='air';p1.airJumps=0;
  for(let k=0;k<6;k++){tick([],d,0);assert.ok(side==='R'?p1.x<=WALL_R+.01:p1.x>=WALL_L-.01,'bleibt im Hof '+p1.x.toFixed(0));}
- p1.x=(side==='R'?WALL_R:WALL_L)-d*30;p1.y=GROUND-1;p1.vy=-6;p1.state='air';for(let k=0;k<50;k++)tick([],d,0);
+ p1.x=(side==='R'?WALL_R:WALL_L)-d*30;p1.y=GROUND-1;p1.vy=-6;p1.state='air';for(let k=0;k<50;k++){tick([],d,0);p2.x=p1.x-d*150}
  assert.ok(side==='R'?p1.x>WALL_R+40:p1.x<WALL_L-40,'tief fliegend kommt man hinein ('+p1.x.toFixed(0)+')');
  ok('Türsturz '+side+': hoch geblockt, tief durch')}
 console.log('Arena-Tests bestanden');
