@@ -110,10 +110,10 @@ export class Dealer{
   if(!quiet)this.menu(won?pickR(LINES.gift):pickR(LINES.nothing)+' '+pickR(LINES.chat),won?'wow':'talk')}
  // Käufe: Münzen/Booster/Heilung laufen über die vorhandenen Systeme (LOOT, saveLoot, buyPack, buyChar) -> sofort gespeichert
  buyBooster(i){const s=SHOP[i];if(!buyPack(i)){this.g.sfx('block_guard',{vol:.5});this.speak(pickR(LINES.poor),'cross');this.rebuild();return false}
-  this.bought++;this.g.sfx('fw_rocket',{vol:.6,rate:1.5});this.g.pop(this.x,this.y-300,'+'+s.n+' BOOSTER','#ffd23f',1.1,{text:true});this.speak(pickR(LINES.bought),'wow');this.rebuild();return true}
+  this.bought++;this.g.sfx('fw_rocket',{vol:.6,rate:1.5});this.g.pop(this.x,this.y-300,'+'+s.n+' BOOSTER','#7affe4',1.1,{text:true});this.speak(pickR(LINES.bought),'wow');this.rebuild();return true}
  buyItem(i){const it=ITEM_SHOP[i];if(LOOT.coins<it.price){this.g.sfx('block_guard',{vol:.5});this.speak(pickR(LINES.poor),'cross');this.rebuild();return false}
   LOOT.coins-=it.price;addItem(it.id);this.bought++;   // in den Beutel (gespeichert), Benutzung im Kampf mit Taste 1/2/3
-  this.g.pop(this.g.p1.x,this.g.p1.y-190,'+1 '+it.name,'#ffd23f',1.1,{text:true});this.g.fx.ps.ring(this.g.p1.x,this.g.p1.y-80,'#ffd23f',110);this.g.sfx('ui_round_start',{vol:.5,rate:1.6});
+  this.g.pop(this.g.p1.x,this.g.p1.y-190,'+1 '+it.name,'#7affe4',1.1,{text:true});this.g.fx.ps.ring(this.g.p1.x,this.g.p1.y-80,'#7affe4',110);this.g.sfx('ui_round_start',{vol:.5,rate:1.6});
   this.speak(pickR(LINES.bought),'wow');this.rebuild();return true}
  hire(){if(ownsChar(DEALER.id)){this.speak(LINES.owned,'cross');this.rebuild();return false}
   if(!buyChar(DEALER.id)){this.g.sfx('block_guard',{vol:.5});this.speak(pickR(LINES.poor),'cross');this.rebuild();return false}

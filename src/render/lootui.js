@@ -138,8 +138,8 @@ function lootBackdrop(g,hud,u){
 function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer(g,x,y,w,h,r);g.clip();g.drawImage(u.bgFrost,0,0,W,H);g.restore()}
 // Große Loot-Panels (Shop, Vault, Tausch): fast durchsichtig, gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel) – dünner Verlauf, heller Rand, kein Glanzstreifen
 function frostDeck(g,hud,u){
- g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);const gl=g.createLinearGradient(0,12,0,H-12);gl.addColorStop(0,'rgba(235,248,255,.14)');gl.addColorStop(.22,'rgba(124,110,235,.08)');gl.addColorStop(.62,'rgba(7,12,25,.13)');gl.addColorStop(1,'rgba(4,8,18,.22)');g.fillStyle=gl;g.fill();
- g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.restore();
+ g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24);
+ hud.kChamfer(g,21,19,W-42,H-38,17);g.strokeStyle='rgba(127,232,255,.33)';g.stroke();g.restore();
  (()=>{const r={x:14,y:12,w:W-28,h:H-24},clip=()=>hud.kChamfer(g,15,13,W-30,H-26,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)})()}   // Tesla-Kugel im Glas, hinter den Karten
 // Neon-Leuchtrahmen wie bei den Karten der Charakterwahl (select.js): mehrlagiger Glow in der Kartenfarbe (gh = weich ein-/ausblendende Stärke 0..1)
 function neonGlow(g,hud,r,col,gh,corner=15){
@@ -150,15 +150,14 @@ function neonGlow(g,hud,r,col,gh,corner=15){
  g.restore()}
 // Kartenrand wie in select.js (glassPanel): dünne Glaskante + Innenlinie in Kartenfarbe; ausgewählt zusätzlich farbiger Kantenschein + Neon-Glow (kein weißer Rahmen mehr)
 function cardEdge(g,hud,r,on,u,col,key){
- hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();
+ 
  hud.kChamfer(g,r.x+5,r.y+5,r.w-10,r.h-10,11);g.strokeStyle=`${col}55`;g.lineWidth=1;g.stroke();
  const gl=u.gl||(u.gl={}),cv=gl[key]||0,gh=gl[key]=cv+((on?1:0)-cv)*.2;
  if(on){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=18;g.strokeStyle=col;g.lineWidth=1;hud.kChamfer(g,r.x-2,r.y-2,r.w+4,r.h+4,15);g.stroke();g.restore()}
  neonGlow(g,hud,r,col,gh)}
 function glassCard(g,hud,r,on,u,col='#7fe8ff',key=0,edge=true){u=u||{};
  frostFill(g,hud,u,r.x,r.y,r.w,r.h,15);
- hud.kChamfer(g,r.x,r.y,r.w,r.h,15);const glass=g.createLinearGradient(0,r.y,0,r.y+r.h);
- glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,r.x,r.y,r.w,r.h);
+ hud.kChamfer(g,r.x,r.y,r.w,r.h,15);hud.sapphire(g,r.x,r.y,r.w,r.h);
  g.save();hud.kChamfer(g,r.x+2,r.y+2,r.w-4,r.h-4,13);g.clip();g.fillStyle=`${col}10`;g.fillRect(r.x+2,r.y+2,r.w-4,r.h-4);g.restore();
  g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.clip();const sheen=g.createLinearGradient(r.x,0,r.x+r.w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(r.x,r.y,r.w,r.h);g.restore();
  if(edge)cardEdge(g,hud,r,on,u,col,key)}
@@ -199,7 +198,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
   hud.txt(g,'GIVEAWAY STARTET 2027',cx,r.y+r.h-89,11,'#ffb3ec','center','#ff4fd8');
   hud.txt(g,'COLLECT TICKETS',cx,r.y+r.h-70,13,'#ffffff','center');
   hud.txt(g,'AND WIN A SHIRT',cx,r.y+r.h-51,13,'#ffffff','center');
-  hud.txt(g,'TICKETS  '+LOOT.tickets,cx,r.y+r.h-32,12,'#ffd23f','center');
+  hud.txt(g,'TICKETS  '+LOOT.tickets,cx,r.y+r.h-32,12,'rgba(122,255,228,.68)','center');
   hud.txt(g,'kawaii-clothes.onrender.com',cx,r.y+r.h-14,8,'#b79bc9','center');
   g.restore();
   cardEdge(g,hud,r,on,u,'#ff7ae6',i);
@@ -235,7 +234,7 @@ function drawPackPick(g,hud,u){const L=availablePacks(),n=L.length;if(!n)return;
   g.shadowColor=c;g.shadowBlur=d===0?26:8;
   if(!packSprite(g,{k:ed.k,d:0,c:0},b.cx,PK.cy+bob,b.h)){g.fillStyle='#16303a';g.fillRect(b.x,b.y,b.w,b.h)}
   g.restore();
-  hud.txt(g,'x'+packCount(ed.id),b.cx,PK.cy+b.h/2+(d===0?24:16)+(d===0?0:4),d===0?18:13,d===0?'#ffd23f':'#9cebf2','center')});
+  hud.txt(g,'x'+packCount(ed.id),b.cx,PK.cy+b.h/2+(d===0?24:16)+(d===0?0:4),d===0?18:13,d===0?'rgba(122,255,228,.68)':'#9cebf2','center')});
  const ed=L[u.pi];hud.txt(g,ed.name+'  ·  '+ed.sub,W/2,PK.cy+PK.h/2+44,15,'#ffffff','center',ed.special?'#7dff9a':'#62ddea');
  if(n>1){const a=.55+.3*Math.sin(T*.08);g.save();g.globalAlpha=a;hud.txt(g,'◀',W/2-PK.dx*2.2,PK.cy,34,'#7fe8ff','center');hud.txt(g,'▶',W/2+PK.dx*2.2,PK.cy,34,'#7fe8ff','center');g.restore()}
  const o=lootOpenRect(),c=lootCloseRect();hud.kBtn(g,o.x,o.y,o.w,o.h,'ÖFFNEN',{col:'#7fe8ff',on:true,t:u.t});hud.kBtn(g,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
@@ -247,7 +246,7 @@ function statIcon(g,hud,kind,cx,cy){g.save();
  else if(kind==='ticket'||kind==='golden'){const c=kind==='golden'?['#fff0a0','#e9a82a']:['#ff9fe8','#b64fd6'],w=20,h=12,x=cx-w/2,y=cy-h/2,gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,c[0]);gr.addColorStop(1,c[1]);
   g.fillStyle=gr;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,cy-2.5);g.arc(x+w,cy,2.5,-Math.PI/2,Math.PI/2,true);g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.lineTo(x,cy+2.5);g.arc(x,cy,2.5,Math.PI/2,-Math.PI/2,true);g.closePath();g.fill();
   g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=1;g.stroke();g.setLineDash([2,2]);g.strokeStyle='rgba(60,10,70,.55)';g.beginPath();g.moveTo(cx+3,y+2);g.lineTo(cx+3,y+h-2);g.stroke()}
- else{const w=13,h=17,x=cx-w/2,y=cy-h/2;g.fillStyle='rgba(127,232,255,.22)';g.strokeStyle='#9fe8ff';g.lineWidth=1.3;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,2.5):g.rect(x,y,w,h);g.fill();g.stroke();
+ else{const w=13,h=17,x=cx-w/2,y=cy-h/2;g.fillStyle='rgba(127,232,255,.22)';g.strokeStyle='#9fe8ff';g.lineWidth=1.3;g.beginPath();g.rect(x,y,w,h);g.fill();g.stroke();
   g.fillStyle='#e8fbff';g.beginPath();g.moveTo(cx,cy-4.5);g.lineTo(cx+3.5,cy);g.lineTo(cx,cy+4.5);g.lineTo(cx-3.5,cy);g.closePath();g.fill()}
  g.restore()}
 function statStrip(g,hud,u){const items=[['pack',String(LOOT.packs)+(LOOT.specials>0?'  ·  '+LOOT.specials+' SPEZIAL':'')],['coin',String(LOOT.coins)],['ticket',String(LOOT.tickets)]];
@@ -297,7 +296,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
    hud.kBtn(g,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
    const age=u.t-(u.msgAt==null?-999:u.msgAt);
    if(u.msg&&age<260){g.save();g.globalAlpha=Math.min(1,(260-age)/40);hud.txt(g,u.msg,W/2,H-76,17,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
-   else if(sp.n)hud.txt(g,`AUSGEWÄHLT: ${sp.n} ${sp.n===1?'Karte':'Karten'}   ·   mindestens ${sp.min} Coins  +  Zufallsbonus 0–${sp.bonus}`,W/2,H-76,14,'#ffd23f','center');
+   else if(sp.n)hud.txt(g,`AUSGEWÄHLT: ${sp.n} ${sp.n===1?'Karte':'Karten'}   ·   mindestens ${sp.min} Coins  +  Zufallsbonus 0–${sp.bonus}`,W/2,H-76,14,'rgba(122,255,228,.68)','center');
   }
   else{{const b=sellBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'T – TAUSCHEN',{col:'#7fe8ff',t:u.t})}
   {const b=slotOpenRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'S – SLOTS',{col:'#ff7ae6',on:true,t:u.t})}

@@ -249,7 +249,9 @@ export function skinImg(S,id,skin){
   const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(S.img,0,0);const d=x.getImageData(0,0,w,h);recolor(id,d.data,skin);x.putImageData(d,0,0);c[skin]=cv}
  catch(e){c[skin]=null}
  return c[skin]||S.img}
+const ORIG_SHEET={};   // Original-Atlas je Figur (erster Zugriff, noch vor jedem Ersatz durch den Sprite-Editor) – der Händler Corvus zeichnet immer daraus
 export function sheet(id){const S=typeof window!=='undefined'&&window.__SPRITES__&&window.__SPRITES__[id];if(!S||typeof Image==='undefined')return null;
+ if(!ORIG_SHEET[id])ORIG_SHEET[id]=S;
  if(!S.img){S.img=new Image();S.img.src=S.atlas||('assets/'+id+'/atlas.webp');
   const C=SPRITE_CHARS[id];if(C&&S.meta&&S.meta.anims)Object.assign(C.anims,S.meta.anims)}   // Animationen aus dem Atlas (z. B. Tiger-Sheets via tools/import-tiger-sheets.py) überschreiben die Behelfe
  return S}
@@ -280,8 +282,8 @@ export function groundShadow(g,cx,floorY,h,rx){
  g.globalAlpha=a0*sc*sc*sc;g.fillStyle=gr;g.beginPath();g.arc(0,0,cw,0,7);g.fill();g.restore()}
 // Einzelnen Frame (z. B. Sprech-Pose des Schwarzmarkthändlers) an Fußlinie floorY zeichnen; scale = Anzeigegröße (1 = Figurenhöhe laut SPRITE_CHARS), facing = Blickrichtung (Sprites schauen nach rechts).
 // Rückgabe false, wenn Atlas/Frame (noch) nicht bereit ist. Schatten optional.
-export function drawSpriteFrame(g,id,name,x,floorY,facing=1,scale=1,alpha=1,shadow=true){
- const C=SPRITE_CHARS[id],S=sheet(id);if(!C||!S||!ready(S))return false;
+export function drawSpriteFrame(g,id,name,x,floorY,facing=1,scale=1,alpha=1,shadow=true,orig=false){
+ const C=SPRITE_CHARS[id],S0=sheet(id),S=(orig&&ORIG_SHEET[id])||S0;if(!C||!S||!ready(S))return false;   // orig = immer das Original-Atlas (Händler), egal was der Sprite-Editor ersetzt hat
  const fr=S.meta.frames[name];if(!fr)return false;const k=C.height/S.meta.standH*scale;
  g.save();g.globalAlpha=alpha;
  if(shadow){const sp=footSpan(S,fr);groundShadow(g,x+facing*(sp?(sp[0]+sp[1])/2*k:0),floorY,0,sp?(sp[1]-sp[0])/2*k+16:56*scale)}

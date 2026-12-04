@@ -458,7 +458,7 @@ export class Hud {
         g.closePath();
       },
       path = (ix = 0, iy = 0) => { g.beginPath(); poly(ix, iy); },
-      rr = (ix = 0) => { const q = Math.max(0, 3 - ix); if (g.roundRect) g.roundRect(x + ix, y + ix, w - 2 * ix, h - 2 * ix, q); else g.rect(x + ix, y + ix, w - 2 * ix, h - 2 * ix); },   // Rechteck mit Radius 3 px (Rand/Innenschein des Originals)
+      rr = (ix = 0) => { const q = 0; if (g.roundRect) g.roundRect(x + ix, y + ix, w - 2 * ix, h - 2 * ix, q); else g.rect(x + ix, y + ix, w - 2 * ix, h - 2 * ix); },   // Rechteck mit Radius 3 px (Rand/Innenschein des Originals)
       hsl = (l, a, sa = 100) => `hsla(${GH},${sa}%,${l}%,${a})`;
     // Hover-Zündung (Intensität gi)
     const key = Math.round(x) + ',' + Math.round(y), S = this._kh || (this._kh = new Map());
@@ -479,9 +479,9 @@ export class Hud {
     // Grundfläche
     path();
     const base = g.createLinearGradient(0, y, 0, y + h);
-    if (on) { base.addColorStop(0, 'rgba(240,250,255,.26)'); base.addColorStop(.36, 'rgba(105,172,240,.12)'); base.addColorStop(1, 'rgba(8,12,27,.28)'); }
-    else { base.addColorStop(0, 'rgba(235,248,255,.16)'); base.addColorStop(.34, 'rgba(94,154,210,.075)'); base.addColorStop(1, 'rgba(7,12,25,.22)'); }
-    g.fillStyle = base; g.fill();
+    if (on) { base.addColorStop(0, 'rgba(105,172,240,.14)'); base.addColorStop(1, 'rgba(105,172,240,.14)'); }   // einfarbig, kein Weiß->Schwarz-Verlauf
+    else { base.addColorStop(0, 'rgba(94,154,210,.075)'); base.addColorStop(1, 'rgba(94,154,210,.075)'); }
+    if (!o.nofill) { g.fillStyle = base; g.fill(); }   // o.nofill = Knopf ohne Hintergrundfläche (z. B. Item-Leiste)
     if (hv) {   // Hover: Farbfläche (linear) + heller radialer Kern (130 % x 150 %)
       g.save(); path(); g.clip();
       const lg = g.createLinearGradient(0, y, 0, y + h);
@@ -494,6 +494,7 @@ export class Hud {
       g.restore();
     }
     // Glanz (::before): 112°-Verlauf + senkrechter Verlauf, etwas eingerückt
+    if (!o.nofill) {
     g.save(); path(4, 2); g.clip();
     const ang = 112 * Math.PI / 180, dx = Math.sin(ang), dy = -Math.cos(ang), len = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2;
     const sh = g.createLinearGradient(cx - dx * len / 2, cy - dy * len / 2, cx + dx * len / 2, cy + dy * len / 2);
@@ -503,6 +504,7 @@ export class Hud {
     sv.addColorStop(0, 'rgba(255,255,255,.14)'); sv.addColorStop(.42, 'rgba(255,255,255,0)'); sv.addColorStop(1, 'rgba(9,14,29,.08)');
     g.fillStyle = sv; g.fillRect(x, y, w, h);
     g.restore();
+    }
     // Innenleuchten + Kante
     if (hv) {
       g.save(); path(); g.clip(); g.fillStyle = hsl(98, .95); g.fillRect(x, y, w, 1); g.restore();
@@ -1428,7 +1430,7 @@ export class Hud {
       g.shadowBlur = 12;
       g.fillStyle = "#080a24";
       g.beginPath();
-      g.roundRect ? g.roundRect(kx, ky, 18, 18, 3) : g.rect(kx, ky, 18, 18);
+      g.rect(kx, ky, 18, 18);
       g.fill();
       g.stroke();
       g.restore();

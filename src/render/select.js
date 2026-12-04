@@ -246,11 +246,10 @@ export class SelectScreen{
  // Die Combatant Bay (BAY, flip=false) und die beiden Hälften der Subject-Data-Konsole (PNL_*, flip=true) benutzen dieselbe Funktion -> gleiche Optik.
   glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
    const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
-  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);const glass=g.createLinearGradient(0,y,0,y+h);
-  glass.addColorStop(0,'rgba(235,248,255,.16)');glass.addColorStop(.22,'rgba(124,110,235,.09)');glass.addColorStop(.62,'rgba(7,12,25,.16)');glass.addColorStop(1,'rgba(4,8,18,.24)');g.fillStyle=glass;g.fill();hud.sapphire(g,x,y,w,h,tint);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
+  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);hud.sapphire(g,x,y,w,h,tint);   // iridisierende Saphir-/Ultraviolett-Tönung (hud.js), links/rechts gespiegelt   // leichte knallblaue Saphir-Tönung wie getöntes Glas
   g.save();cp(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2));g.clip();g.fillStyle=`${col}10`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
   g.save();cp(g,x,y,w,h,corner);g.clip();const sheen=g.createLinearGradient(x,0,x+w,0);sheen.addColorStop(0,'rgba(255,255,255,.22)');sheen.addColorStop(.18,'rgba(255,255,255,0)');sheen.addColorStop(.78,'rgba(255,255,255,0)');sheen.addColorStop(1,'rgba(255,255,255,.10)');g.fillStyle=sheen;g.fillRect(x,y,w,h);g.restore();
-  g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();cp(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4));g.strokeStyle=`${col}55`;g.stroke();
+  cp(g,x+5,y+5,w-10,h-10,Math.max(8,corner-4));g.strokeStyle=`${col}55`;g.stroke();
   g.restore()}
  consoleFrame(g,r,flip,fill,cutAll=false){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;   // ax: Akzentstrich von der äußeren Ecke aus gemessen
   this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll,CONSOLE_TINT);   // große Konsolen: Tönung etwas transparenter
@@ -271,7 +270,7 @@ export class SelectScreen{
   g.save();
   // Charakterdaten liegen in einer eigenen, eingelassenen Holo-Konsole = Spiegelbild der Combatant Bay (gleiche Größe, Schrägen/Akzente gespiegelt, Titel rechtsbündig).
   const panelGrad=g.createLinearGradient(0,PNL.y,0,PNL.y+PNL.h);
-  panelGrad.addColorStop(0,'rgba(235,248,255,.16)');panelGrad.addColorStop(.45,'rgba(94,154,210,.08)');panelGrad.addColorStop(1,'rgba(4,8,18,.30)');
+  panelGrad.addColorStop(0,'rgba(94,154,210,.08)');panelGrad.addColorStop(1,'rgba(94,154,210,.08)');
   this.consoleFrame(g,PNL_TOP,PNL_FLIP,panelGrad,true);this.consoleFrame(g,PNL_BOTTOM,PNL_FLIP,panelGrad,true);g.save();
   hud.lab(g,'SUBJECT DATA  /  LIVE ANALYSIS',PNL.x+PNL.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();
   if(!ch){   // leerer Slot

@@ -139,9 +139,9 @@ export class Story{
  drop(x,heal=.25,kind='heal'){x=Math.max(this.l+30,Math.min(this.r-30,x));this.items.push({kind,x,y:this.g.floorAt(x)-120,vy:-6,heal,age:0})}
  pickups(){const g=this.g,p=g.p1;for(const it of this.items){it.age++;const fl=g.floorAt(it.x);it.vy+=.5;it.y=Math.min(fl-14,it.y+it.vy);if(it.y>=fl-14)it.vy=0;
   if(p.hp>0&&Math.abs(p.x-it.x)<42&&p.y>fl-70&&p.y<=fl+30&&it.y>=fl-14){it.got=true;g.sfx('ui_round_start',{vol:.5,rate:1.6});
-   if(it.kind==='ticket'){addTicket();g.fx.ps.ring(it.x,fl-40,'#ffd23f',130);g.pop(it.x,fl-130,'+1 TICKET','#ffd23f',1.2,{text:true})}
+   if(it.kind==='ticket'){addTicket();g.fx.ps.ring(it.x,fl-40,'#7affe4',130);g.pop(it.x,fl-130,'+1 TICKET','#7affe4',1.2,{text:true})}
    else if(it.kind==='special'){addSpecialPack();g.fx.ps.ring(it.x,fl-40,'#7dff9a',140);g.pop(it.x,fl-130,'+1 SPEZIAL-BOOSTER','#7dff9a',1.2,{text:true})}
-   else if(it.kind==='pack'){addPack();g.fx.ps.ring(it.x,fl-40,'#ffd23f',110);g.pop(it.x,fl-130,'+1 BOOSTER','#ffd23f',1.1,{text:true})}
+   else if(it.kind==='pack'){addPack();g.fx.ps.ring(it.x,fl-40,'#7affe4',110);g.pop(it.x,fl-130,'+1 BOOSTER','#7affe4',1.1,{text:true})}
    else{const h=Math.round(p.maxHp*it.heal);p.hp=Math.min(p.maxHp,p.hp+h);g.fx.ps.ring(it.x,fl-40,'#7dff9a',110);g.pop(it.x,fl-130,'+'+h,'#7dff9a',1.2)}}}
   this.items=this.items.filter(i=>!i.got&&i.age<1800)}
  // Fähigkeit freischalten (Kapitel-Config reward): Effekte hier nur über g.fx/g.shake/g.flash, gezeichnet wird in render/questdeco.js
@@ -151,7 +151,7 @@ export class Story{
  relicCheck(){const r=this.relic,g=this.g,p=g.p1;if(!r||r.got)return;r.t++;if(p.hp<=0||p.state==='ko'||Math.abs(p.x-r.x)>46||Math.abs(p.y-(r.y+34))>64)return;
   r.got=true;p.hp=p.maxHp;p.meter=Math.min(ITEM_METER_MAX,p.meter+100);addPack(2);
   this.msg={t:230,title:r.name+' GEFUNDEN',say:'Leben voll · +100 Hyper-Meter · +2 Booster'};g.sfx('fw_finale',{vol:.7});g.flash=Math.max(g.flash,8);g.flashColor='#ffd23f';
-  g.fx.ps.ring(r.x,r.y,'#ffd23f',170);g.pop(r.x,r.y-60,'+2 BOOSTER','#ffd23f',1.2,{text:true})}
+  g.fx.ps.ring(r.x,r.y,'#7affe4',170);g.pop(r.x,r.y-60,'+2 BOOSTER','#7affe4',1.2,{text:true})}
  // Sonderitems aus den Boostern (LOOT.items, core/items.js): Taste 1/2/3 benutzt direkt, Q wählt das nächste vorhandene, Digit0/R3 benutzt das gewählte.
  // Ein Stück wird nur verbraucht, wenn es wirkt (Leben/Meter nicht voll). Rückgabe true = benutzt.
  cycleItem(){const n=ITEMS.length;for(let k=1;k<=n;k++){const i=(this.isel+k)%n;if(itemCount(ITEMS[i].id)>0){this.isel=i;return true}}return false}
@@ -159,7 +159,7 @@ export class Story{
   if(!it||g.phase!=='fight'||this.state==='done'||p.hp<=0||p.state==='ko'||(this.dealer&&this.dealer.active)||this.itemCd>0)return false;
   const no=(txt,col)=>{g.pop(p.x,p.y-190,txt,col||'#ff8a9a',1,{text:true});g.sfx('block_guard',{vol:.4});this.itemCd=20;return false};
   if(itemCount(id)<1)return no('KEIN '+it.short);
-  const why=itemBlock(p,it);if(why)return no(why,'#ffd23f');
+  const why=itemBlock(p,it);if(why)return no(why,'#7affe4');
   if(!takeItem(id))return false;
   this.itemCd=40;this.isel=ITEMS.indexOf(it);
   if(it.kind==='heal'){const h=Math.round(p.maxHp*it.v),b=p.hp;p.hp=Math.min(p.maxHp,p.hp+h);g.pop(p.x,p.y-190,'+'+Math.round(p.hp-b),it.col,1.2)}

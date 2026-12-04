@@ -443,7 +443,7 @@ input:focus,select:focus,textarea:focus{outline:1px solid #6debf1!important;box-
  --laser:85,220,255;
  transform:none; border-radius:3px;
  clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);
- background:linear-gradient(180deg,rgba(235,248,255,.16),rgba(94,154,210,.075) 34%,rgba(7,12,25,.22) 100%);
+ background:linear-gradient(rgba(94,154,210,.075),rgba(94,154,210,.075));
  border:1px solid rgba(166,224,255,.88);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 18px rgba(111,207,255,.13),
    0 0 7px rgba(103,216,255,.7),0 0 19px rgba(70,181,255,.38),0 0 38px rgba(87,119,255,.18),
@@ -515,7 +515,7 @@ button:not(#_),.tabs button:not(#_){
  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
  background:linear-gradient(90deg,rgba(255,255,255,0),#fff 18%,rgb(var(--lz)) 50%,#fff 82%,rgba(255,255,255,0)) 50% 3px/86% 2px no-repeat,
   linear-gradient(112deg,rgba(255,255,255,.26),rgba(255,255,255,0) 17%,rgba(255,255,255,0) 67%,rgba(255,255,255,.08)),
-  linear-gradient(180deg,rgba(235,248,255,.16),rgba(94,154,210,.075) 34%,rgba(7,12,25,.22)),rgba(4,8,18,.5);
+  linear-gradient(rgba(94,154,210,.075),rgba(94,154,210,.075)),rgba(4,8,18,.5);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 18px rgba(var(--lz),.14),inset 0 -10px 18px rgba(0,0,0,.18);
  transform:none;transition:filter .12s,border-color .12s,box-shadow .12s}
 button:not(#_):nth-child(even),.tabs button:not(#_):nth-child(even){--lz:166,137,255;--lb:rgba(193,173,255,.9)}
@@ -523,13 +523,13 @@ button:not(#_):hover,.tabs button:not(#_):hover,button.on:not(#_),button.primary
  border-color:#fff;filter:brightness(1.22);transform:none;
  background:linear-gradient(90deg,rgba(255,255,255,0),#fff 18%,rgb(var(--lz)) 50%,#fff 82%,rgba(255,255,255,0)) 50% 3px/86% 2px no-repeat,
   linear-gradient(112deg,rgba(255,255,255,.34),rgba(255,255,255,0) 17%,rgba(255,255,255,0) 67%,rgba(255,255,255,.1)),
-  linear-gradient(180deg,rgba(240,250,255,.30),rgba(105,172,240,.16) 34%,rgba(8,12,27,.30)),rgba(4,8,18,.5);
+  linear-gradient(rgba(105,172,240,.16),rgba(105,172,240,.16)),rgba(4,8,18,.5);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.88),inset 0 0 22px rgba(var(--lz),.3),inset 0 -10px 18px rgba(0,0,0,.14)}
 button:not(#_):active{filter:brightness(.95);transform:translateY(1px)}
 button.warn:not(#_){--lz:166,137,255;--lb:rgba(193,173,255,.9)}
 button:not(#_):disabled{opacity:.45;filter:saturate(.5)}
 select:not(#_){font-family:var(--f-tech);font-weight:700;letter-spacing:.06em;color:#f8fdff;border:1px solid rgba(166,224,255,.88);border-radius:2px;
- background:linear-gradient(180deg,rgba(235,248,255,.14),rgba(7,12,25,.5)),#07082a;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 14px rgba(85,220,255,.12)}
+ background:#07082a;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 14px rgba(85,220,255,.12)}
 select:not(#_) option{background:#07082a;color:#f8fdff}
 /* Entwicklerkonsole (Strg+Alt+D), render/devconsole.js */
 #devcon{position:fixed;inset:0;z-index:63;display:flex;justify-content:center;align-items:flex-start;padding-top:max(10px,env(safe-area-inset-top));background:linear-gradient(180deg,rgba(2,3,14,.6),rgba(2,3,14,0) 65%)}
@@ -722,7 +722,7 @@ select:not(#_) option{background:#07082a;color:#f8fdff}
    Gilt für M-Menü, Studio, Hintergrund, Musik, Online-Lobby, Konto/Cloud. Knöpfe/Felder innen bleiben unverändert. */
 #menu,#studio,#bgpanel,#musicpanel,#net,#cloud,#legal{background:rgba(2,6,20,.08);backdrop-filter:none;-webkit-backdrop-filter:none}
 :is(#menu,#studio,#bgpanel,#musicpanel,#net)>div,#cloud .nt,#legal .nt{
- background:linear-gradient(180deg,rgba(235,248,255,.14),rgba(105,172,240,.07) 22%,rgba(7,12,25,.13) 62%,rgba(4,8,18,.22));
+ background:linear-gradient(rgba(105,172,240,.07),rgba(105,172,240,.07));
  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
  border:1px solid rgba(255,255,255,.42);
  box-shadow:0 20px 50px rgba(0,2,14,.25);
@@ -777,7 +777,7 @@ button:not(#_),.tabs button:not(#_),#start #acct:not(#_),#start .lchip:not(#_){
  clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);
  background:linear-gradient(112deg,rgba(255,255,255,.30),transparent 17%,transparent 67%,rgba(255,255,255,.10)),
   linear-gradient(180deg,rgba(255,255,255,.14),transparent 42%,rgba(9,14,29,.08)),
-  linear-gradient(180deg,rgba(235,248,255,.16),rgba(94,154,210,.075) 34%,rgba(7,12,25,.22) 100%);
+  linear-gradient(rgba(94,154,210,.075),rgba(94,154,210,.075));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 0 18px rgba(var(--lz),.13),
   0 0 7px rgba(var(--lz),.7),0 0 19px rgba(var(--lz),.38),0 0 38px rgba(87,119,255,.18),0 8px 20px rgba(0,0,0,.46);
  backdrop-filter:blur(9px) saturate(1.65);-webkit-backdrop-filter:blur(9px) saturate(1.65);

@@ -27,8 +27,7 @@ export function slotBegin(u){if(!u.slot)u.slot={phase:'idle'};if(LOOT.coins<SLOT
 export function slotPickBonus(u,i){if(!u.slot||u.slot.phase!=='bonus')return false;const p=slotClaimBonus(i);if(!p)return false;u.slot.phase='result';u.slot.outcome={kind:'bonus',prize:p};return true}
 
 function glass(g,hud,r,col='#7fe8ff',al=1){g.save();g.globalAlpha=al;hud.kChamfer(g,r.x,r.y,r.w,r.h,16);
- const gr=g.createLinearGradient(0,r.y,0,r.y+r.h);gr.addColorStop(0,'rgba(235,248,255,.16)');gr.addColorStop(.3,'rgba(105,172,240,.07)');gr.addColorStop(1,'rgba(4,8,18,.28)');g.fillStyle=gr;g.fill();
- g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=1;g.stroke();hud.kChamfer(g,r.x+4,r.y+4,r.w-8,r.h-8,12);g.strokeStyle=col+'77';g.stroke();g.restore()}
+ hud.kChamfer(g,r.x+4,r.y+4,r.w-8,r.h-8,12);g.strokeStyle=col+'77';g.stroke();g.restore()}
 function reelFrame(g,hud,r,id,fade=1){const s=SYM[id]||SYM.tiger;g.save();g.globalAlpha=fade;
  hud.kChamfer(g,r.x,r.y,r.w,r.h,12);const gr=g.createLinearGradient(0,r.y,0,r.y+r.h);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(4,8,20,.42)');g.fillStyle=gr;g.fill();
  g.restore()}
@@ -93,7 +92,7 @@ export function drawSlots(g,hud,u){
    g.save();g.translate(r.x+r.w/2,r.y+r.h/2);const sc=on?1.05+.012*Math.sin(u.t*.14):.98;g.scale(sc,sc);g.translate(-(r.x+r.w/2),-(r.y+r.h/2));
    glass(g,hud,r,on?'#ff7ae6':'#b98bff',on?1:.72);
    const q=g.createRadialGradient(r.x+r.w/2,r.y+70,4,r.x+r.w/2,r.y+70,64);q.addColorStop(0,'rgba(255,122,230,.45)');q.addColorStop(1,'rgba(255,122,230,0)');g.fillStyle=q;g.fillRect(r.x,r.y,r.w,150);
-   hud.txt(g,[' BOOSTER','COINS','RABATT'][i],r.x+r.w/2,r.y+58,32,['#ff7ae6','#ffd23f','#b98bff'][i],'center',on?'#ff7ae6':null);
+   hud.txt(g,[' BOOSTER','COINS','RABATT'][i],r.x+r.w/2,r.y+58,32,['#ff7ae6','rgba(122,255,228,.68)','#b98bff'][i],'center',on?'#ff7ae6':null);
    hud.txt(g,p.label,r.x+r.w/2,r.y+122,17,'#ffffff','center');
    hud.txt(g,p.percent?'CODE  KAWAII'+p.percent:'SOFORT GUTGESCHRIEBEN',r.x+r.w/2,r.y+158,10,'#a9faff','center');
    hud.txt(g,'KLICK / ENTER',r.x+r.w/2,r.y+186,9,'#9bbcc2','center');g.restore()});

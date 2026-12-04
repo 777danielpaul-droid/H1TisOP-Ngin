@@ -9,6 +9,8 @@ import{drawPortrait,drawSpriteFrame}from'./sprites.js';
 import{drawParkourScene}from'./parkourdeco.js';
 import{drawQuestHud,drawQuestWorld}from'./questdeco.js';
 import{glitchFk}from'./titlefx.js';
+import{teslaPanel}from'./tesla.js';
+import{PCB,pcbPanel}from'./pcb.js';
 // Story-Modus: nur Spiellogik (Kanten, Parkour-Plattformen, Händler). Die gezeichnete Kulisse entfällt zugunsten des Hintergrundbilds.
 export function storyWorld(g,game,t){const L=(game.story&&game.story.cfg||CHAPTERS[0]).look;g.save();g.restore();drawLedges(g,game,t,L);drawParkourScene(g,game,t,L);drawQuestWorld(g,game,t);drawDealer(g,game,t)}
 // Kanten/Ebenen (Kapitel-Config: ledges, core/terrain.js): Steinblock mit leuchtender Oberkante und Seitenkanten. Die Figuren stehen auf der Oberkante (Standfläche = GROUND - h).
@@ -27,12 +29,12 @@ function drawLedges(g,game,t,L){const T=game.story&&game.story.terrain;if(!T)ret
 // Welt (unter der Kamera, vor den Kämpfern gezeichnet): nur der Rabe mit Sprech-Gesten (Frames aus assets/rabe: Dealer.frame()).
 export function drawDealer(g,game,t){const d=game.story&&game.story.dealer;if(!d||d.alpha<=.01)return;const x=d.x,a=d.alpha,y0=d.y;
  g.save();g.globalAlpha=a;   // nur Corvus selbst – kein Marktstand (Kisten, Tuch, Laterne) mehr
- drawSpriteFrame(g,DEALER.id,d.frame(game.frame),x,y0,d.facing,.96,a);
+ drawSpriteFrame(g,DEALER.id,d.frame(game.frame),x,y0,d.facing,.96,a,true,true);
  // Hinweis: E – ansprechen
- if(d.near&&!d.active&&a>.9){const bob=Math.sin(t*4)*3,bx=x,by=y0-262+bob,pu=.6+.4*Math.sin(t*6),rr=(x0,y1,w,h,r)=>g.roundRect?g.roundRect(x0,y1,w,h,r):g.rect(x0,y1,w,h);   // Neon-Hinweis: pulsierender Doppelrahmen
-  g.save();g.shadowColor='hsla(268,100%,65%,1)';g.shadowBlur=14+10*pu;g.fillStyle='hsla(255,70%,7%,.9)';g.strokeStyle='hsla(268,100%,72%,1)';g.lineWidth=2;g.beginPath();rr(bx-92,by-17,184,32,9);g.fill();g.stroke();g.shadowBlur=0;
-  g.strokeStyle='hsla(200,100%,75%,.7)';g.lineWidth=1;g.beginPath();rr(bx-88,by-13,176,24,6);g.stroke();
-  g.shadowColor='hsla(200,100%,70%,1)';g.shadowBlur=10;g.fillStyle='#ffffff';g.font='italic 900 15px Rajdhani, "Segoe UI", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('[E]  ANSPRECHEN',bx,by-1);g.restore()}
+ if(d.near&&!d.active&&a>.9){const bob=Math.sin(t*4)*3,bx=x,by=y0-262+bob,pu=.6+.4*Math.sin(t*6),col=CHARACTERS[DEALER.id].glow,sk=9,w=196,h=30,x1=bx-w/2,y1=by-h/2,poly=()=>{g.beginPath();g.moveTo(x1+sk,y1);g.lineTo(x1+w,y1);g.lineTo(x1+w-sk,y1+h);g.lineTo(x1,y1+h);g.closePath()};   // Hinweis: gleiche eckige Schrägplatte wie die Buttons (keine runden Ecken)
+  g.save();poly();g.fillStyle='rgba(12,10,40,.6)';g.fill();g.fillStyle='rgba(105,172,240,.14)';g.fill();
+  g.shadowColor=col;g.shadowBlur=10+8*pu;g.strokeStyle=col;g.lineWidth=1.6;g.stroke();g.shadowBlur=0;
+  g.shadowColor='hsla(200,100%,70%,1)';g.shadowBlur=8;g.fillStyle='#ffffff';g.font='italic 900 15px Rajdhani, "Segoe UI", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('[E]  ANSPRECHEN',bx,by-1);g.restore()}
  g.restore()}
 // Dialog-Panel (Bildschirmraum): Porträt, Name, Text (tippt sich ein), Auswahlzeilen rechts (Maus + Tasten), Coins/Booster oben.
 export const DLG={x:24,y:76,w:W-48,h:214};   // oben, damit der Händler (Sprech-Gesten) und der Spieler darunter sichtbar bleiben
@@ -53,22 +55,29 @@ function drawDie(g,hud,d,cx,cy){const r=d.roll,E=ROLL.settle,k=Math.min(1,r.t/E)
  g.restore();
  hud.txt(g,`W${DIE}  ·  AB ${DIE-dieWins()+1} = SPEZIALPACK`,cx,DLG.y+DLG.h-44,12,'#9aa4e8','center');
  if(landed){g.save();const s=1+Math.max(0,1-(r.t-E)/8)*.5;g.translate(cx,DLG.y+DLG.h-68);g.scale(s,s);hud.txt(g,won?'TREFFER!':'NIETE',0,0,22,won?'#ffffff':'#c8d4f0','center',col);g.restore()}}
+// Saphirglas (wie Shop/Vault/Charakterwahl): Tanzanit-Tönung (hud.sapphire) + dünner Glasverlauf, heller Rand, innerer Cyan-Rand; o.glow = Randleuchten für aktive Elemente
+function glassPlate(g,hud,x,y,w,h,r,o={}){const k=o.k==null?.55:o.k,al=o.al==null?1:o.al;
+ g.save();g.globalAlpha*=al;hud.kChamfer(g,x,y,w,h,r);hud.sapphire(g,x,y,w,h,k);
+
+ if(o.glow){g.shadowColor=o.glow;g.shadowBlur=o.gb||16;g.strokeStyle=o.glow;g.lineWidth=1.4;g.stroke();g.shadowBlur=0}   // kein weißer Rahmen: nur Neon-Rand in der Farbe
+ if(o.inner!==false){const i=Math.max(4,r*.45);hud.kChamfer(g,x+i,y+i,w-i*2,h-i*2,Math.max(3,r-i*.6));g.strokeStyle='rgba(127,232,255,.28)';g.lineWidth=1;g.stroke()}
+ g.restore()}
 export function drawDealerUi(g,hud,game,t){const d=game.story&&game.story.dealer;if(!d||!d.active)return;const ch=CHARACTERS[DEALER.id],col=ch.glow;
  g.save();g.globalAlpha=.32;g.fillStyle='#04020a';g.fillRect(0,0,W,H);g.globalAlpha=1;
- hud.kPlate(g,DLG.x,DLG.y,DLG.w,DLG.h,{col,on:true,sk:10,t});
- g.fillStyle='#0b0716cc';g.fillRect(DLG.x+14,DLG.y+14,150,150);g.strokeStyle=col;g.lineWidth=2;g.strokeRect(DLG.x+14,DLG.y+14,150,150);
- g.save();g.beginPath();g.rect(DLG.x+15,DLG.y+15,148,148);g.clip();   // Porträt = aktuelle Sprech-Pose (Oberkörper), die Gesten wechseln mit dem Text
- if(!drawSpriteFrame(g,DEALER.id,d.frame(game.frame),DLG.x+89,DLG.y+19+246,1,1.2,1,false))drawPortrait(g,ch,DLG.x+89,DLG.y+82,138,false);
+ glassPlate(g,hud,DLG.x,DLG.y,DLG.w,DLG.h,22,{k:.62});   // Saphirglas-Panel (ohne farbigen Außenrahmen)
+ {const r={x:DLG.x,y:DLG.y,w:DLG.w,h:DLG.h},clip=()=>hud.kChamfer(g,DLG.x+1,DLG.y+1,DLG.w-2,DLG.h-2,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)}   // Leiterbahnen im Glas wie bei Shop/Charakterwahl, hinter Porträt und Texten
+ glassPlate(g,hud,DLG.x+14,DLG.y+14,150,150,12,{k:.35,inner:false});g.save();g.fillStyle='rgba(5,8,24,.38)';hud.kChamfer(g,DLG.x+15,DLG.y+15,148,148,11);g.fill();hud.kChamfer(g,DLG.x+15,DLG.y+15,148,148,11);g.clip();   // Porträt = aktuelle Sprech-Pose (Oberkörper), die Gesten wechseln mit dem Text
+ if(!drawSpriteFrame(g,DEALER.id,d.frame(game.frame),DLG.x+89,DLG.y+19+246,1,1.2,1,false,true))drawPortrait(g,ch,DLG.x+89,DLG.y+82,138,false);
  g.restore();
  hud.txt(g,DEALER.name,DLG.x+89,DLG.y+184,20,'#ffffff','center',col);hud.txt(g,DEALER.title,DLG.x+89,DLG.y+202,10,'#d6b8ff','center');
  const tx=DLG.x+190,ls=wrapText(d.say.slice(0,Math.floor(d.shown)),44);
  if(!d.roll)ls.forEach((ln,i)=>hud.txt(g,ln,tx,DLG.y+40+i*25,16,'#f2ecff','left'));else drawDie(g,hud,d,tx+150,DLG.y+80);
  if(!d.roll&&!d.typing&&d.node==='menu'&&Math.floor(t*2)%2===0)hud.txt(g,'▼',tx+330,DLG.y+DLG.h-62,14,col,'center');
- hud.txt(g,`COINS ${LOOT.coins}  ·  BOOSTER ${LOOT.packs}  ·  TICKETS ${LOOT.tickets}`,tx,DLG.y+DLG.h-32,13,'#ffd23f','left');
+ hud.txt(g,`COINS ${LOOT.coins}  ·  BOOSTER ${LOOT.packs}  ·  TICKETS ${LOOT.tickets}`,tx,DLG.y+DLG.h-32,13,'rgba(122,255,228,.68)','left');
  hud.txt(g,d.roll?'ENTER – überspringen':'↑↓ wählen · ENTER / E bestätigen · ESC zurück',tx,DLG.y+DLG.h-14,11,'#9aa4e8','left');
  d.opts.forEach((o,i)=>{const r=dealerOptRect(i),on=i===d.sel;hud.kPlate(g,r.x,r.y,r.w,r.h,{col:o.ok?col:'#6a6a80',on,sk:6,t,al:o.ok?1:.6});
   hud.txt(g,o.label,r.x+16,r.y+20,14,o.ok?(on?'#ffffff':'#d6c8ff'):'#8a8aa0','left',on&&o.ok?col:null);
-  if(o.sub)hud.txt(g,o.sub,r.x+r.w-14,r.y+20,11,o.ok?'#ffd23f':'#a06a70','right')});
+  if(o.sub)hud.txt(g,o.sub,r.x+r.w-14,r.y+20,11,o.ok?'rgba(122,255,228,.68)':'#a06a70','right')});
  g.restore()}
 export function storyMobBars(g,game){const s=game.story;if(!s)return;
  for(const it of s.items||[]){const b=Math.sin(game.frame/12+it.x)*3,x=it.x,y=it.y+b;const pk=it.kind==='pack'||it.kind==='ticket'||it.kind==='special',c=it.kind==='ticket'?'#ffd23f':it.kind==='special'?'#7dff9a':pk?'#72e9f4':'#9a8dff';g.save();g.shadowColor=c;g.shadowBlur=14;g.fillStyle=pk?'#082b37':'#171333';g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();g.moveTo(x-8,y-30);g.lineTo(x+13,y-30);g.lineTo(x+13,y-5);g.lineTo(x+8,y);g.lineTo(x-13,y);g.lineTo(x-13,y-25);g.closePath();g.fill();g.stroke();
@@ -82,10 +91,10 @@ export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=gam
  const wv=Math.min(s.enc+(s.state==='fight'?1:0),E.length);hud.elec(g,`KAPITEL ${s.ch}  ·  WELLE ${wv}/${E.length}`,W-28,28,14,'right',t,.35,0);hud.elec(g,`BESIEGT ${s.kills}`,W-28,52,11,'right',t,0,0);hud.elec(g,`BOOSTER ${LOOT.packs}  ·  COINS ${LOOT.coins}`,W-28,70,11,'right',t,0,0);
 
  {const pk=s.cfg.parkour;if(pk&&p.y<GROUND-110){const hgt=Math.max(0,(GROUND-p.y)/100),tot=pk.height/100,bx=W-22,by=140,bh=250,f=Math.min(1,hgt/tot);   // Höhenanzeige beim Klettern
-  g.save();g.fillStyle='rgba(185,196,255,.25)';g.fillRect(bx,by,4,bh);g.fillStyle='#ffd23f';g.shadowColor='#ffd23f';g.shadowBlur=8;g.fillRect(bx,by+bh*(1-f),4,bh*f);g.beginPath();g.arc(bx+2,by+bh*(1-f),6,0,7);g.fill();g.restore();
-  hud.lab(g,`HÖHE ${hgt.toFixed(0)} m`,W-34,by+bh*(1-f)+4,11,'#ffd23f','right',2,'#ffd23f');hud.lab(g,`SCHATZ ${tot.toFixed(0)} m`,W-34,by-8,9,'#ffd23f','right',2)}}
+  g.save();g.fillStyle='rgba(185,196,255,.25)';g.fillRect(bx,by,4,bh);g.fillStyle='rgba(122,255,228,.68)';g.shadowColor='rgba(122,255,228,.68)';g.shadowBlur=8;g.fillRect(bx,by+bh*(1-f),4,bh*f);g.beginPath();g.arc(bx+2,by+bh*(1-f),6,0,7);g.fill();g.restore();
+  hud.lab(g,`HÖHE ${hgt.toFixed(0)} m`,W-34,by+bh*(1-f)+4,11,'rgba(122,255,228,.68)','right',2,'rgba(122,255,228,.68)');hud.lab(g,`SCHATZ ${tot.toFixed(0)} m`,W-34,by-8,9,'rgba(122,255,228,.68)','right',2)}}
  {const pw=224,px=424,py=34,pr=Math.max(0,Math.min(1,(p.x-LV.start)/(LV.x1-LV.start))),pxp=px+pr*pw,T=game.frame,pu=.5+glitchFk()*.6;   // Fortschrittsleiste: Glasrohr ohne Hintergrundkasten, rechts neben dem Lebensbalken (HB reicht bis x≈400); Blitze am Kopf
-  const tube=()=>{g.beginPath();g.roundRect?g.roundRect(px-5,py-5,pw+10,10,5):g.rect(px-5,py-5,pw+10,10)};
+  const tube=()=>hud.kChamfer(g,px-5,py-5,pw+10,10,3);
   g.save();
   tube();const gl=g.createLinearGradient(0,py-5,0,py+5);gl.addColorStop(0,'rgba(215,228,255,.30)');gl.addColorStop(.5,'rgba(150,170,255,.07)');gl.addColorStop(1,'rgba(215,228,255,.2)');g.fillStyle=gl;g.fill();
   if(pxp>px+1){g.save();g.shadowColor='hsla(230,100%,66%,1)';g.shadowBlur=14*pu;g.strokeStyle='hsla(230,100%,70%,.55)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(px,py);g.lineTo(pxp,py);g.stroke();g.restore();   // Schein um die Füllung
@@ -93,7 +102,7 @@ export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=gam
    g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1.4;g.beginPath();for(let x=px-14+(T*.9)%14;x<pxp;x+=14){g.moveTo(x,py+4);g.lineTo(x+5,py-4)}g.stroke();   // fließende Energiestreifen
    g.fillStyle='rgba(255,255,255,.32)';g.fillRect(px-5,py-4.5,pxp-px+5,3);g.restore()}
   tube();g.strokeStyle='rgba(238,244,255,.6)';g.lineWidth=1;g.stroke();   // Glaskante
-  g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.roundRect?g.roundRect(px-2,py-4.2,pw+4,2.4,1.2):g.rect(px-2,py-4.2,pw+4,2.4);g.fill();   // Glanzstreifen oben
+  g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.rect(px-2,py-4.2,pw+4,2.4);g.fill();   // Glanzstreifen oben
   for(let i=0;i<E.length;i++){const x=px+(E[i].x-LV.start)/(LV.x1-LV.start)*pw,done=i<s.cp,bs=!!E[i].boss,nxt=i===s.cp,h=done?150:bs?275:200,z=bs?4.6:3.6;
    g.save();g.translate(x,py);g.shadowColor=`hsla(${h},100%,70%,1)`;g.shadowBlur=(done||bs||nxt?11:4)*(nxt?pu:1);g.fillStyle=`hsla(${h},100%,72%,${done?.9:.3})`;g.strokeStyle=`hsla(${h},100%,88%,1)`;g.lineWidth=1.3;g.rotate(Math.PI/4);g.beginPath();g.rect(-z,-z,z*2,z*2);g.fill();g.stroke();g.restore()}   // Glas-Marker: mint = geschafft, lila = Boss, pulsiert = nächste Welle
   g.save();g.globalCompositeOperation='lighter';const hr=g.createRadialGradient(pxp,py,0,pxp,py,16*pu);hr.addColorStop(0,'#ffffff');hr.addColorStop(.35,'hsla(215,100%,68%,.8)');hr.addColorStop(1,'hsla(268,100%,55%,0)');g.fillStyle=hr;g.beginPath();g.arc(pxp,py,16*pu,0,7);g.fill();g.restore();   // Kopf (Spieler)
@@ -125,7 +134,7 @@ export function drawStoryHud(g,hud,game,t,cv){const s=game.story,p=game.p1,A=gam
 export function drawItemBar(g,hud,game,t){const s=game.story;if(!s||game.phase!=='fight'||s.state==='done'||(s.dealer&&s.dealer.active))return;
  const w=88,h=22,gap=5,x0=W-30-(ITEMS.length*w+(ITEMS.length-1)*gap),y=H-38;   // x0 = rechtsbündig (W-30); die Fähigkeiten-Icons in questdeco.js sitzen links daneben
  ITEMS.forEach((it,i)=>{const n=itemCount(it.id),x=x0+i*(w+gap),on=n>0&&i===s.isel;
-  hud.kPlate(g,x,y,w,h,{col:n?it.col:'#6a6a80',on,sk:4,t,al:n?1:.55});
+  hud.kPlate(g,x,y,w,h,{col:n?it.col:'#6a6a80',on,sk:4,t,al:n?1:.55,blur:false,nofill:true});   // Form + Farben wie vorher, nur ohne Hintergrundfläche (nofill: keine Glasfüllung, kein Weiß-Verlauf)
   hud.txt(g,String(i+1),x+11,y+16,12,n?'#ffffff':'#8a8aa0','center',n?it.col:null);
   hud.txt(g,it.short,x+w/2-2,y+15,9,n?'#ffffff':'#8a8aa0','center');
-  hud.txt(g,'x'+n,x+w-12,y+16,11,n?'#ffd23f':'#8a8aa0','center')})}
+  hud.txt(g,'x'+n,x+w-12,y+16,11,n?'rgba(122,255,228,.68)':'#8a8aa0','center')})}

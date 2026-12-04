@@ -299,7 +299,7 @@ const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t
  else if(st==='gameover')b.push({label:A.mode==='story'?'WEITER':'NOCHMAL',col:'#7fe8ff',fn:()=>A.confirm()},{label:'CHARAKTERWAHL',col:'#b98bff',fn:sel});
  else if(st==='victory'){if(A.hasNextChapter)b.push({label:'NÄCHSTES KAPITEL',col:'#7fe8ff',fn:()=>A.confirm()});b.push({label:'CHARAKTERWAHL',col:'#b98bff',fn:sel})}
  else if(st==='vsover')b.push({label:'REVANCHE',col:'#7fe8ff',fn:()=>A.confirm()},{label:'KÄMPFERWAHL',col:'#b98bff',fn:sel});
- if((st==='gameover'||st==='victory')&&LOOT.packs>0&&lootCan())b.push({label:'BOOSTER ('+LOOT.packs+')',col:'#ffd23f',fn:()=>lootOpen('main')});
+ if((st==='gameover'||st==='victory')&&LOOT.packs>0&&lootCan())b.push({label:'BOOSTER ('+LOOT.packs+')',col:'#7affe4',fn:()=>lootOpen('main')});
  return b};
 // Was liegt unter dem Mauszeiger? -> Rechteck für den weichen Hover-Rahmen (gleiche Reihenfolge wie im Klick-Handler)
 function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||startOpen||intro.active||renderer.sel.launching||document.body.classList.contains('nocur'))return null;
