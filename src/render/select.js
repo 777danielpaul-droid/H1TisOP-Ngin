@@ -272,9 +272,7 @@ export class SelectScreen{
   const clip=()=>cutAll?cutAllCorners(g,x+1,y+1,w-2,h-2,18):this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
   if(PCB.mode==='tesla')teslaPanel(g,r,clip,[x+w/2>W/2?x:x+w,y+h/2]);
   else pcbPanel(g,r,clip,flip);
-  // Dezente leuchtende Ecken-Akzente oben/unten an den großen Konsolen
-  g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(145,238,255,.72)';g.shadowColor='#7fe8ff';g.shadowBlur=8;
-  g.fillRect(ax(24,36),y+1.2,36,1.6);g.fillRect(ax(24,26),y+h-2.8,26,1.4);g.restore()}
+  void ax}   // die leuchtenden Ecken-Striche oben/unten an den Konsolen sind entfernt
  // Neon-Nebel (render/fog.js) in der Bay-Fläche: Farbe = Neonfarbe der gewählten Figur
  fogLayer(g,id,t,dt){const ch=CHARACTERS[id];if(!this.fog)this.fog=new NeonFog();
   g.save();this.hud.kChamfer(g,BAY.x,BAY.y,BAY.w,BAY.h,18);g.clip();this.fog.draw(g,t,{x:BAY.x,y:BAY.y,w:BAY.w,h:BAY.h,hole:CAR.cx},(ch&&ch.glow)||'#3fe0ff',dt);g.restore()}

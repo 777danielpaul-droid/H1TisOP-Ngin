@@ -58,7 +58,9 @@ export class Renderer{
  // Startmenü (Charakterwahl): Stage 1 als Hintergrund, Kamera neutral
  drawSelect(game){const g=this.gs,s=this.scale,A=game.arcade;if(this.useGL)this.uiClear();{const n=performance.now(),d=this._selLast?Math.min(3,(n-this._selLast)/16.667):1;this._selLast=n;this.selT+=d}g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W,H);
   const st=this.stages[0],T=this.selT/60;if(this.bd.draw(g,W,H,'select',{dimAdd:0,key:'title',cam:game.camera}))bgGlitch(g,W,H);   // Titel-Hintergrund für Auswahlbildschirm
-  this.post.beams(g,W,H,T,'#7a5cff');this.post.dust(g,W,H,T,'#c9b8ff',60,.8);st.overlay(g,.3);this.hud.captureBackdrop(g);this.sel.draw(g,A,this.selT,W,H);
+  this.post.beams(g,W,H,T,'#7a5cff');this.post.dust(g,W,H,T,'#c9b8ff',60,.8);st.overlay(g,.3);
+  {const WA=this.wxAmt;if(this.wx.rain&&WA.rain>0)this.rain.draw(g,{frame:Math.floor(this.selT),camera:null,fighters:[]},0,WA.rain)}   // Regen auch im Auswahlmenü (gleiche Einstellung wie im Kampf, Optionen-Menü), hinter den Panels -> im Glas weichgezeichnet
+  this.hud.captureBackdrop(g);this.sel.draw(g,A,this.selT,W,H);
   if(this.useGL)this.glFinish({bloom:.5*GFX.bloom,ab:0,vc:[0,0,.03],va:0,grain:GFX.grain?.06:0,t:this.selT});else{this.post.bloom(g,this.cv,.5);this.post.grain(g,this.cv,.06)}
   const u=this.g;u.setTransform(s,0,0,s,0,0);if(!this.sel.launching){const h=this.hud,t=this.selT,pk=LOOT.packs>0,bb=boosterRect(),cb=coinsRect();   // Booster + Coins oben rechts (Anzahl der gesammelten)
    // Obere Leiste rechts = exaktes Spiegelbild der Modus-Leiste links (modePill in select.js): Schräge gespiegelt (flip), Farbwechsel cyan/violett spiegelbildlich, gleiche Schriftgröße

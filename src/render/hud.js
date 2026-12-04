@@ -471,7 +471,7 @@ export class Hud {
       g.strokeStyle = col.length === 7 ? col + '5c' : col; g.lineWidth = .85; g.stroke();
     }
     // Präzisions-Glanzlichter auf den vier 45°-Fasen (wie geschliffener Saphir)
-    if (bevel && c >= 8) {
+    if (false && bevel && c >= 8) {   // entfernt: die einzelnen Glanzstriche auf den Eckfasen wirkten wie verlorene Striche
       g.lineCap = 'round'; g.lineWidth = 1.35;
       const b1 = Math.min(c * .78, 14);
       g.strokeStyle = `rgba(235,250,255,${.72 * rimAlpha})`;
@@ -717,8 +717,7 @@ export class Hud {
     const tw = s.length * (size * 0.56 + sp);
     this.lab(g, s, cx + sp / 2, y, size, col, "center", sp, glow, "700");
     const gap = tw / 2 + 16;
-    this.kRule(g, cx - gap - 72, cx - gap, y - size * 0.36, ICE, "l", 0.85);
-    this.kRule(g, cx + gap, cx + gap + 72, y - size * 0.36, ICE, "r", 0.85);
+    // entfernt: Haarlinien mit Rauten links/rechts neben der Überschrift (kRule)
   }
   // Text in anderer Schrift (z. B. F_TECH für Logo/Ziffern)
   fam(f, fn) {

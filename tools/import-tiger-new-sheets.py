@@ -34,10 +34,11 @@ FILES = {
  'block.png': ('block', 3, 2),
  'dash.png': ('dash', 3, 2),
  'aufwärtsspecial.png': ('claw', 3, 2),
- 'energie-special.png': ('special', 3, 2),
- 'hyper-special.png': ('hyper', 3, 2),
- 'knockdown.png': ('down', 4, 2),
+ 'energie-special.png': ('special', 4, 2),
+ 'hyper-special.png': ('hyper', 4, 2),
+ 'knockdown.png': ('down', 3, 2),
  'Weißer Tiger-Kämpfer im Sprite-Sheet.png': ('getup_win', 3, 2),
+ 'siegespose.jpg': ('win_pose', 3, 2),
 }
 # Gehen-Sheet liefert beide Haelfte des Zyklus (zwei Keys, gleiche Datei)
 SHEETS = [(fn, key, c, r) for fn, (key, c, r) in FILES.items()] + [('gehen.jpeg', 'walk_2', 4, 2)]
@@ -60,15 +61,15 @@ ANIMS = {
  'heavy': dict(parts=[('heavy', [1, 2, 3, 3, 4])]),
  'jheavy': dict(parts=[('air_kick', [2, 3, 3])]),
  'upper': dict(parts=[('claw', [1, 2, 3, 4, 5])]),
- 'special': dict(parts=[('special', [1, 2, 3, 3, 4, 5])]),
- 'hyper': dict(parts=[('hyper', [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5])]),
+ 'special': dict(parts=[('special', [1, 2, 3, 4, 4, 5, 6])]),
+ 'hyper': dict(parts=[('hyper', [1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 7])]),
  'hit': dict(parts=[('hit', [1, 2, 3, 4, 5])]),
  'airhit': dict(parts=[('down', [1, 2])]),
  'block': dict(parts=[('block', [1, 2, 3, 4, 5])]),
- 'kd': dict(parts=[('down', [4, 5, 6, 7])]),
+ 'kd': dict(parts=[('down', [3, 4, 5])]),
  'wakeup': dict(parts=[('getup_win', [1, 2, 3, 4, 5])]),
- 'win': dict(parts=[('getup_win', [0, 1, 2, 3, 4, 5])], loop=1, fps=5),
- 'defeat': dict(parts=[('down', [6, 7])]),
+ 'win': dict(parts=[('win_pose', [0, 1, 2, 3, 4, 5, 5, 5, 5])]),
+ 'defeat': dict(parts=[('down', [4, 5])]),
 }
 
 # ---------- Import der erprobten Bildverarbeitung ----------
@@ -77,9 +78,48 @@ old = importlib.util.module_from_spec(spec); spec.loader.exec_module(old)
 old.report = []
 old.GRID = {k: (c, r) for k, c, r in list(FILES.values()) + [('walk_2', 4, 2)]}
 old.POSE_SHEETS = {}
-old.CENTER = {('down', 1), ('down', 2), ('down', 3)}
+old.CENTER = {('down', 1), ('down', 2)}
 old.REF_H = {}
 old.FRAME_SCALE = {}
+
+_orig_slice_sheet = old.slice_sheet
+def _smart_slice_sheet(im, cols, rows):
+    cells, ok = _orig_slice_sheet(im, cols, rows)
+    if ok: return cells, ok
+    a = np.array(im)[:, :, 3] > old.A_BODY
+    H, W = a.shape
+    yb, _ = old.bounds(old.pick_runs(a.sum(axis=1), rows), H, rows)
+    out = []
+    for r in range(rows):
+        band = a[yb[r]:yb[r + 1]]
+        col_sum = band.sum(axis=0)
+        xb, ok_x = old.bounds(old.pick_runs(col_sum, cols), W, cols)
+        if not ok_x:
+            xb = [0]
+            for c in range(1, cols):
+                nom = round(c * W / cols)
+                lo, hi = max(1, nom - 55), min(W - 1, nom + 56)
+                win = col_sum[lo:hi]
+                m = win.min()
+                idxs = np.where(win == m)[0]
+                xb.append(lo + int(idxs[len(idxs) // 2]))
+            xb.append(W)
+        for c in range(cols): out.append((xb[c], yb[r], xb[c + 1], yb[r + 1]))
+    return out, True
+old.slice_sheet = _smart_slice_sheet
+
+_orig_key_out = old.key_out
+def _clean_grid_key_out(im, cols, rows):
+    a = np.array(im.convert('RGB'))
+    H, W = a.shape[:2]
+    a[:3, :] = [0, 255, 0]; a[-3:, :] = [0, 255, 0]; a[:, :3] = [0, 255, 0]; a[:, -3:] = [0, 255, 0]
+    for c in range(1, cols):
+        x = round(c * W / cols)
+        a[:, max(0, x - 4):min(W, x + 5)] = [0, 255, 0]
+    for r in range(1, rows):
+        y = round(r * H / rows)
+        a[max(0, y - 4):min(H, y + 5), :] = [0, 255, 0]
+    return _orig_key_out(Image.fromarray(a))
 
 need = {}
 for an in ANIMS.values():
@@ -90,8 +130,10 @@ for fn, key, _c, _r in SHEETS:
     path = os.path.join(SRC, fn)
     if not os.path.exists(path):
         old.note('! Datei fehlt: ' + fn); continue
+    old.key_out = (lambda im, cc=_c, rr=_r: _clean_grid_key_out(im, cc, rr)) if key == 'win_pose' else _orig_key_out
     fr, _scale = old.build_sheet(key, path, need.get(key, set()))
     if fr: frames.update(fr)
+old.key_out = _orig_key_out
 
 anims = {}
 for name, spec2 in ANIMS.items():
@@ -111,7 +153,7 @@ open(os.path.join(TDIR, 'meta.js'), 'w').write('(window.__SPRITES__=window.__SPR
 
 # Sprite-Definition hartcodieren (Werte aus dem Export, neue Animationen)
 defn = dict(anims=anims, fist=[108, -122], height=190, fightScale=.85, rs=1.12,
-            fullAnims=['win', 'defeat'], profileAnim='win', lie=['t_down_06'],
+            fullAnims=['win', 'defeat'], profileAnim='win', lie=['t_down_04', 't_down_05'],
             pose={'win': {'sc': .9}, 'defeat': {'sc': .75}})
 state_path = os.path.join(ROOT, 'tools', 'generated-chars.json')
 state = json.load(open(state_path)) if os.path.exists(state_path) else {}

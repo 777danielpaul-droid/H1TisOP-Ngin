@@ -153,17 +153,18 @@ export const GENERATED_SPRITE_DEFS={
           "t_special_01",
           "t_special_02",
           "t_special_03",
-          "t_special_03",
           "t_special_04",
-          "t_special_05"
+          "t_special_04",
+          "t_special_05",
+          "t_special_06"
         ]
       },
       "hyper": {
         "frames": [
           "t_hyper_01",
+          "t_hyper_01",
           "t_hyper_02",
           "t_hyper_02",
-          "t_hyper_03",
           "t_hyper_03",
           "t_hyper_03",
           "t_hyper_04",
@@ -171,7 +172,8 @@ export const GENERATED_SPRITE_DEFS={
           "t_hyper_04",
           "t_hyper_05",
           "t_hyper_05",
-          "t_hyper_05"
+          "t_hyper_06",
+          "t_hyper_07"
         ]
       },
       "hit": {
@@ -200,10 +202,9 @@ export const GENERATED_SPRITE_DEFS={
       },
       "kd": {
         "frames": [
+          "t_down_03",
           "t_down_04",
-          "t_down_05",
-          "t_down_06",
-          "t_down_07"
+          "t_down_05"
         ]
       },
       "wakeup": {
@@ -216,21 +217,22 @@ export const GENERATED_SPRITE_DEFS={
         ]
       },
       "win": {
-        "loop": 1,
-        "fps": 5,
         "frames": [
-          "t_getup_win_00",
-          "t_getup_win_01",
-          "t_getup_win_02",
-          "t_getup_win_03",
-          "t_getup_win_04",
-          "t_getup_win_05"
+          "t_win_pose_00",
+          "t_win_pose_01",
+          "t_win_pose_02",
+          "t_win_pose_03",
+          "t_win_pose_04",
+          "t_win_pose_05",
+          "t_win_pose_05",
+          "t_win_pose_05",
+          "t_win_pose_05"
         ]
       },
       "defeat": {
         "frames": [
-          "t_down_06",
-          "t_down_07"
+          "t_down_04",
+          "t_down_05"
         ]
       }
     },
@@ -247,7 +249,8 @@ export const GENERATED_SPRITE_DEFS={
     ],
     "profileAnim": "win",
     "lie": [
-      "t_down_06"
+      "t_down_04",
+      "t_down_05"
     ],
     "pose": {
       "win": {
