@@ -1813,11 +1813,6 @@ export class Hud {
     }
     g.restore();
     this.letterbox(g, hclamp((1 - t) * 6, 0, 1) * hclamp(t * 4, 0, 1));
-    const e = easeOutBack(hclamp((1 - t) * 5, 0, 1));
-    g.save();
-    g.translate(W / 2, 160);
-    g.scale(0.8 + 0.2 * e, 0.8 + 0.2 * e);
-    this.big(g, game.superName ? game.superName.toUpperCase() : "HYPER " + f.char.name + " BEAM", 0, 0, 26, ["#ffffff", "#bfe9ff"], "center", col, game.frame, false, 1, 600, 5);
-    g.restore();
+    // Der Name der Spezialattacke (z. B. „SUPER …“ / „HYPER … BEAM“) wird bewusst nicht mehr eingeblendet.
   }
 }
