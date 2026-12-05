@@ -23,7 +23,10 @@ export const ovrOriginal=(id,k)=>{const c=CHARACTERS[id];return ORIG[id]&&k in O
 export function ovrApply(id,o){const c=CHARACTERS[id];if(!c||id==='custom')return;const orig=ORIG[id]||(ORIG[id]={});o=suspended?{}:ovrClean(o);
  for(const k of Object.keys(orig))if(!(k in o)){c[k]=orig[k];delete orig[k]}
  for(const k in o){if(!(k in orig))orig[k]=c[k];c[k]=o[k]}}
-export function ovrApplyAll(){const a=ovrAll();for(const id in a)ovrApply(id,a[id])}
+export function ovrApplyAll(){
+ // Einmalige Migration: alten gespeicherten Pink-Override für H!T (tiger.glow) entfernen, damit der neue Blaulila-Default greift
+ try{if(!localStorage.getItem('hitisop.tigerGlowV2')){const a=ovrAll();if(a.tiger&&a.tiger.glow){delete a.tiger.glow;if(!Object.keys(a.tiger).length)delete a.tiger;store(a)}localStorage.setItem('hitisop.tigerGlowV2','1')}}catch(e){}
+ const a=ovrAll();for(const id in a)ovrApply(id,a[id])}
 // Eine Figur speichern: Felder, die dem Original entsprechen, fallen weg; leer = Figur ist wieder original. -> true, wenn gespeichert
 export function ovrSet(id,o){if(!CHARACTERS[id]||id==='custom')return false;o=ovrClean(o);
  for(const k of Object.keys(o))if(o[k]===ovrOriginal(id,k))delete o[k];
