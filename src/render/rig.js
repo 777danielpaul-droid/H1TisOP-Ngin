@@ -3,7 +3,7 @@ import{EFFECT}from'../core/config.js';
 // Vektor-Skelett-Figuren (Tiger/Wolf). Pose = Winkel-Vektor, Animationen = Keyframes. Kein Asset-Laden nötig.
 const PI=Math.PI;
 export const PAL={
- tiger:{fur:'#2f6bff',dark:'#1a3fb8',light:'#7fb0ff',belly:'#eef4ff',stripe:'#0a1a5c',pants:'#2257ee',pantsD:'#173fb0',sash:'#3a6bff',out:'#050d33',eye:'#7ff6ff',glow:'#3fe0ff',stripes:1,wolf:0},
+ tiger:{fur:'#2f6bff',dark:'#1a3fb8',light:'#7fb0ff',belly:'#eef4ff',stripe:'#0a1a5c',pants:'#2257ee',pantsD:'#173fb0',sash:'#3a6bff',out:'#050d33',eye:'#7ff6ff',glow:'#7366ff',stripes:1,wolf:0},
  wolf:{fur:'#6d6761',dark:'#3b3633',light:'#a39b92',belly:'#8e857b',stripe:'#25201d',pants:'#7a5430',pantsD:'#4f341a',sash:'#241c26',out:'#100b0b',eye:'#ff2a3a',glow:'#ff3a55',stripes:0,wolf:1}};
 // Pose: [Torso-Neigung, Kopf, Hinterarm(ob,unt), Vorderarm(ob,unt), Hinterbein(Oberschenkel,Schienbein), Vorderbein, X-Versatz, Mund, Hüfthöhe(0=auto)]
 // Winkel: 0 = nach unten, +π/2 = nach vorn.
