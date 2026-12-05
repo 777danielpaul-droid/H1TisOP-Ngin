@@ -693,24 +693,47 @@ export class Hud {
     }
     g.restore();
   }
-  // Wertebalken in edler Saphirglas-Optik (eingelassene Glasröhre, segmentierte Teilung, leuchtende Füllung, strahlende Spitze)
+  // Wertebalken in edler Saphirglas-Optik (eingelassene Glasröhre, schräge Energie-Segmente, mehrstufige Leuchtfüllung, strahlende Spitze)
   kBar(g, x, y, w, h, v, col, t = 0, sk = 5) {
-    v=hclamp(v,0,1);const fk=glitchFk(),ga=Math.min(1,.68+fk*.34);g.save();
+    v=hclamp(v,0,1);const fk=glitchFk(),ga=Math.min(1,.72+fk*.3),fw=w*v;g.save();
+    // 1) Eingelassene dunkle Glas-Rinne
     para(g,x,y,w,h,sk);
-    const bg=g.createLinearGradient(0,y,0,y+h);bg.addColorStop(0,'rgba(4,8,28,.92)');bg.addColorStop(1,'rgba(12,18,52,.82)');
+    const bg=g.createLinearGradient(0,y,0,y+h);bg.addColorStop(0,'rgba(4,6,22,.92)');bg.addColorStop(.5,'rgba(10,14,38,.86)');bg.addColorStop(1,'rgba(16,14,48,.88)');
     g.fillStyle=bg;g.fill();
-    g.save();g.shadowColor=col;g.shadowBlur=9*(.5+fk*.5);g.strokeStyle=col+'77';g.lineWidth=1;para(g,x,y,w,h,sk);g.stroke();g.restore();
-    g.save();para(g,x+1,y+1,w-2,h-2,Math.max(1,sk-1));g.clip();const fw=w*v;
-    if(fw>1){const fg=g.createLinearGradient(x,y,x+fw,y);fg.addColorStop(0,col+'55');fg.addColorStop(.68,col+'e0');fg.addColorStop(.94,'#e8ffff');fg.addColorStop(1,'#ffffff');g.fillStyle=fg;g.fillRect(x,y,fw,h);
-      const shine=g.createLinearGradient(0,y,0,y+h);shine.addColorStop(0,'rgba(255,255,255,.68)');shine.addColorStop(.42,'rgba(255,255,255,.12)');shine.addColorStop(1,'rgba(0,0,12,.28)');g.fillStyle=shine;g.fillRect(x,y,fw,h);
-      if(ga<1){g.fillStyle=`rgba(0,0,12,${(1-ga)*.48})`;g.fillRect(x,y,fw,h)}
-      if(fk>.95){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.45,(fk-.95)*2.2);g.fillStyle=fg;g.fillRect(x,y,fw,h);g.restore()}
-      const sx=x+((t*1.1+x*.03)%(Math.max(1,fw+32)))-16;const gl=g.createLinearGradient(sx-6,0,sx+6,0);gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(.5,'rgba(255,255,255,.55)');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(sx-6,y,12,h);
-      // Leuchtende Spitze am Balkenende
-      g.fillStyle='#ffffff';g.fillRect(x+fw-2,y,2,h)}
-    // Feine Glas-Segmente
-    g.fillStyle='rgba(6,8,28,.34)';for(let xx=x+Math.max(14,w/8);xx<x+w-4;xx+=Math.max(14,w/8))g.fillRect(xx,y,1,h);
-    g.restore();g.strokeStyle='rgba(190,235,255,.66)';g.lineWidth=.8;para(g,x,y,w,h,sk);g.stroke();g.restore();
+    // Subtiler Hintergrund-Messraster in der leeren Röhre
+    g.save();para(g,x+1,y+1,w-2,h-2,Math.max(1,sk-1));g.clip();
+    g.strokeStyle='rgba(140,185,255,.10)';g.lineWidth=1;
+    const step=Math.max(10,w/10);
+    for(let xx=x+step;xx<x+w;xx+=step){g.beginPath();g.moveTo(xx,y+h);g.lineTo(xx+sk,y);g.stroke()}
+    // 2) Leuchtende Kristall-Füllung (Lila-Charakter-Eisweiß-Verlauf)
+    if(fw>1){
+      const fg=g.createLinearGradient(x,y,x+Math.max(fw,24),y);
+      fg.addColorStop(0,'rgba(138,88,255,.78)');fg.addColorStop(.28,col+'cc');fg.addColorStop(.78,col);fg.addColorStop(.95,'#dffbff');fg.addColorStop(1,'#ffffff');
+      g.fillStyle=fg;g.fillRect(x,y,fw,h);
+      // Oberer Flüssigglas-Glanz + untere Tiefe
+      const shine=g.createLinearGradient(0,y,0,y+h);
+      shine.addColorStop(0,'rgba(255,255,255,.72)');shine.addColorStop(.38,'rgba(255,255,255,.18)');shine.addColorStop(.52,'rgba(255,255,255,0)');shine.addColorStop(1,'rgba(4,2,18,.34)');
+      g.fillStyle=shine;g.fillRect(x,y,fw,h);
+      if(ga<1){g.fillStyle=`rgba(0,0,12,${(1-ga)*.42})`;g.fillRect(x,y,fw,h)}
+      if(fk>.95){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.4,(fk-.95)*2);g.fillStyle=fg;g.fillRect(x,y,fw,h);g.restore()}
+      // Durchlaufender diagonaler Laser-Glanz
+      const sx=x+((t*1.25+x*.04)%(Math.max(1,fw+42)))-21;
+      const gl=g.createLinearGradient(sx-10,0,sx+10,0);gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(.5,'rgba(255,255,255,.68)');gl.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=gl;g.beginPath();g.moveTo(sx-10+sk,y);g.lineTo(sx+10+sk,y);g.lineTo(sx+10,y+h);g.lineTo(sx-10,y+h);g.closePath();g.fill();
+      // Schräge Energie-Segmente (parallel zur Balken-Neigung!)
+      g.strokeStyle='rgba(4,6,22,.42)';g.lineWidth=1.1;
+      for(let xx=x+step;xx<x+fw-2;xx+=step){g.beginPath();g.moveTo(xx,y+h);g.lineTo(xx+sk,y);g.stroke()}
+      // Strahlende Plasma-Spitze am Balkenende
+      g.save();g.globalCompositeOperation='lighter';g.fillStyle='#ffffff';
+      g.beginPath();g.moveTo(x+fw-2.5+sk*.35,y);g.lineTo(x+fw+1+sk*.35,y);g.lineTo(x+fw-1,y+h);g.lineTo(x+fw-3.5,y+h);g.closePath();g.fill();g.restore()}
+    g.restore();
+    // 3) Doppelter Kristall-Rahmen (Lila-Blau-Gradient außen + feine obere Lichtkante)
+    const rim=g.createLinearGradient(x,y,x+w,y);
+    rim.addColorStop(0,'rgba(176,108,255,.72)');rim.addColorStop(.5,'rgba(145,220,255,.82)');rim.addColorStop(1,col+'cc');
+    g.save();if(fw>2){g.shadowColor=col;g.shadowBlur=7*(.5+fk*.5)}g.strokeStyle=rim;g.lineWidth=1;para(g,x,y,w,h,sk);g.stroke();g.restore();
+    // Feine weiße Glanzkante entlang der Oberkante
+    g.strokeStyle='rgba(235,250,255,.45)';g.lineWidth=.7;g.beginPath();g.moveTo(x+sk+2,y+.6);g.lineTo(x+w-2,y+.6);g.stroke();
+    g.restore();
   }
   // Untertitel mit auslaufenden Haarlinien und Rauten links/rechts (wie „ROUND 1“ im HUD)
   kSub(g, s, cx, y, size, col, sp = 4, t = 0, glow = null) {

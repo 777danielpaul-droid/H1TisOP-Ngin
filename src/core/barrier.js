@@ -34,7 +34,7 @@ export class Arena{
   if(w.hp>0)return false;
   this.breakWall(game,side,victim,launch);return true}
  breakWall(game,side,victim,launch){const w=this[side],ox=w.x,d=w.dir;
-  this[side]=this.make(d,w.step+1);this.broken++;this.openT[side]=0;this.msg={t:170,side,dir:d,step:w.step+1};
+  this[side]=this.make(d,w.step+1);this.broken++;this.openT[side]=0;   // kein Durchbruch-Banner mehr (Wand gibt es nicht)
   if(this.sw){this.open.r=this[side].x;if(game.story)game.story.onWallBreak(ox,this[side].x)}   // Story: Grenze in den Innenraum
   const P=game.particles,a=d>0?0:Math.PI;
   P.burst(ox,GROUND-90,{count:50,speed:11,color:'#b9855f',life:46,size:5,gravity:.35,angle:a,spread:2.6,streak:.5});   // Ziegel

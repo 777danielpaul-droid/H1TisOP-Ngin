@@ -159,6 +159,43 @@ export class SelectScreen{
  // Platte hinter einer einzelnen Textzeile (Breite aus dem Text gemessen); x bezieht sich auf die Ausrichtung des Textes (left | right | center)
  tagPlate(g,txt,x,y,size,align='left',col,pad=8,sp=2){const w=this.hud.mw(g,txt,size)+txt.length*sp+pad*2,x0=align==='right'?x-w+pad:align==='center'?x-w/2:x-pad;this.plate(g,x0,y-size-3,w,size+9,col,5)}
  glowName(g,hud,txt,x,y,size,align,col,gh,sp=0){uiGlow(g,hud,txt,x,y,size,align,col,gh,sp)}   // Neon-Röhre – jetzt zentral im UI-Kit
+ // Edel aufbereitete Kämpfernamen im Auswahlmenü: tiefer 3D-Schlagschatten, zarter Chroma-Split, 3-Stopp-Kristallverlauf, feine Lichtkontur & sanfter Glanz-Sweep
+ fighterName(g,txt,x,y,size,align,col,t,sel=true,sp=1.5,gh=0,underline=false){
+  const hud=this.hud;
+  g.save();g.font=`700 ${size}px ${F_TECH}`;g.textAlign=align;g.lineJoin='round';
+  if('letterSpacing' in g)g.letterSpacing=sp+'px';
+  // 1) Tiefer Schlagschatten für klare Kontrast-Tiefe vor den Glasflächen
+  g.fillStyle='rgba(3,5,18,.78)';g.fillText(txt,x,y+Math.max(1.5,size*.075));
+  if(sel){
+   // 2) Hauchfeiner Neon-Chroma-Split (Violett links, Cyan rechts) wie im Logo
+   g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.26;
+   g.fillStyle='#a864ff';g.fillText(txt,x-1.2,y);
+   g.fillStyle='#64e8ff';g.fillText(txt,x+1.2,y);
+   g.restore();
+   // 3) 3-Stopp-Kristall-Metall-Verlauf + sanfter Glanz-Sweep + Charakter-Glow
+   const fg=g.createLinearGradient(0,y-size*.88,0,y+size*.12);
+   fg.addColorStop(0,'#ffffff');fg.addColorStop(.42,'#e6f8ff');fg.addColorStop(.78,col);fg.addColorStop(1,'#c6a6ff');
+   g.save();g.shadowColor=col;g.shadowBlur=size*.48;g.fillStyle=fg;g.fillText(txt,x,y);
+   g.shadowBlur=size*.85;g.globalAlpha=.32;g.fillText(txt,x,y);g.restore();
+   // Feine helle Kristall-Kontur
+   g.strokeStyle='rgba(255,255,255,.38)';g.lineWidth=Math.max(.55,size*.022);g.strokeText(txt,x,y);
+   // Sanft durchlaufender Glanz-Schimmer über den Buchstaben
+   const sw=hud.mw(g,txt,size,700)+txt.length*sp+24,sx0=align==='center'?x-sw/2:align==='right'?x-sw:x;
+   const sx=sx0+((t*1.6+y*.2)%(sw+90))-45;
+   const sg=g.createLinearGradient(sx-22,y-size,sx+22,y);
+   sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.46)');sg.addColorStop(1,'rgba(255,255,255,0)');
+   g.save();g.globalCompositeOperation='lighter';g.fillStyle=sg;g.fillText(txt,x,y);g.restore();
+   if(underline){const ulw=Math.min(sw+18,220),ux=align==='center'?x-ulw/2:align==='right'?x-ulw:x,uy=y+6;
+    const ug=g.createLinearGradient(ux,0,ux+ulw,0);
+    ug.addColorStop(0,'rgba(176,108,255,0)');ug.addColorStop(.22,col+'cc');ug.addColorStop(.5,'#ffffff');ug.addColorStop(.78,'rgba(176,108,255,.88)');ug.addColorStop(1,'rgba(176,108,255,0)');
+    g.save();g.shadowColor=col;g.shadowBlur=8;g.fillStyle=ug;g.fillRect(ux,uy,ulw,1.4);g.restore()}
+  }else{
+   const fg=g.createLinearGradient(0,y-size*.85,0,y+size*.1);
+   fg.addColorStop(0,'#e8e6ff');fg.addColorStop(1,'#9694cc');
+   g.fillStyle=fg;g.fillText(txt,x,y);
+   g.strokeStyle='rgba(190,210,255,.22)';g.lineWidth=.5;g.strokeText(txt,x,y)}
+  g.restore();
+  if(gh>.01)this.glowName(g,hud,txt,x,y,size,align,col,gh,sp)}
  wrap(g,s,size,maxW){const out=[];let line='';for(const w of String(s).split(' ')){const tr=line?line+' '+w:w;if(line&&this.hud.mw(g,tr,size)>maxW){out.push(line);line=w}else line=tr}if(line)out.push(line);return out}
  draw(g,arcade,t,W,H){this.banderole(g);if(arcade.pvp)return this.drawVs(g,arcade,t,W,H);const hud=this.hud;
   // Main character bay: dark glass console, machined corners and restrained cyan telemetry. Spiegelbild der Subject-Data-Konsole rechts (profile()).
@@ -166,12 +203,7 @@ export class SelectScreen{
   this.consoleFrame(g,BAY,BAY_FLIP,bay);g.save();
   hud.lab(g,'HOLOGRAPHIC COMBATANT BAY',BAY.x+18,122,9,'#78d8e7','left',2,null,'700');
   hud.lab(g,'BIO-SIGNATURE',BAY.x+18,475,8,'#668e9c','left',1,null,'700');hud.lab(g,'SYNC  /  READY',BAY.x+BAY.w-18,475,8,'#7be5ee','right',1,null,'700');g.restore();
-  // Deck rails: geschliffene Kristall-Schienen verbinden Combatant Bay und Subject Data
   g.save();
-  for(const ry of[96,504]){const rg=g.createLinearGradient(BAY.x,0,W-BAY.x,0);
-   rg.addColorStop(0,'rgba(127,232,255,0)');rg.addColorStop(.18,'rgba(127,232,255,.42)');rg.addColorStop(.5,'rgba(225,245,255,.72)');rg.addColorStop(.82,'rgba(166,137,255,.42)');rg.addColorStop(1,'rgba(166,137,255,0)');
-   g.strokeStyle=rg;g.lineWidth=1;g.beginPath();g.moveTo(BAY.x,ry);g.lineTo(W-BAY.x,ry);g.stroke();
-   g.fillStyle='#dffbff';g.save();g.translate(W/2,ry);g.rotate(Math.PI/4);g.fillRect(-2.2,-2.2,4.4,4.4);g.restore()}
   glitch(g,()=>hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700'));
   hud.lab(g,'BAY 01',28,146,8,'#78c8d8','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#78c8d8','right',2,null,'700');g.restore();
   this.modePill(g,arcade,t);
@@ -234,14 +266,14 @@ export class SelectScreen{
     hud.fam(F_TECH,()=>{while(nsz>9&&hud.mw(g,dnm,nsz,900)+dnm.length*2+4>BAY.w-60)nsz-=.5;ntw=hud.mw(g,dnm,nsz,900)+dnm.length*2+4});   // Schrift nie breiter als die Bay
     const npw=ntw+26,ntx=Math.max(BAY.x+10+npw/2,Math.min(BAY.x+BAY.w-10-npw/2,cx));   // Namensplatte = gemessene Textbreite, Text mittig darin, Platte bleibt innerhalb der Bay
     if(!sel)this.plate(g,ntx-npw/2,base+34*k-nsz*.82,npw,nsz*1.08+4,col,6)   // Lesefläche hinter dem Namen (vor dem hellen Grid)
-    hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dnm,ntx,base+34*k,nsz,sel?['#ffffff',col]:['#cfc6ee','#a79bd6'],'center',sel?col:null,t,false,false,400,1);this.glowName(g,hud,dnm,ntx,base+34*k,nsz,'center',col,this.hg&&this.hg[i]||0,1)}));
+    hud.fam(F_TECH,()=>glitch(g,()=>this.fighterName(g,dnm,ntx,base+34*k,nsz,'center',col,t,sel,1.4,this.hg&&this.hg[i]||0,false)));
     if(ch&&sel)this.skinDots(g,ch,arcade.skinOf(id),cx,base+52,true);
     if(ch&&ch.custom&&sel){const e=editRect();hud.kBtn(g,e.x,e.y,e.w-6,e.h,'EDIT',{col,on:true,t,size:10})}}
    g.restore()};
   for(const o of items)if(behind(o))one(o,'body');   // 1) hintere Figuren (Dock + Figur)
   this.fogLayer(g,slots[cur],t,dt);                    // 2) Nebelebene (z=fog): hinter der gewählten Figur, vor den übrigen
-  for(const o of items)if(!behind(o))one(o,'all');    // 3) die gewählte Figur (und alles, was schon vor dem Nebel steht)
-  for(const o of items)if(behind(o))one(o,'label');   // 4) Namen der hinteren Figuren bleiben über dem Nebel lesbar
+  for(const o of items)if(behind(o))one(o,'label');   // 3) Namen der hinteren Figuren bleiben über dem Nebel, aber HINTER den vorderen Karten
+  for(const o of items)if(!behind(o))one(o,'all');    // 4) die gewählte Figur (und alles, was vor dem Nebel steht) ganz vorn
   // Geschliffene Doppel-Chevrons links/rechts neben dem Namen der Mitte
   if(!this.ln){const pu=.5+.5*Math.sin(t*.14);g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor='#7fe8ff';g.shadowBlur=12;
    for(const sgn of[-1,1]){const x=CAR.cx+sgn*(93+pu*4),y=CAR.base+26;
@@ -323,7 +355,7 @@ export class SelectScreen{
   // Name + Beschreibung
   const tx=PX+16+ps+20;   // Text bleibt rechts neben dem Porträt (lesbar), Karte dahinter ist nach links gerückt
   const mcx=ncx+ncw/2,mtw=ncw-30;   // Textmitte = Mitte der Karte, Textbreite mit Rand links/rechts (nichts ragt über den Kartenrand)
-  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>14&&hud.mw(g,nm,nz,900)+nm.length*2+4>mtw)nz-=1;glitch(g,()=>{hud.fancy(g,nm,mcx,py+44,nz,['#ffffff',col],'center',col,t,false,false,400,2);this.glowName(g,hud,nm,mcx,py+44,nz,'center',col,this.hg&&this.hg[arcade.cursor]||0,2)})});
+  hud.fam(F_TECH,()=>{const nm=dig(ch.name);let nz=40;while(nz>14&&hud.mw(g,nm,nz,700)+nm.length*2+4>mtw)nz-=1;glitch(g,()=>this.fighterName(g,nm,mcx,py+44,nz,'center',col,t,true,2,this.hg&&this.hg[arcade.cursor]||0,true))});
   const parts=ch.desc.split(' · ');
   hud.fam(F_TECH,()=>{let dz=10,rows=[];const build=()=>{rows=[];parts.slice(0,2).forEach((q,qi)=>this.wrap(g,dig(q),dz,mtw-q.length).forEach(l=>rows.push([l,qi?col:TXT])))};build();while(rows.length>3&&dz>7){dz-=.5;build()}   // zentrierter Zeilenumbruch, höchstens 3 Zeilen in der Karte
    const st=Math.min(14,Math.max(10,28/Math.max(1,rows.length-1)));rows.forEach(([l,c],k)=>hud.lab(g,l,mcx,py+68+k*st,dz,c,'center',1,null,'700'))});
@@ -335,9 +367,11 @@ export class SelectScreen{
    const by=lo.y+24,bx=cx0,lw=84,bw=cw-lw-74;
   this.plate(g,bx-6,by-15,cw+12,92,col,7,false,true);   // Stats-Balken (Kartenform auf den Kopf gestellt)
   bars.forEach(([lab,val,v],k)=>{const y=by+k*22;v=Math.max(.04,Math.min(1,v));
-   hud.lab(g,lab,bx,y+4,11,DIM,'left',2,null,'700');
-   hud.kBar(g,bx+lw,y-5,bw,8,v,col,t,5);
-   hud.lab(g,String(val),bx+lw+bw+10,y+4,12,'#fff','left',1,null,'700')});
+   const dc=k%2?'#b98bff':'#7fe8ff';
+   g.save();g.fillStyle=dc;g.shadowColor=dc;g.shadowBlur=6;g.fillRect(bx,y-2,3,6);g.restore();
+   hud.fam(F_TECH,()=>hud.lab(g,lab,bx+8,y+4,10,'#b8dff2','left',1.8,null,'700'));
+   hud.kBar(g,bx+lw+4,y-5,bw-4,9,v,col,t,5);
+   hud.fam(F_TECH,()=>hud.lab(g,String(val),bx+lw+bw+10,y+4,11,'#f2fbff','left',1.2,col,'700'))});
   // Stärken / Schwächen
   let y=by+4*22+12;
   {let hb=0;hud.fam(F_TECH,()=>{hb=[ch.pros,ch.cons].filter(Boolean).reduce((a,q)=>a+this.wrap(g,dig(q),9,cw-52).length*12+6,0)});if(hb)this.plate(g,bx-6,y-15,cw+12,hb+10,col)}   // Stärken / Schwächen
@@ -419,7 +453,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    {const hr=this.hovR,hk=pl+':'+i;this.hg=this.hg||{};const hit=hr&&Math.abs(hr.x+hr.w/2-cx)<dw*.3&&Math.abs(hr.y+hr.h/2-(dy+dh/2))<dh*.3,cv=this.hg[hk]||0,gh=this.hg[hk]=cv+((hit?1:0)-cv)*(1-Math.exp(-dt*.3));if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=pc;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,dx,dy,dw,dh,14);g.fill();g.strokeStyle=pc;g.shadowColor=pc;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,dx,dy,dw,dh,14);g.stroke()});g.restore()}}
    const rw=lerp(66,34,ad),gl=g.createRadialGradient(cx,base+4,2,cx,base+4,rw);gl.addColorStop(0,col+(ad<.5?'aa':'33'));gl.addColorStop(1,'#0000');g.fillStyle=gl;g.beginPath();g.ellipse(cx,base+4,rw,rw*.22,0,0,7);g.fill();
    const f=this.fake(id,t/2),sc=lerp(VCAR.sc,VCAR.scSide,ad)*(FIG[id]||1);f.skin=sel?A.vsSkinOf(pl):0;f.x=cx;f.y=base;g.save();g.translate(cx,base);g.scale(sc,sc);g.translate(-cx,-base);drawFighter(g,f,t/60,1,base);g.restore();
-   hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),sel?['#ffffff',pc]:['#cfc6ee','#a79bd6'],'center',sel?pc:null,t,false,false,400,1);this.glowName(g,hud,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),'center',pc,this.hg&&this.hg[pl+':'+i]||0,1)}));
+   hud.fam(F_TECH,()=>glitch(g,()=>this.fighterName(g,dig(ch.name),cx,base+lerp(26,18,ad),lerp(22,13,ad),'center',pc,t,sel,1.2,this.hg&&this.hg[pl+':'+i]||0,false)));
    if(sel)this.skinDots(g,ch,A.vsSkinOf(pl),cx,base+42,true);
    g.restore()}
   // Kleiner Spieler-Marker oberhalb des Rondells; sitzt bewusst außerhalb der Kämpfer-Silhouette.
@@ -437,14 +471,16 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   {let hs=(A.mode==='aivsai'?'KI '+pl:(M&&A.cpu&&pl===2?'CPU':`SPIELER ${pl}`))+(skinCount(ch.sprites)>1?'  ·  '+skinName(ch.sprites,A.vsSkinOf(pl)).toUpperCase():'');hud.fam(F_TECH,()=>{while(hs.length>6&&hud.mw(g,hs,11,800)+hs.length*2>rw-tx-84)hs=hs.slice(0,-2)});hud.lab(g,hs,tx,y0+20,11,pc,'left',2,pc,'800')}   // Kopfzeile kürzt sich, bevor sie in „wählt …“ läuft
   hud.txt(g,lk?'✔ BEREIT':'wählt …',rw,y0+20,12,lk?'#9fe8ff':DIM,'right');
   let vnz=32;hud.fam(F_TECH,()=>{const dn=dig(ch.name);while(vnz>12&&hud.mw(g,dn,vnz,900)+dn.length*2+4>rw-tx-6)vnz-=1});   // Name passt in die Konsolenbreite
-  hud.fam(F_TECH,()=>glitch(g,()=>{hud.fancy(g,dig(ch.name),tx,y0+54,vnz,['#ffffff',col],'left',col,t,false,false,400,2);this.glowName(g,hud,dig(ch.name),tx,y0+54,vnz,'left',pc,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,2)}));
+  hud.fam(F_TECH,()=>glitch(g,()=>this.fighterName(g,dig(ch.name),tx,y0+54,vnz,'left',col,t,true,2,this.hg&&this.hg[pl+':'+(pl===1?A.vs.c1:A.vs.c2)]||0,true)));
   const parts=ch.desc.split(' · ');hud.fam(F_TECH,()=>{const dz=q=>{let z=10;while(z>6.5&&hud.mw(g,q,z,700)+q.length>rw-tx-6)z-=.5;return z},p0=dig(parts[0]),p1=parts[1]&&dig(parts[1]);hud.lab(g,p0,tx,y0+74,dz(p0),TXT,'left',1,null,'700');if(p1)hud.lab(g,p1,tx,y0+90,dz(p1),col,'left',1,null,'700')});
   const all=[['LEBEN',ch.hp,(ch.hp-700)/(1500-700)],['TEMPO',Math.round(ch.walk*100)+'%',ch.walk/1.4],['SCHADEN',Math.round(ch.dmg*100)+'%',ch.dmg/1.3],['ABWEHR',Math.round(100/(ch.def||1))+'%',(1/(ch.def||1))/1.3]];
   const bars=M?all.slice(1):all,by=y0+(M?112:106),lw=72,bw=PW-(tx-PX)-lw-56,st=M?18:15;
   this.plate(g,tx-8,by-13,rw-tx+8,bars.length*st+6,col,6,true,true);   // Stats-Balken (Kartenform auf den Kopf gestellt)
   bars.forEach(([lab,val,vv],k)=>{const y=by+k*st;vv=Math.max(.04,Math.min(1,vv));
-   hud.lab(g,lab,tx,y+4,10,DIM,'left',2,null,'700');hud.kBar(g,tx+lw,y-4,bw,7,vv,col,t,4);
-   hud.lab(g,String(val),tx+lw+bw+8,y+4,11,'#fff','left',1,null,'700')});
+   const dc=k%2?'#b98bff':'#7fe8ff';
+   g.save();g.fillStyle=dc;g.shadowColor=dc;g.shadowBlur=5;g.fillRect(tx,y-2,2.5,5.5);g.restore();
+   hud.fam(F_TECH,()=>hud.lab(g,lab,tx+7,y+4,9.5,'#b8dff2','left',1.5,null,'700'));hud.kBar(g,tx+lw+2,y-4,bw-2,8,vv,col,t,4);
+   hud.fam(F_TECH,()=>hud.lab(g,String(val),tx+lw+bw+8,y+4,10.5,'#f2fbff','left',1,col,'700'))});
   // Stärken / Schwächen: Text (GROSS gemessen, wie gezeichnet) mittig in der Karte, zentriert umgebrochen; Schrift schrumpft nur so weit, dass alles in den knappen Platz bis zur nächsten Konsole passt
   const sy=y0+174;
   if(ch.pros||ch.cons)hud.fam(F_TECH,()=>{

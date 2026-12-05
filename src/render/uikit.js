@@ -34,14 +34,16 @@ export function uiCut(g,x,y,w,h,c=UI_R){
  g.moveTo(x+c,y);g.lineTo(x+w-c,y);g.lineTo(x+w,y+c);g.lineTo(x+w,y+h-c);
  g.lineTo(x+w-c,y+h);g.lineTo(x+c,y+h);g.lineTo(x,y+h-c);g.lineTo(x,y+c);g.closePath()}
 
-// Neutrales Liquid-Glass: unscharfer Hintergrund, rauchiges Dunkel, weißer Haar rand. Keine Farbe.
+// Neutrales Liquid-Glass (Smokey-Karten): unscharfer Hintergrund, rauchiges Dunkel + doppelter Rand (Innenlinie mit Lila-Blau-Gradient, Karte selbst bleibt neutral rauchig).
 export function uiLiquid(g,hud,box,corner=14,flip=false,al=1,cutAll=false){
  const{x,y,w,h}=box;g.save();g.globalAlpha*=al;
  const cp=cutAll?(G,X,Y,WW,HH,C)=>uiCut(G,X,Y,WW,HH,C):(G,X,Y,WW,HH,C)=>hud.kChamfer(G,X,Y,WW,HH,C,flip);
  hud.backdropBlur(g,x,y,w,h,corner,flip,16,()=>cp(g,x,y,w,h,corner),.85);
  g.save();cp(g,x,y,w,h,corner);g.clip();const sm=g.createLinearGradient(0,y,0,y+h);
  sm.addColorStop(0,'rgba(6,6,10,.10)');sm.addColorStop(1,'rgba(2,2,6,.18)');g.fillStyle=sm;g.fillRect(x,y,w,h);g.restore();
- cp(g,x,y,w,h,corner);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();g.restore()}
+ const ig=g.createLinearGradient(x,y,x+w,y+h);
+ ig.addColorStop(0,'rgba(176,108,255,.78)');ig.addColorStop(.5,'rgba(104,136,255,.72)');ig.addColorStop(1,'rgba(90,218,255,.78)');
+ hud.crystalEdge(g,x,y,w,h,corner,ig,{sheen:false,inner:true,bevel:false,outer:true,rimAlpha:.92});g.restore()}
 
 // Tansanit-Glaskonsole: Farbschleier + geschliffene Kristallkante.
 export function uiGlass(g,hud,box,col=UI_COL,al=1,corner=UI_R,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){

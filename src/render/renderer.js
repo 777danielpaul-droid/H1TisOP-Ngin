@@ -105,7 +105,7 @@ export class Renderer{
   this.post.impact(ui,game);if(!this.useGL)this.post.dust(ui,W,H,t,'#cdbbff',26,.6);
   if(game.phase==='intro'&&game.pf<26){ui.save();ui.globalAlpha=1-game.pf/26;ui.fillStyle='#000';ui.fillRect(0,0,W,H);ui.restore()}   // Einblenden aus Schwarz
   this.stage.overlay(ui);const HV=hudVisible();if(HV){if(ST)drawStoryHud(ui,this.hud,game,t,this.cv);else this.hud.draw(ui,game);if(ML)drawMeleeHud(ui,this.hud,game,t)}else if(!ST)this.hud.bare(ui,game);   // HUD aus: nur ROUND/3-2-1/FIGHT!/K.O.
-  this.hud.flash(ui,game);if(HV)this.areaBanner(ui,game,t);if(ST)drawBossCine(ui,this.hud,game,t);   // HUD/UI: unskaliert und scharf
+  this.hud.flash(ui,game);if(ST)drawBossCine(ui,this.hud,game,t);   // HUD/UI: unskaliert und scharf – kein „DURCH DIE WAND!“-Banner mehr
   drawEndBtns(ui,this.hud,this.endBtns,this.endHot,game.frame);drawLoot(ui,this.hud,this.lootUi);this.hov.draw(ui,this.hud);
   if(game.debug)this.debugText(ui,game)}
 // Ausdauer-Anzeige unter den Kämpfern im Demokampf (die Startseite hat kein HUD): kleine Leiste, gleiche Farben und Zustände wie im HUD (gold / orange knapp / rot erschöpft / mint verschnaufen)
@@ -246,10 +246,6 @@ drawDemo(game){const g=this.gs,s=this.scale;if(this.useGL)this.uiClear();g.setTr
     bolt(x0,y0,x1,y1,6,11*sz,sd*37+i*43,i%2?'#7c24ff':'#2488ff',i%2?'#cf94ff':'#86ebff',1.15*sz,.88,0)}
    // 3) Elektrischer Überladungs-Blitz auf den Energie-Peaks
    if(surge>1.28)blob(cx,gy-bh*.52,bw*1.55,bh*.86,'rgba(220,245,255,.24)','rgba(118,68,255,.14)','rgba(70,0,220,0)',k*(surge-1.28)*2.4)}}
- // Banner nach dem Durchbruch (Bildschirmraum)
- areaBanner(g,game,t){const m=game.arena.msg;if(!m)return;const a=Math.min(1,m.t/30)*Math.min(1,(170-m.t)/8+.2);
-  g.save();g.globalAlpha=Math.max(0,a);this.hud.fancy(g,'DURCH DIE WAND!',W/2,200,22,['#ffffff','#bfe9ff'],'center','#8f7bff',t,false,false,700,4);
-  const ex=m.dir>0?W-56:56,p=.6+.4*Math.sin(t*10);g.globalAlpha=Math.max(0,a)*p;this.hud.fancy(g,m.dir>0?'»»':'««',ex,276,28,['#ffffff','#9fe8ff'],'center','#8f7bff',t,false,false,700,0);g.restore()}
  look(g,p,col){const L=p.def.look,t=p.age,d=Math.sign(p.vx)||1;
   const rgba=(c,a)=>{let h=String(c||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');if(h.length===8)h=h.slice(0,6);if(!/^[0-9a-f]{6}$/i.test(h))return`rgba(255,255,255,${a})`;return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
   const hn=k=>{const s=Math.sin(k*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
