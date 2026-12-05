@@ -19,6 +19,7 @@ import{THEMES}from'./stage.js';
 import{NeonFog}from'./fog.js';
 import{teslaPanel}from'./tesla.js';
 import{PCB,pcbPanel}from'./pcb.js';
+import{uiCut,uiLiquid,uiGlass,uiConsole,uiPlate,uiGlow}from'./uikit.js';
 const CONSOLE_TINT=.64;   // Deckkraft der Tansanit-Tönung in den großen Konsolen (Combatant Bay, Subject Data, 2P/Melee-Hälften): 1 = wie die kleinen Karten, kleiner = durchsichtiger
 // Startmenü: Kämpferliste links (kleine Figuren ohne Rahmen), rechts Profil des gewählten/gehoverten Kämpfers (Porträt + Kampfwerte).
 export const GRID={cols:3,w:146,h:176,x:30,y:116};
@@ -89,7 +90,7 @@ export const PNL_GAP=8;
 export const PNL_TOP={x:PNL.x,y:PNL.y,w:PNL.w,h:(PNL.h-PNL_GAP)/2};
 export const PNL_BOTTOM={x:PNL.x,y:PNL.y+PNL_TOP.h+PNL_GAP,w:PNL.w,h:PNL.h-PNL_TOP.h-PNL_GAP};
 // Oktagon-Version der Kartenform: alle vier Ecken abgeschnitten (statt nur zweier gegenüberliegender).
-const cutAllCorners=(g,x,y,w,h,c)=>{g.beginPath();g.moveTo(x+c,y);g.lineTo(x+w-c,y);g.lineTo(x+w,y+c);g.lineTo(x+w,y+h-c);g.lineTo(x+w-c,y+h);g.lineTo(x+c,y+h);g.lineTo(x,y+h-c);g.lineTo(x,y+c);g.closePath()};
+const cutAllCorners=uiCut;   // gemeinsame Eckgeometrie aus dem UI-Kit (alle Menüs identisch)
 // Combatant Bay (links) und Subject-Data-Konsole (rechts, jetzt zweigeteilt) teilen dieselbe Glas-/effekt-Funktion.
 const BAY_FLIP=false,PNL_FLIP=true;
 export const PX=PNL.x+20,PW=PNL.w-34;   // Profilbereich rechts (x, Breite) – liegt innerhalb von PNL (PX-20 .. PX+PW+14)
@@ -157,13 +158,7 @@ export class SelectScreen{
  plate(g,x,y,w,h,col='#6fdeeb',r=7,accent=true,inv=false){this.liquid(g,{x,y,w,h},r,(x+w/2>W/2)!==inv,.96)}   // Karten in der rechten Bildhälfte: Form gespiegelt (Schräge), Inhalt unverändert; inv = Form zusätzlich umgekehrt (Stats-Karten)
  // Platte hinter einer einzelnen Textzeile (Breite aus dem Text gemessen); x bezieht sich auf die Ausrichtung des Textes (left | right | center)
  tagPlate(g,txt,x,y,size,align='left',col,pad=8,sp=2){const w=this.hud.mw(g,txt,size)+txt.length*sp+pad*2,x0=align==='right'?x-w+pad:align==='center'?x-w/2:x-pad;this.plate(g,x0,y-size-3,w,size+9,col,5)}
- glowName(g,hud,txt,x,y,size,align,col,gh,sp=0){if(!(gh>.01))return;const a0=g.globalAlpha,sc=(g.getTransform&&g.getTransform().a)||1,OFF=4000;   // Hover-Leuchten der Namen wie eine Neon-Röhre: Buchstaben innen weiß, Farbe als Rand und als Schein nach außen
-  g.save();g.font=`400 ${size}px ${hud._fam||F_TECH}`;g.textAlign=align;if('letterSpacing' in g)g.letterSpacing=sp+'px';
-  g.shadowOffsetX=OFF;g.shadowColor=col;g.fillStyle=col;   // nur der Schatten wird sichtbar (Text liegt OFF Pixel daneben)
-  for(const[b,a]of[[.5,.9],[1.1,.7],[2,.5]]){g.shadowBlur=size*b*sc;g.globalAlpha=a0*gh*a;g.fillText(txt,x-OFF/sc,y)}
-  g.shadowColor='transparent';g.shadowOffsetX=0;g.shadowBlur=0;g.lineJoin='round';g.lineWidth=Math.max(1.5,size*.07);g.strokeStyle=col;g.globalAlpha=a0*gh*.9;g.strokeText(txt,x,y);   // Farbrand: nach außen nimmt das Licht ab, die Farbe bleibt
-  const f=g.createLinearGradient(0,y-size*.74,0,y);f.addColorStop(0,col);f.addColorStop(.3,selMixHex(col,.6));f.addColorStop(.5,selMixHex(col,.92));f.addColorStop(.7,selMixHex(col,.6));f.addColorStop(1,col);   // Neon-Röhre: Mitte hell/weiß, zu den Rändern Farbe
-  g.fillStyle=f;g.globalAlpha=a0*gh;g.fillText(txt,x,y);g.restore()}
+ glowName(g,hud,txt,x,y,size,align,col,gh,sp=0){uiGlow(g,hud,txt,x,y,size,align,col,gh,sp)}   // Neon-Röhre – jetzt zentral im UI-Kit
  wrap(g,s,size,maxW){const out=[];let line='';for(const w of String(s).split(' ')){const tr=line?line+' '+w:w;if(line&&this.hud.mw(g,tr,size)>maxW){out.push(line);line=w}else line=tr}if(line)out.push(line);return out}
  draw(g,arcade,t,W,H){this.banderole(g);if(arcade.pvp)return this.drawVs(g,arcade,t,W,H);const hud=this.hud;
   // Main character bay: dark glass console, machined corners and restrained cyan telemetry. Spiegelbild der Subject-Data-Konsole rechts (profile()).
@@ -261,25 +256,9 @@ export class SelectScreen{
    g.restore()}}
  // Rahmen einer Konsole / Saphirglas-Karte: tiefes Tansanitglas, Farbschleier, geschliffene Kristallkante + 45°-Fasen-Glanz.
   // Liquid Glass (Charakter-Hintergrundkarten + Lesekarten ohne Leiterbahnen): durchsichtig, Hintergrund weichgezeichnet und rauchig abgedunkelt, KEINE Farbe (keine Tansanit-Tönung, kein Farbrand)
-  liquid(g,box,corner=14,flip=false,al=1,cutAll=false){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
-   const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
-   hud.backdropBlur(g,x,y,w,h,corner,flip,16,()=>cp(g,x,y,w,h,corner),.85);   // starker Blur, leicht entsättigt (keine Farbe)
-   g.save();cp(g,x,y,w,h,corner);g.clip();const sm=g.createLinearGradient(0,y,0,y+h);sm.addColorStop(0,'rgba(6,6,10,.10)');sm.addColorStop(1,'rgba(2,2,6,.18)');g.fillStyle=sm;g.fillRect(x,y,w,h);g.restore();   // rauchiges Neutral-Dunkel
-   cp(g,x,y,w,h,corner);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();
-   g.restore()}
-  glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
-   const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
-  if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);hud.sapphire(g,x,y,w,h,tint);
-  g.save();cp(g,x,y,w,h,corner);g.clip();const sm=g.createLinearGradient(0,y,0,y+h);sm.addColorStop(0,'rgba(2,3,10,.26)');sm.addColorStop(1,'rgba(0,0,4,.46)');g.fillStyle=sm;g.fillRect(x,y,w,h);g.restore();   // 2. Tönungslayer: „smoky“ (rauchiges Schwarz über der bunten Tansanit-Tönung, unten dichter)
-  g.save();cp(g,x+2,y+2,w-4,h-4,Math.max(6,corner-2));g.clip();g.fillStyle=`${col}12`;g.fillRect(x+2,y+2,w-4,h-4);g.restore();
-  hud.crystalEdge(g,x,y,w,h,corner,col,{sheen:true,inner:true,bevel:accent,outer:true,rimAlpha:accent?1:.75});
-  g.restore()}
- consoleFrame(g,r,flip,fill,cutAll=false){const{x,y,w,h}=r,ax=(off,len)=>flip?x+w-off-len:x+off;
-  this.glassPanel(g,r,'#7fe8ff',1,18,flip,false,true,cutAll,CONSOLE_TINT);
-  const clip=()=>cutAll?cutAllCorners(g,x+1,y+1,w-2,h-2,18):this.hud.kChamfer(g,x+1,y+1,w-2,h-2,18,flip);
-  if(PCB.mode==='tesla')teslaPanel(g,r,clip,[x+w/2>W/2?x:x+w,y+h/2]);
-  else pcbPanel(g,r,clip,flip);
-  void ax}   // die leuchtenden Ecken-Striche oben/unten an den Konsolen sind entfernt
+  liquid(g,box,corner=14,flip=false,al=1,cutAll=false){uiLiquid(g,this.hud,box,corner,flip,al,cutAll)}
+  glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){uiGlass(g,this.hud,box,col,al,corner,flip,useBlur,accent,cutAll,tint)}
+ consoleFrame(g,r,flip,fill,cutAll=false){uiConsole(g,this.hud,r,flip,cutAll)}
  // Neon-Nebel (render/fog.js) in der Bay-Fläche: Farbe = Neonfarbe der gewählten Figur
  fogLayer(g,id,t,dt){const ch=CHARACTERS[id];if(!this.fog)this.fog=new NeonFog();
   g.save();this.hud.kChamfer(g,BAY.x,BAY.y,BAY.w,BAY.h,18);g.clip();this.fog.draw(g,t,{x:BAY.x,y:BAY.y,w:BAY.w,h:BAY.h,hole:CAR.cx},(ch&&ch.glow)||'#3fe0ff',dt);g.restore()}

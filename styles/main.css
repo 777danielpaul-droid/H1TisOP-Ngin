@@ -1024,3 +1024,145 @@ button.primary:not(#_):not(#_):not(#_):not(#_),
   inset 0 0 32px rgba(var(--gz,100,195,255),.42),
   0 0 22px rgba(var(--gz,100,195,255),.72),
   0 10px 26px rgba(0,2,18,.56)}
+
+/* ==========================================================================
+   MENÜ-SYSTEM V11 – EIN DESIGN FÜR ALLE OVERLAYS
+   Exakt der Look der Charakterwahl (uikit.js / hud.kPlate):
+   Tansanit-Glas, abgeschrägte Ecken, Laser-Leuchtrahmen, Neon-Mint-Schrift.
+   Die früheren Sonder-Looks (Frost-Deck, Reaktor-Kammer, bunte Bonus-Karten,
+   violette Editor-Kacheln, angerundete Karten) sind damit ersetzt.
+   ========================================================================== */
+#menu,#studio,#net,#cloud,#legal,#musicpanel,#bgpanel{
+ background:radial-gradient(ellipse at 50% 38%,rgba(38,16,118,.84),rgba(2,3,14,.96) 72%)!important;
+ backdrop-filter:blur(16px) saturate(1.35)!important}
+:is(#menu,#studio,#net,#cloud,#legal,#musicpanel,#bgpanel)>.panel{
+ background:linear-gradient(155deg,rgba(38,16,118,.93),rgba(22,42,184,.86) 42%,rgba(6,8,42,.97))!important;
+ border:1px solid rgba(220,244,255,.62)!important;border-radius:0!important;
+ clip-path:polygon(var(--cut-panel) 0,calc(100% - var(--cut-panel)) 0,100% var(--cut-panel),100% calc(100% - var(--cut-panel)),calc(100% - var(--cut-panel)) 100%,var(--cut-panel) 100%,0 calc(100% - var(--cut-panel)),0 var(--cut-panel));
+ box-shadow:inset 0 1.4px 0 rgba(230,248,255,.52),inset 0 0 46px rgba(120,120,255,.13),inset 0 0 0 1px rgba(166,125,255,.32),0 24px 80px rgba(0,0,0,.72)!important}
+/* Reiter = Modus-Leiste der Charakterwahl: gleiche Schräge, gleicher Laser, gleicher Puls */
+#menu .tabs,#studio .st-tabs{border-bottom:1px solid rgba(var(--btn-a-rgb),.5)!important;gap:6px}
+#menu .tabs button,#studio .st-tabs button{
+ clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)!important;
+ border:1px solid rgba(var(--btn-a-rgb),.58)!important;border-radius:0!important;
+ background:linear-gradient(112deg,rgba(255,255,255,.13),transparent 20%,rgba(var(--btn-a-light),.10) 48%,transparent 72%,rgba(222,205,255,.11))!important;
+ color:var(--btn-ink)!important;letter-spacing:.14em;
+ text-shadow:0 0 6px var(--btn-ink-glow),0 0 18px var(--btn-ink-glow)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 18px rgba(var(--btn-a-rgb),.26),0 0 14px rgba(var(--btn-a-rgb),.34)!important;
+ animation:uiLaserPulse 2.64s ease-in-out infinite alternate}
+#menu .tabs button.on,#studio .st-tabs button.on{
+ background:linear-gradient(112deg,rgba(255,255,255,.34),transparent 20%,rgba(var(--btn-a-light),.3) 48%,transparent 72%,rgba(222,205,255,.24))!important;
+ box-shadow:inset 0 1.4px 0 rgba(255,255,255,.92),inset 0 0 28px rgba(var(--btn-a-rgb),.45),0 0 22px rgba(var(--btn-a-rgb),.7)!important}
+@keyframes uiLaserPulse{from{filter:brightness(.86)}to{filter:brightness(1.14)}}
+/* Gruppenüberschriften = schwebende Datenzeilen der Auswahl */
+#menu section h2{margin:16px 0 8px;padding:0 0 6px;font:700 11px var(--f-ui);letter-spacing:.24em;color:var(--btn-ink);
+ text-shadow:0 0 8px var(--btn-ink-glow),0 0 20px var(--btn-ink-glow);
+ background:linear-gradient(90deg,rgba(var(--btn-a-rgb),.55),rgba(166,137,255,.5) 52%,transparent) bottom/100% 1px no-repeat}
+#menu section h2:first-child{margin-top:2px}
+/* Zeilen und Bedienelemente: dieselbe Kristallkante wie die Menu-Knöpfe */
+#menu .row{border-bottom:1px solid rgba(var(--btn-a-rgb),.22);padding:8px 2px}
+#menu .row b{color:var(--btn-ink)}
+#menu :is(button,select,input[type=text],input[type=number],input:not([type])){
+ clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+ border:1px solid rgba(var(--btn-a-rgb),.55)!important;border-radius:0!important;
+ background:linear-gradient(180deg,rgba(var(--btn-a-light),.16),rgba(10,12,42,.5))!important;
+ color:#eaf6ff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 16px rgba(var(--btn-a-rgb),.22),0 0 12px rgba(var(--btn-a-rgb),.22)}
+#menu :is(button:hover,select:hover){filter:brightness(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 26px rgba(var(--btn-a-rgb),.4),0 0 20px rgba(var(--btn-a-rgb),.55)}
+#menu input[type=range]{accent-color:var(--btn-ink);filter:drop-shadow(0 0 5px var(--btn-ink-glow))}
+#menu .fx-switch button.on{background:linear-gradient(180deg,rgba(var(--btn-a-light),.4),rgba(var(--btn-a-rgb),.2))!important;color:var(--btn-ink)!important}
+/* Editor: gleiche Tansanit-Kacheln, keine violette Sonderoptik mehr */
+#studio :is(.st-row,.st-drop,#st-prev,.mv-box,.st-report){
+ background:linear-gradient(180deg,rgba(var(--btn-a-light),.15),rgba(10,12,42,.5))!important;
+ border:1px solid rgba(var(--btn-a-rgb),.45)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 20px rgba(var(--btn-a-rgb),.16)!important;
+ clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+#studio :is(button,select,input[type=text],input:not([type])){
+ clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+ border:1px solid rgba(var(--btn-a-rgb),.5)!important;border-radius:0!important;
+ background:linear-gradient(180deg,rgba(var(--btn-a-light),.16),rgba(10,12,42,.5))!important;color:#eaf6ff!important}
+@media (prefers-reduced-motion:reduce){#menu .tabs button,#studio .st-tabs button{animation:none}}
+
+/* V11.1 – Reiter passen sich an, Leiterbahn bleibt dezent hinter dem Glas */
+#menu .panel{max-width:min(900px,96vw);overflow-x:hidden}
+#menu .tabs,#studio .st-tabs{flex-wrap:wrap;overflow:visible}
+#menu .tabs button,#studio .st-tabs button{padding:7px 14px!important;font-size:12px!important;letter-spacing:.12em!important;white-space:nowrap}
+#menu .menu-pcb-base,#studio .menu-pcb-base{opacity:.30!important}
+#menu .menu-pcb-glow,#studio .menu-pcb-glow{opacity:0!important}
+#menu .panel.is-active .menu-pcb-glow,#studio .panel.is-active .menu-pcb-glow{opacity:calc(var(--menu-glow-o,.5) * .45)!important}
+
+/* ==========================================================================
+   V12 – Performance + 1:1 Look zum Canvas-Auswahlmenü
+   Keine backdrop-filter-Ebenen und keine filter-Animationen mehr: die erzeugen
+   beim Öffnen/Weiterblättern teure Neuberechnungen (INP ~392 ms). Das Glas kommt
+   aus den statischen Tansanit-Verläufen und Kristallkanten – genau wie uiGlass().
+   ========================================================================== */
+#menu,#studio,#net,#cloud,#legal,#musicpanel,#bgpanel{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ background:radial-gradient(ellipse at 50% 38%,rgba(26,10,84,.92),rgba(2,3,14,.97) 72%)!important}
+:is(#menu,#studio,#net,#cloud,#legal,#musicpanel,#bgpanel)>.panel{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ background:
+  linear-gradient(112deg,rgba(255,255,255,.10),transparent 17%,transparent 64%,rgba(222,205,255,.09)),
+  linear-gradient(155deg,rgba(38,16,118,.95),rgba(24,54,204,.90) 42%,rgba(6,8,42,.98))!important;
+ box-shadow:
+  inset 0 1.4px 0 rgba(230,248,255,.62),
+  inset 0 -1px 0 rgba(166,125,255,.45),
+  inset 0 0 46px rgba(120,120,255,.13),
+  inset 0 0 0 1px rgba(166,125,255,.30),
+  0 0 0 1px rgba(127,232,255,.28),
+  0 24px 80px rgba(0,0,0,.72)!important}
+/* Reiter: exakt die kPlate-Schäge mit Laser-Schiene, ohne filter-Animation */
+#menu .tabs,#studio .st-tabs{gap:5px!important;flex-wrap:nowrap!important}
+#menu .tabs button,#studio .st-tabs button{
+ font:700 12px var(--f-ui)!important;letter-spacing:.12em!important;padding:7px 12px!important;
+ animation:none!important;filter:none!important;transition:background .12s linear!important;
+ position:relative;
+ background:
+  linear-gradient(180deg,rgba(230,248,255,.26),transparent 18%),
+  linear-gradient(112deg,rgba(255,255,255,.12),transparent 22%,rgba(var(--btn-a-light),.10) 50%,transparent 74%,rgba(222,205,255,.12)),
+  linear-gradient(180deg,rgba(10,12,42,.88),rgba(5,6,26,.92))!important}
+#menu .tabs button::after,#studio .st-tabs button::after{
+ content:"";position:absolute;left:9%;right:9%;bottom:2px;height:2px;
+ background:linear-gradient(90deg,transparent,#fff 18%,rgb(var(--btn-a-rgb)) 50%,#fff 82%,transparent);
+ opacity:.75;pointer-events:none}
+#menu .tabs button.on,#studio .st-tabs button.on{
+ background:
+  linear-gradient(180deg,rgba(230,248,255,.42),transparent 20%),
+  linear-gradient(112deg,rgba(255,255,255,.3),transparent 22%,rgba(var(--btn-a-light),.28) 50%,transparent 74%,rgba(222,205,255,.24)),
+  linear-gradient(180deg,rgba(38,76,222,.55),rgba(10,12,42,.85))!important}
+/* Tastenkappen = kleine Laser-Knöpfe statt runder violetter Kacheln */
+#menu kbd,#studio kbd{
+ clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);border-radius:0!important;
+ border:1px solid rgba(var(--btn-a-rgb),.6)!important;
+ background:linear-gradient(180deg,rgba(var(--btn-a-light),.22),rgba(10,12,42,.7))!important;
+ color:var(--btn-ink)!important;text-shadow:0 0 8px var(--btn-ink-glow);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 8px rgba(var(--btn-a-rgb),.3);
+ font:700 12px var(--f-ui)!important;padding:2px 7px!important}
+/* Zeilen/Knöpfe: kein Leuchten-Filter, nur statische Kristallkanten */
+#menu :is(button,select),#studio :is(button,select){
+ transition:none!important;filter:none!important;animation:none!important;
+ text-shadow:0 0 8px var(--btn-ink-glow)!important}
+#menu :is(button:hover,select:hover),#studio :is(button:hover,select:hover){filter:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 26px rgba(var(--btn-a-rgb),.42),0 0 18px rgba(var(--btn-a-rgb),.55)!important}
+#menu input[type=range]{filter:none!important}
+#menu .menu-pcb-base,#studio .menu-pcb-base{opacity:.22!important}
+#menu .menu-pcb-glow,#studio .menu-pcb-glow{display:none!important}
+@media (prefers-reduced-motion:reduce){#menu *,#studio *{animation:none!important;transition:none!important}}
+
+/* V13 – letzte Angleichung: dunkles, halbtransparentes Tansanitglas wie die Charakterwahl */
+:is(#menu,#studio,#net,#cloud)>.panel{
+ background:
+  linear-gradient(112deg,rgba(255,255,255,.10),transparent 17%,transparent 64%,rgba(222,205,255,.09)),
+  linear-gradient(155deg,rgba(38,16,118,.72),rgba(24,54,204,.66) 42%,rgba(6,8,42,.86))!important}
+#menu .row>span:first-child,#studio .st-row>span:first-child{color:#b9c4ff}
+#menu .row,#studio .st-row,#studio .st-lead,#studio .st-help{color:#d6dcff}
+#menu .row b,#studio b{color:var(--btn-ink);text-shadow:0 0 8px var(--btn-ink-glow)}
+#menu td,#menu .key{color:#c6d2f5!important}
+
+/* Canvas-Editor: temporäres Texteingabefeld im gleichen Laser-Glas-Stil */
+#canvas-text{display:none;position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:120;
+ width:min(620px,80vw);padding:12px 18px;font:700 16px var(--f-ui);letter-spacing:.05em;
+ color:var(--btn-ink);background:linear-gradient(180deg,rgba(38,16,118,.92),rgba(6,8,42,.96));
+ border:1px solid rgba(127,232,255,.6);border-radius:0;outline:none;
+ clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 26px rgba(127,232,255,.4);
+ text-shadow:0 0 8px var(--btn-ink-glow)}

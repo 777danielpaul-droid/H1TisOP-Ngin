@@ -1,4 +1,5 @@
 import{H,W}from'../core/config.js';
+import{uiConsole,uiCut,uiHeading}from'./uikit.js';
 import{LOOT,prizeTier}from'../core/loot.js';
 
 import{ParticleSystem}from'../core/particles.js';
@@ -103,13 +104,9 @@ export class PackOpen{
   p.face=poEi(poCl((t-PO.fly-hold)/PO.flip));if(t>=imp){const z=Math.max(0,1-(t-imp)/14)*.12;p.w*=1+z;p.h*=1+z}   // Einschlag: kurzes Aufplustern
   return p}
  // ---- Zeichnen ----
- draw(g,hud,u){const n=performance.now();this.update(this._n==null?1:Math.min(3,(n-this._n)/16.6667));this._n=n;const fa=this.a+this.acc,T=fa/60,P=this.ph,k=this.k,cur=P==='show'||P==='out'?this.items[k]:null;
-  g.save();const bg=g.createRadialGradient(480,250,24,480,270,620);bg.addColorStop(0,'#173a45');bg.addColorStop(.3,'#0a1a23');bg.addColorStop(.72,'#030b11');bg.addColorStop(1,'#010407');g.globalAlpha=.5;g.fillStyle=bg;g.fillRect(0,0,W,H);g.globalAlpha=1;
-  // Booster tear chamber: concentric reactor rings, dark-chrome side rails and telemetry marks.
-  g.save();g.strokeStyle='rgba(112,222,232,.12)';g.lineWidth=1;for(let y=22;y<H;y+=28){g.beginPath();g.moveTo(22,y);g.lineTo(W-22,y);g.stroke()}
-  g.strokeStyle='rgba(122,203,212,.22)';g.beginPath();g.ellipse(480,250,340,220,0,0,Math.PI*2);g.stroke();g.beginPath();g.ellipse(480,250,300,190,0,0,Math.PI*2);g.stroke();
-  const rg=g.createRadialGradient(480,250,120,480,250,360);rg.addColorStop(0,'rgba(87,224,234,.08)');rg.addColorStop(1,'rgba(87,224,234,0)');g.fillStyle=rg;g.fillRect(80,20,800,460);
-  g.strokeStyle='rgba(170,218,224,.44)';g.strokeRect(18,18,W-36,H-36);g.strokeStyle='rgba(91,229,237,.34)';g.strokeRect(24,24,W-48,H-48);
+  draw(g,hud,u){const n=performance.now();this.update(this._n==null?1:Math.min(3,(n-this._n)/16.6667));this._n=n;const fa=this.a+this.acc,T=fa/60,P=this.ph,k=this.k,cur=P==='show'||P==='out'?this.items[k]:null;
+   g.save();uiConsole(g,hud,{x:14,y:12,w:W-28,h:H-24},false,false);g.restore();   // gleiche Tansanit-Konsole wie die Charakterwahl – kein eigener Reaktor-Look
+   g.save();g.strokeStyle='rgba(127,232,255,.06)';g.lineWidth=1;for(let y=30;y<H-20;y+=28){g.beginPath();g.moveTo(26,y);g.lineTo(W-26,y);g.stroke()}g.restore();
   g.restore();
   if(this.shake>0)g.translate((Math.random()-.5)*this.shake*1.6,(Math.random()-.5)*this.shake*1.6);
   // Strahlen hinter allem

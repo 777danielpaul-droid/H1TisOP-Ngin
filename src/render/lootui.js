@@ -11,8 +11,9 @@ import{F_TECH}from'./fonts.js';
 import{NEON_MINT,NEON_MINT_GLOW}from'./fonts.js';
 import{glitch}from'./titlefx.js';
 import{drawSlots,slotOpenRect}from'./slotui.js';
-import{teslaPanel}from'./tesla.js';
-import{PCB,pcbPanel}from'./pcb.js';
+
+
+import{uiCut,uiGlass,uiConsole,uiLiquid,uiHalo,uiButton,uiHeading}from'./uikit.js';
 // Booster-Overlay (Taste B im Startmenü bzw. nach Story-Ende): Übersicht mit Sammlung, Booster öffnen mit Karten-Aufdeckung, Shop (Taste P / Button) zum Kaufen von Boostern für Coins.
 // u = {open, mode:'main'|'reveal'|'shop'|'sell' (Karten gegen Coins tauschen; u.sell = {kartenId:anzahl}), rewards, t, sel, msg, msgAt}  (Zustand liegt in renderer.lootUi, Tasten in main.js)
 export const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -21,25 +22,23 @@ export function cardImg(id){const S=typeof window!=='undefined'&&window.__CARDS_
  cardImg.c=cardImg.c||{};let im=cardImg.c[id];if(!im){im=cardImg.c[id]=new Image();im.src=S}return im.complete&&im.naturalWidth>0?im:null}
 export function cover(g,im,x,y,w,h){const k=Math.max(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
 // Abgerundetes Rechteck (Pfad) – Sammelkarten haben runde statt abgeschnittene Ecken
-function rr(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.arcTo(x+w,y,x+w,y+r,r);g.lineTo(x+w,y+h-r);g.arcTo(x+w,y+h,x+w-r,y+h,r);g.lineTo(x+r,y+h);g.arcTo(x,y+h,x,y+h-r,r);g.lineTo(x,y+r);g.arcTo(x,y,x+r,y,r);g.closePath()}
+// Karten: exakt dieselbe abgeschrägte Tansanit-Glaskarte wie die Figurenkarten der Charakterwahl.
 export function card(g,hud,x,y,w,h,col,t1,t2,t3,flip=1,img=null){
- const fs=(b,s)=>Math.round(Math.min(b,w*1.65/Math.max(6,String(s).length)));g.save();g.translate(x+w/2,y+h/2);g.scale(Math.max(.025,Math.abs(flip)),1);const front=flip>=0,bx=-w/2,by=-h/2;const bk=front?null:cardImg('back');   // Rückseite: assets/cards/back.webp (tools/make-cardback.py); fehlt das Bild, bleibt die alte Text-Rückseite
- // Machined card chassis, raised outer lip and deep black-glass inset.
- g.shadowColor=front?col:bk?'#a56bff':'#6a9aa8';g.shadowBlur=front?18:8;g.fillStyle='#03080d';rr(g,bx,by,w,h,10);g.fill();g.shadowBlur=0;
- const shell=g.createLinearGradient(bx,by,bx+w,by+h);shell.addColorStop(0,'#b9d1d5');shell.addColorStop(.12,'#354a52');shell.addColorStop(.42,'#0b151c');shell.addColorStop(.78,'#24363e');shell.addColorStop(1,'#050b10');g.fillStyle=shell;rr(g,bx+2,by+2,w-4,h-4,8);g.fill();
- g.strokeStyle=front?col:'rgba(171,214,222,.55)';g.lineWidth=1.2;rr(g,bx+3,by+3,w-6,h-6,7);g.stroke();
- g.save();rr(g,bx+7,by+7,w-14,h-14,4);g.clip();const well=g.createLinearGradient(0,by+7,0,by+h-7);well.addColorStop(0,'#142630');well.addColorStop(.4,'#061018');well.addColorStop(1,'#020609');g.fillStyle=well;g.fillRect(bx+7,by+7,w-14,h-14);
- if(front&&img){cover(g,img,bx+8,by+8,w-16,h-16);const fade=g.createLinearGradient(0,by+h*.55,0,by+h*.86);fade.addColorStop(0,'#02060900');fade.addColorStop(1,'#020609ee');g.fillStyle=fade;g.fillRect(bx+8,by+h*.55,w-16,h*.31)}
- const sheen=g.createLinearGradient(bx,by,bx+w,by+h);sheen.addColorStop(0,'rgba(255,255,255,.16)');sheen.addColorStop(.22,'rgba(255,255,255,.025)');sheen.addColorStop(.52,'rgba(90,224,235,.035)');sheen.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=sheen;g.fillRect(bx+7,by+7,w-14,h-14);
- g.restore();
- if(bk){g.save();rr(g,bx+2,by+2,w-4,h-4,8);g.clip();g.drawImage(bk,bx+2,by+2,w-4,h-4);g.restore()}   // Rückseite füllt die ganze Karte
- // Corner fasteners and a small energized spine.
- if(!bk){g.fillStyle='#d7f7fa';for(const [xx,yy] of [[bx+11,by+11],[bx+w-11,by+11],[bx+11,by+h-11],[bx+w-11,by+h-11]]){g.beginPath();g.arc(xx,yy,1.8,0,Math.PI*2);g.fill()}
- g.fillStyle=col;g.shadowColor=col;g.shadowBlur=9;g.fillRect(bx+10,by+15,2,h-30);g.shadowBlur=0}
+ const fs=(b,s)=>Math.round(Math.min(b,w*1.65/Math.max(6,String(s).length)));g.save();g.translate(x+w/2,y+h/2);g.scale(Math.max(.025,Math.abs(flip)),1);
+ const front=flip>=0,bx=-w/2,by=-h/2,bk=front?null:cardImg('back');
+ uiGlass(g,hud,{x:bx,y:by,w,h},col,1,12,false,false,true,false,.92);
+ g.save();uiCut(g,bx+6,by+6,w-12,h-12,8);g.clip();
+ const well=g.createLinearGradient(0,by+6,0,by+h-6);well.addColorStop(0,'#14263a');well.addColorStop(.45,'#061018');well.addColorStop(1,'#020609');g.fillStyle=well;g.fillRect(bx+6,by+6,w-12,h-12);
+ if(front&&img){cover(g,img,bx+7,by+7,w-14,h-14);const fade=g.createLinearGradient(0,by+h*.55,0,by+h*.86);fade.addColorStop(0,'#02060900');fade.addColorStop(1,'#020609ee');g.fillStyle=fade;g.fillRect(bx+7,by+h*.55,w-14,h*.31)}
+ else if(bk)g.drawImage(bk,bx+6,by+6,w-12,h-12);
+ const sheen=g.createLinearGradient(bx,by,bx+w,by+h);sheen.addColorStop(0,'rgba(255,255,255,.16)');sheen.addColorStop(.22,'rgba(255,255,255,.025)');sheen.addColorStop(.52,'rgba(90,224,235,.035)');sheen.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=sheen;g.fillRect(bx+6,by+6,w-12,h-12);g.restore();
+ uiCut(g,bx+2,by+2,w-4,h-4,10);g.strokeStyle=front?col:'rgba(171,214,222,.55)';g.lineWidth=1.2;g.stroke();
+ if(front&&!img){g.fillStyle=col;g.shadowColor=col;g.shadowBlur=9;g.fillRect(bx+10,by+15,2,h-30);g.shadowBlur=0}
  if(front){if(img){hud.txt(g,t1,0,h/2-h*.16,fs(h*.075,t1),'#f5ffff','center',col);hud.txt(g,t2+(t3?'  /  '+t3:''),0,h/2-h*.09,fs(h*.042,t2+(t3?'  /  '+t3:'')),col,'center')}
   else{hud.txt(g,t1,0,-h*.22,fs(h*.105,t1),'#f5ffff','center',col);hud.txt(g,t2,0,0,fs(h*.09,t2),col,'center');hud.txt(g,t3,0,h*.27,fs(h*.065,t3),'#a9cbd0','center')}
  }else if(!bk){hud.fam('900 22px Orbitron, sans-serif',()=>hud.fancy(g,'H!T',0,-4,Math.round(h*.24),['#eaffff',col],'center',col,0,false,false,900,2));hud.txt(g,'SEALED DATA',0,h*.24,Math.round(h*.06),'#9bbcc2','center')}
  g.restore()}
+
 
 
 // Inhalt der Preis-Karte: Farbe, drei Textzeilen, id = Sammelkarten-Bild (falls vorhanden)
@@ -131,35 +130,22 @@ export const SPECIAL_STYLE={d:1,c:3,k:'premium'};   // Pack-Motiv des KORVUS-Spe
 // Ohne frischen Schnappschuss (z. B. Kampf-Ende) bleibt die dunkle Fläche.
 function lootBackdrop(g,hud,u){
  if(u.bgBlur===undefined){u.bgBlur=false;u.bgFrost=false;
-  try{const b=hud.backdrop;if(b&&b.width>0&&typeof document!=='undefined'){const w=Math.max(16,Math.round(b.width/2)),h=Math.max(16,Math.round(b.height/2)),mk=f=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';if(f&&'filter' in x)x.filter=f;x.drawImage(b,0,0,w,h);return c};u.bgBlur=mk('saturate(1.2)');u.bgFrost=mk('blur(5px) saturate(1.3)')}}catch(e){u.bgBlur=false;u.bgFrost=false}}   // bgBlur = scharfe Szene (wie in der Charakterwahl sichtbar), bgFrost = weichgezeichnete Kopie fürs Milchglas der Panels/Karten
- if(u.bgBlur){g.drawImage(u.bgBlur,0,0,W,H);g.fillStyle='rgba(3,8,28,.16)'}else{const f=g.createLinearGradient(0,0,0,H);f.addColorStop(0,'#1a1450');f.addColorStop(.55,'#25207a');f.addColorStop(1,'#0e2a63');g.fillStyle=f}
+  try{const b=hud.backdrop;if(b&&b.width>0&&typeof document!=='undefined'){const w=Math.max(16,Math.round(b.width/2)),h=Math.max(16,Math.round(b.height/2)),mk=f=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';if(f&&'filter' in x)x.filter=f;x.drawImage(b,0,0,w,h);return c};u.bgBlur=mk('saturate(1.2)');u.bgFrost=mk('blur(8px) saturate(.9)')}}catch(e){u.bgBlur=false;u.bgFrost=false}}   // bgBlur = scharfe Szene (wie in der Charakterwahl sichtbar), bgFrost = weichgezeichnete Kopie fürs Milchglas der Panels/Karten
+ if(u.bgBlur){g.drawImage(u.bgBlur,0,0,W,H);g.fillStyle='rgba(0,0,0,.16)'}else{const f=g.createLinearGradient(0,0,0,H);f.addColorStop(0,'#1a1450');f.addColorStop(.55,'#25207a');f.addColorStop(1,'#0e2a63');g.fillStyle=f}
  g.fillRect(0,0,W,H)}
 // Milchglas: weichgezeichnete Szene nur innerhalb der Panel-Form (entspricht hud.backdropBlur in der Charakterwahl, aber ohne Filter pro Bild)
-function frostFill(g,hud,u,x,y,w,h,r){if(!u.bgFrost)return;g.save();hud.kChamfer(g,x,y,w,h,r);g.clip();g.drawImage(u.bgFrost,0,0,W,H);g.restore()}
-// Große Loot-Panels (Shop, Vault, Tausch): fast durchsichtig, gleiche Optik wie die Glas-Rahmen der Charakterauswahl (select.js glassPanel) – dünner Verlauf, heller Rand, kein Glanzstreifen
-function frostDeck(g,hud,u){
- g.save();hud.kChamfer(g,14,12,W-28,H-24,22);hud.sapphire(g,14,12,W-28,H-24,.72);
- hud.crystalEdge(g,14,12,W-28,H-24,22,'#7fe8ff',{sheen:true,inner:true,bevel:true,outer:true});g.restore();
- (()=>{const r={x:14,y:12,w:W-28,h:H-24},clip=()=>hud.kChamfer(g,15,13,W-30,H-26,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)})()}   // Leiterbahnen / Tesla im Glas, hinter den Karten
-// Neon-Leuchtrahmen wie bei den Karten der Charakterwahl (select.js): mehrlagiger Glow in der Kartenfarbe (gh = weich ein-/ausblendende Stärke 0..1)
-function neonGlow(g,hud,r,col,gh,corner=15){
- if(!(gh>.01))return;
- g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=col;g.globalAlpha=a0*gh*.18;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.fill();
- g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=30;g.lineJoin='round';
- [[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,r.x,r.y,r.w,r.h,corner);g.stroke()});
- g.restore()}
-// Kartenrand wie in select.js (glassPanel): geschliffene Saphirglas-Kante + 45°-Fasen-Glanz + Neon-Glow bei Auswahl
+// Alle Glas-/Leucht-Effekte kommen aus uikit.js – identisch mit der Charakterwahl. Keine Sonder-Designs mehr.
+function frostFill(g,hud,u,x,y,w,h,r){void u;uiLiquid(g,hud,{x,y,w,h},r,false,1)}
+function frostDeck(g,hud,u){void u;uiConsole(g,hud,{x:14,y:12,w:W-28,h:H-24},false,false)}
+function neonGlow(g,hud,r,col,gh,corner=15){uiHalo(g,hud,r,col,gh,corner)}
 function cardEdge(g,hud,r,on,u,col,key){
- hud.crystalEdge(g,r.x,r.y,r.w,r.h,15,col,{sheen:false,inner:true,bevel:true,outer:true,rimAlpha:on?1:.8});
- const gl=u.gl||(u.gl={}),cv=gl[key]||0,gh=gl[key]=cv+((on?1:0)-cv)*.2;
- if(on){g.save();g.globalCompositeOperation='lighter';g.shadowColor=col;g.shadowBlur=20;g.strokeStyle=col;g.lineWidth=1.15;hud.kChamfer(g,r.x-1.5,r.y-1.5,r.w+3,r.h+3,15);g.stroke();g.restore()}
- neonGlow(g,hud,r,col,gh)}
+ hud.crystalEdge(g,r.x,r.y,r.w,r.h,15,col,{sheen:true,inner:true,bevel:true,outer:true,rimAlpha:on?1:.8});
+ const gl=u.gl||(u.gl={}),cv=gl[key]||0,gh=gl[key]=cv+((on?1:0)-cv)*.2;uiHalo(g,hud,r,col,gh,15)}
+function frostRect(g,hud,u,x,y,w,h){uiLiquid(g,hud,{x,y,w,h},13,false,1)}
 function glassCard(g,hud,r,on,u,col='#7fe8ff',key=0,edge=true){u=u||{};
- frostFill(g,hud,u,r.x,r.y,r.w,r.h,15);
- hud.kChamfer(g,r.x,r.y,r.w,r.h,15);hud.sapphire(g,r.x,r.y,r.w,r.h);
- g.save();hud.kChamfer(g,r.x+2,r.y+2,r.w-4,r.h-4,13);g.clip();g.fillStyle=`${col}14`;g.fillRect(r.x+2,r.y+2,r.w-4,r.h-4);g.restore();
- hud.crystalEdge(g,r.x,r.y,r.w,r.h,15,col,{sheen:true,inner:false,bevel:false,outer:false});
- if(edge)cardEdge(g,hud,r,on,u,col,key)}
+ uiLiquid(g,hud,r,15,false,1);
+ if(edge&&on)cardEdge(g,hud,r,on,u,col,key);
+ else{hud.kChamfer(g,r.x,r.y,r.w,r.h,15);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();if(edge){const gl=u.gl||(u.gl={});gl[key]=(gl[key]||0)*.8}}}
 export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScroll(u);
  g.save();hud.kChamfer(g,V.x-10,V.y-34,V.w+20,V.h+68,16);g.clip();g.translate(-sc,0);
  SHOP.forEach((o,i)=>{const r=shopCardRect(i),on=i===sel,ok=canBuy(i),col=ok?'#65e5ed':'#536d78',cx=r.x+r.w/2;
@@ -206,7 +192,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
  const max=shopMaxScroll();if(max>0){const V=shopViewport(),s=shopScroll(u),tw=Math.max(48,V.w*V.w/(V.w+max)),tx=V.x+(V.w-tw)*s/max;
   g.save();g.fillStyle='rgba(127,232,255,.18)';g.fillRect(V.x,V.y+V.h+8,V.w,4);g.fillStyle='rgba(127,232,255,.75)';g.fillRect(tx,V.y+V.h+8,tw,4);
   const ar=shopArrowRects();[-1,1].forEach((d,k)=>{const r=ar[k];g.fillStyle='rgba(127,232,255,.12)';hud.kChamfer(g,r.x,r.y,r.w,r.h,6);g.fill();g.strokeStyle='rgba(255,255,255,.4)';g.stroke();g.fillStyle='#dffbff';g.beginPath();const mx=r.x+r.w/2,my=r.y+r.h/2;if(d<0){g.moveTo(mx+5,my-9);g.lineTo(mx-4,my);g.lineTo(mx+5,my+9)}else{g.moveTo(mx-5,my-9);g.lineTo(mx+4,my);g.lineTo(mx-5,my+9)}g.closePath();g.fill()});g.restore()}
- const b=shopBackRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'ZURÜCK',{col:'#b98bff',t:u.t});
+ const b=shopBackRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'ZURÜCK',{col:'#b98bff',t:u.t});
  const age=u.t-(u.msgAt==null?-999:u.msgAt);if(u.msg&&age<110){g.save();g.globalAlpha=Math.min(1,(110-age)/30);hud.txt(g,u.msg,W/2,H-112,20,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
 }
 // ---- Karten-Ansicht (Klick auf eine Karte = groß anzeigen) ----
@@ -236,7 +222,7 @@ function drawPackPick(g,hud,u){const L=availablePacks(),n=L.length;if(!n)return;
   hud.txt(g,'x'+packCount(ed.id),b.cx,PK.cy+b.h/2+(d===0?24:16)+(d===0?0:4),d===0?18:13,d===0?'rgba(122,255,228,.68)':'#9cebf2','center')});
  const ed=L[u.pi];hud.txt(g,ed.name+'  ·  '+ed.sub,W/2,PK.cy+PK.h/2+44,15,'#ffffff','center',ed.special?'#7dff9a':'#62ddea');
  if(n>1){const a=.55+.3*Math.sin(T*.08);g.save();g.globalAlpha=a;hud.txt(g,'◀',W/2-PK.dx*2.2,PK.cy,34,'#7fe8ff','center');hud.txt(g,'▶',W/2+PK.dx*2.2,PK.cy,34,'#7fe8ff','center');g.restore()}
- const o=lootOpenRect(),c=lootCloseRect();hud.kBtn(g,o.x,o.y,o.w,o.h,'ÖFFNEN',{col:'#7fe8ff',on:true,t:u.t});hud.kBtn(g,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
+ const o=lootOpenRect(),c=lootCloseRect();uiButton(g,hud,o.x,o.y,o.w,o.h,'ÖFFNEN',{col:'#7fe8ff',on:true,t:u.t});uiButton(g,hud,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
  hud.txt(g,n>1?'◀ ▶ – Booster wählen   ·   ENTER / Klick – öffnen   ·   ESC – zurück':'ENTER / Klick – öffnen   ·   ESC – zurück',W/2,H-16,12,'#ffffff','center')}
 // ---- Kopfleiste: Packs · Credits · Tickets · (Golden) · Karten als Knopf-Karten (gleiche Form wie die Knöpfe) mit Symbol statt Schrift ----
 function statIcon(g,hud,kind,cx,cy){g.save();
@@ -259,7 +245,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- glitch(g,()=>hud.txt(g,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,NEON_MINT,'center',NEON_MINT_GLOW))
+ uiHeading(g,hud,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,u.t)
 
  statStrip(g,hud,u);
  if(u.mode==='shop')drawShop(g,hud,u);
@@ -277,7 +263,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  else{const{cols,cw,ch,gx,y0,rows}=gridGeom(),x0=W/2-(cols*cw+(cols-1)*gx)/2;
   const small=cw<80,sm=u.mode==='sell';
   CARDS.forEach((c,i)=>{const x=x0+(i%cols)*(cw+gx),y=y0+Math.floor(i/cols)*(ch+gx),n=LOOT.cards[c.id]|0,col=RARITY[c.r].c,im=n?cardImg(c.id):null;
-   g.fillStyle='rgba(12,26,52,.42)';g.strokeStyle=n?col:'rgba(180,215,255,.35)';g.lineWidth=1.3;g.fillRect(x,y,cw,ch);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x,y,cw,ch*.5);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x+2,y+2,cw-4,2);g.strokeStyle='rgba(150,225,235,.18)';g.strokeRect(x+4,y+4,cw-8,ch-8);
+   frostRect(g,hud,u,x,y,cw,ch);g.fillStyle='rgba(2,2,6,.16)';g.fillRect(x,y,cw,ch);g.strokeStyle=n?col:'rgba(255,255,255,.14)';g.lineWidth=1.3;   // Liquid Glass statt blauer Fläche mit Weiß-Verlauf
    if(im){cover(g,im,x,y,cw,ch);const gr=g.createLinearGradient(0,y+ch-40,0,y+ch);gr.addColorStop(0,'#04020a00');gr.addColorStop(1,'#04020aee');g.fillStyle=gr;g.fillRect(x,y+ch-40,cw,40);if(!small)hud.txt(g,c.name,x+cw/2,y+ch-18,10,'#ffffff','center');hud.txt(g,'x'+n,x+cw-(small?10:14),y+(small?11:14),small?9:11,'#ffffff','center',col)}   // kleine Kacheln (viele Karten): Name erst in der Großansicht
    else if(n){const lb=c.s||c.name;hud.txt(g,lb,x+cw/2,y+ch*.38,Math.max(6,Math.min(12,Math.floor(cw*1.7/Math.max(6,lb.length)))),'#ffffff','center');if(!small)hud.txt(g,RARITY[c.r].n,x+cw/2,y+ch*.38+20,9,col,'center');hud.txt(g,'x'+n,x+cw/2,y+ch-(small?9:18),small?9:11,'#aab2e8','center')}
    else hud.txt(g,'?',x+cw/2,y+ch*.6,30,'#2a2a50','center');
@@ -290,18 +276,18 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
   hud.txt(g,'FARBEN: '+(own.length?own.join(' · '):'noch keine – Booster bringen neue Farben'),W/2,y0+rows*(ch+gx)+18,12,'#c9d0ff','center');
   const ow2=STAGE_POOL.filter(i=>ownsStage(i)).map(i=>STAGE_NAMES[i]);hud.txt(g,'STAGES: '+FREE_STAGES.map(i=>STAGE_NAMES[i]).concat(ow2).join(' · ')+'   ('+(FREE_STAGES.length+ow2.length)+'/'+(FREE_STAGES.length+STAGE_POOL.length)+')',W/2,y0+rows*(ch+gx)+38,12,'#c9d0ff','center');
   if(sm){const sp=sellPreview(u.sell||{}),b=shopBtnRect(),o=lootOpenRect(),c=lootCloseRect(),ok=sp.n>0;
-   hud.kBtn(g,b.x,b.y,b.w,b.h,'A – ALLE DOPPELTEN',{col:'#7fe8ff',t:u.t,size:11});
-   hud.kBtn(g,o.x,o.y,o.w,o.h,'V – VERKAUFEN',{col:'#7fe8ff',on:ok,dim:!ok,t:u.t});
-   hud.kBtn(g,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
+   uiButton(g,hud,b.x,b.y,b.w,b.h,'A – ALLE DOPPELTEN',{col:'#7fe8ff',t:u.t,size:11});
+   uiButton(g,hud,o.x,o.y,o.w,o.h,'V – VERKAUFEN',{col:'#7fe8ff',on:ok,dim:!ok,t:u.t});
+   uiButton(g,hud,c.x,c.y,c.w,c.h,'ZURÜCK',{col:'#b98bff',t:u.t});
    const age=u.t-(u.msgAt==null?-999:u.msgAt);
    if(u.msg&&age<260){g.save();g.globalAlpha=Math.min(1,(260-age)/40);hud.txt(g,u.msg,W/2,H-76,17,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
    else if(sp.n)hud.txt(g,`AUSGEWÄHLT: ${sp.n} ${sp.n===1?'Karte':'Karten'}   ·   mindestens ${sp.min} Coins  +  Zufallsbonus 0–${sp.bonus}`,W/2,H-76,14,'rgba(122,255,228,.68)','center');
   }
-  else{{const b=sellBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'T – TAUSCHEN',{col:'#7fe8ff',t:u.t})}
-  {const b=slotOpenRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'S – SLOTS',{col:'#ff7ae6',on:true,t:u.t})}
-  {const b=shopBtnRect();hud.kBtn(g,b.x,b.y,b.w,b.h,'P – SHOP',{col:'#b98bff',on:true,t:u.t})}
+  else{{const b=sellBtnRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'T – TAUSCHEN',{col:'#7fe8ff',t:u.t})}
+  {const b=slotOpenRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'S – SLOTS',{col:'#ff7ae6',on:true,t:u.t})}
+  {const b=shopBtnRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'P – SHOP',{col:'#b98bff',on:true,t:u.t})}
   {const o=lootOpenRect(),c=lootCloseRect(),pk=LOOT.packs>0;
-   hud.kBtn(g,o.x,o.y,o.w,o.h,'BOOSTER ÖFFNEN',{col:'#7fe8ff',on:pk,dim:!pk,t:u.t});
-   hud.kBtn(g,c.x,c.y,c.w,c.h,'SCHLIESSEN',{col:'#b98bff',t:u.t})}
+   uiButton(g,hud,o.x,o.y,o.w,o.h,'BOOSTER ÖFFNEN',{col:'#7fe8ff',on:pk,dim:!pk,t:u.t});
+   uiButton(g,hud,c.x,c.y,c.w,c.h,'SCHLIESSEN',{col:'#b98bff',t:u.t})}
   hud.txt(g,LOOT.packs>0?'Karte anklicken – groß ansehen   ·   ENTER – Booster öffnen   ·   S – Slots   ·   P – Shop   ·   B / ESC – schließen':'Karte anklicken – groß ansehen   ·   Keine Booster – Story-Modus oder Shop (P)   ·   S – Slots   ·   B / ESC – schließen',W/2,H-16,12,'#ffffff','center')}}
  g.restore();drawZoom(g,hud,u)}

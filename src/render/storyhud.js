@@ -1,4 +1,5 @@
 import{DEALER,ROLL,wrapText}from'../core/blackmarket.js';
+import{uiGlass,uiConsole}from'./uikit.js';
 import{CHARACTERS,CLEAR_UNLOCKS}from'../core/characters.js';
 import{GROUND,H,W}from'../core/config.js';
 import{ITEMS}from'../core/items.js';
@@ -9,8 +10,8 @@ import{drawPortrait,drawSpriteFrame}from'./sprites.js';
 import{drawParkourScene}from'./parkourdeco.js';
 import{drawQuestHud,drawQuestWorld}from'./questdeco.js';
 import{glitchFk}from'./titlefx.js';
-import{teslaPanel}from'./tesla.js';
-import{PCB,pcbPanel}from'./pcb.js';
+
+
 // Story-Modus: nur Spiellogik (Kanten, Parkour-Plattformen, Händler). Die gezeichnete Kulisse entfällt zugunsten des Hintergrundbilds.
 export function storyWorld(g,game,t){const L=(game.story&&game.story.cfg||CHAPTERS[0]).look;g.save();g.restore();drawLedges(g,game,t,L);drawParkourScene(g,game,t,L);drawQuestWorld(g,game,t);drawDealer(g,game,t)}
 // Kanten/Ebenen (Kapitel-Config: ledges, core/terrain.js): Steinblock mit leuchtender Oberkante und Seitenkanten. Die Figuren stehen auf der Oberkante (Standfläche = GROUND - h).
@@ -56,15 +57,11 @@ function drawDie(g,hud,d,cx,cy){const r=d.roll,E=ROLL.settle,k=Math.min(1,r.t/E)
  hud.txt(g,`W${DIE}  ·  AB ${DIE-dieWins()+1} = SPEZIALPACK`,cx,DLG.y+DLG.h-44,12,'#9aa4e8','center');
  if(landed){g.save();const s=1+Math.max(0,1-(r.t-E)/8)*.5;g.translate(cx,DLG.y+DLG.h-68);g.scale(s,s);hud.txt(g,won?'TREFFER!':'NIETE',0,0,22,won?'#ffffff':'#c8d4f0','center',col);g.restore()}}
 // Saphirglas (wie Shop/Vault/Charakterwahl): Tansanit-Tönung (hud.sapphire) + geschliffene Kristallkante (hud.crystalEdge)
-function glassPlate(g,hud,x,y,w,h,r,o={}){const k=o.k==null?.6:o.k,al=o.al==null?1:o.al;
- g.save();g.globalAlpha*=al;hud.kChamfer(g,x,y,w,h,r);hud.sapphire(g,x,y,w,h,k);
- hud.crystalEdge(g,x,y,w,h,r,o.glow||'#7fe8ff',{sheen:true,inner:o.inner!==false,bevel:r>=12,outer:true});
- if(o.glow){g.shadowColor=o.glow;g.shadowBlur=o.gb||16;g.strokeStyle=o.glow;g.lineWidth=1.4;hud.kChamfer(g,x,y,w,h,r);g.stroke();g.shadowBlur=0}
- g.restore()}
+// Glasplatte = dieselbe Tansanit-Konsole wie die Charakterwahl (uikit.js).
+function glassPlate(g,hud,x,y,w,h,r,o={}){uiGlass(g,hud,{x,y,w,h},o.glow||'#7fe8ff',o.al==null?1:o.al,r,false,false,o.inner!==false,false,o.k==null?.6:o.k)}
 export function drawDealerUi(g,hud,game,t){const d=game.story&&game.story.dealer;if(!d||!d.active)return;const ch=CHARACTERS[DEALER.id],col=ch.glow;
  g.save();g.globalAlpha=.32;g.fillStyle='#04020a';g.fillRect(0,0,W,H);g.globalAlpha=1;
- glassPlate(g,hud,DLG.x,DLG.y,DLG.w,DLG.h,22,{k:.62});   // Saphirglas-Panel (ohne farbigen Außenrahmen)
- {const r={x:DLG.x,y:DLG.y,w:DLG.w,h:DLG.h},clip=()=>hud.kChamfer(g,DLG.x+1,DLG.y+1,DLG.w-2,DLG.h-2,22);if(PCB.mode==='tesla')teslaPanel(g,r,clip);else pcbPanel(g,r,clip)}   // Leiterbahnen im Glas wie bei Shop/Charakterwahl, hinter Porträt und Texten
+ uiConsole(g,hud,{x:DLG.x,y:DLG.y,w:DLG.w,h:DLG.h});   // identische Konsole wie in der Charakterwahl (inkl. Leiterbahn/Tesla)
  glassPlate(g,hud,DLG.x+14,DLG.y+14,150,150,12,{k:.35,inner:false});g.save();g.fillStyle='rgba(5,8,24,.38)';hud.kChamfer(g,DLG.x+15,DLG.y+15,148,148,11);g.fill();hud.kChamfer(g,DLG.x+15,DLG.y+15,148,148,11);g.clip();   // Porträt = aktuelle Sprech-Pose (Oberkörper), die Gesten wechseln mit dem Text
  if(!drawSpriteFrame(g,DEALER.id,d.frame(game.frame),DLG.x+89,DLG.y+19+246,1,1.2,1,false,true))drawPortrait(g,ch,DLG.x+89,DLG.y+82,138,false);
  g.restore();

@@ -21,7 +21,7 @@
  <svg id="menuPcbBase" class="menu-pcb menu-pcb-base" aria-hidden="true"></svg>
  <svg id="menuPcbGlow" class="menu-pcb menu-pcb-glow" aria-hidden="true"></svg>
  <h1>H!TIS<span>OP</span></h1>
- <nav class="tabs"><button data-tab="controls" class="on">Steuerung</button><button data-tab="moves">Move-Liste</button><button data-tab="options">Optionen</button></nav>
+  <nav class="tabs"><button data-tab="controls" class="on">Steuerung</button><button data-tab="gameplay">Gameplay</button><button data-tab="graphics">Grafik &amp; Effekte</button><button data-tab="audio">Audio</button><button data-tab="tools">Tools</button><button data-tab="moves">Moves</button></nav>
  <section id="tab-controls"><table>
   <tr><td>Bewegen</td><td class="key"><kbd>A</kbd> <kbd>D</kbd> &nbsp;/&nbsp; Pfeile</td></tr>
   <tr><td>Springen (2× = Doppelsprung)</td><td class="key"><kbd>W</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd></td></tr>
@@ -49,42 +49,55 @@
   <tr><td>Kampf (1 Controller = Spieler 2 bzw. im Arcade/Melee gegen CPU Spieler 1; 2 Controller = je Spieler einer)</td><td class="key">Stick/Steuerkreuz · <kbd>✕</kbd> Light · <kbd>▢</kbd> Medium · <kbd>△</kbd> Heavy · <kbd>○</kbd> Special · <kbd>R1</kbd> Hyper · <kbd>L1</kbd> / <kbd>R2</kbd> Dash · Stick/Kreuz hoch = Springen</td></tr>
   <tr><td>Menüs</td><td class="key">Stick/Steuerkreuz wählen · <kbd>✕</kbd> bestätigen · <kbd>○</kbd> zurück · <kbd>▢</kbd> Farbe · <kbd>△</kbd> Booster · <kbd>L1</kbd>/<kbd>R1</kbd> Modus wechseln · <kbd>L2</kbd> Shop · <kbd>Options</kbd> Pause</td></tr>
  </table></section>
- <section id="tab-moves" class="hidden"><table><tbody id="movelist"></tbody></table></section>
- <section id="tab-options" class="hidden">
-  <div class="row"><span>Schwierigkeit (Gegner-KI)</span><select id="difficulty"><option value="0" selected>Leicht</option><option value="1">Normal</option><option value="2">Hart</option><option value="3">Alptraum</option></select></div>
-  <div class="row"><span>Grafik (Effekte &amp; Auflösung, Niedrig für schwache Hardware)</span><select id="gfx"><option value="auto" selected>Auto</option><option value="2">Hoch</option><option value="1">Mittel</option><option value="0">Niedrig</option></select></div>
-  <div class="row"><span>Hintergrund-Effekt (Kämpferwahl)</span><span class="fx-switch"><button id="fx-pcb" type="button" class="on" aria-pressed="true">Leiterbahn</button><button id="fx-tesla" type="button" aria-pressed="false">Tesla</button></span></div>
-  <div class="row fx-slider" id="pcb-radius-row"><span>Leiterbahn-Leuchtradius: <b id="pcb-radius-val">175px</b></span><input id="pcb-radius" type="range" min="90" max="300" step="5" value="175"></div>
-  <div class="row fx-slider" id="pcb-strength-row"><span>Leiterbahn-Leuchtstärke: <b id="pcb-strength-val">100%</b></span><input id="pcb-strength" type="range" min="0" max="200" step="5" value="100"></div>
-  <div class="row"><span>Wetter (Blätter, Regen mit Pfützen, Nebel, Kombinationen oder zufällig pro Kampf)</span><select id="weather"><option value="leaves">Blätter</option><option value="rain">Regen</option><option value="fog">Nebel</option><option value="both">Blätter + Regen</option><option value="rainfog">Regen + Nebel</option><option value="all" selected>Alles</option><option value="random">Zufällig</option></select></div>
-  <div class="row"><span>Blättermenge: <b id="leavesval">100%</b></span><input id="wxleaves" type="range" min="0" max="200" step="10" value="100"></div>
-  <div class="row"><span>Regenmenge (Tropfen, Pfützen): <b id="rainval">100%</b></span><input id="wxrain" type="range" min="0" max="200" step="10" value="100"></div>
-  <div class="row"><span>Nebeldichte: <b id="fogval">200%</b></span><input id="wxfog" type="range" min="0" max="200" step="10" value="200"></div>
-  <div class="row"><span>Hintergrundhelligkeit: <b id="bgbrval">100%</b></span><input id="bgbright" type="range" min="50" max="150" step="5" value="100"></div>
-  <div class="row"><span>Mond-Leuchtfarbe</span><input id="mooncol" type="color" value="#c8e6ff"></div>
-  <div class="row"><span>Mond-Leuchtkraft: <b id="moonglowval">100%</b></span><input id="moonglow" type="range" min="0" max="250" step="5" value="100"></div>
-  <div class="row"><span>Spieltempo: <b id="speedval">1.5×</b></span><input id="speed" type="range" min="1" max="2.2" step="0.1" value="1.5"></div>
-  <div class="row"><span>HUD im Kampf (Leisten, Namen, Timer, Combos, Hinweise · H = schnell an/aus · ROUND, 3-2-1, FIGHT! und K.O. bleiben)</span><button id="btn-hud" class="on">An</button></div>
-  <div class="row"><span>Ausdauer (Angriffe, Dashes &amp; Blocken kosten Ausdauer · Aus = Hardcore ohne Limit · Online bestimmt der Gastgeber)</span><button id="btn-stam">An</button></div>
-  <div class="row"><span>Ausdauer-Regeneration: <b id="stam-regen-val">1.00×</b></span><input id="stam-regen" type="range" min="0.25" max="3" step="0.05" value="1"></div>
-  <div class="row"><span>Pause vor der Regeneration (Delay): <b id="stam-delay-val">1.00×</b></span><input id="stam-delay" type="range" min="0" max="3" step="0.05" value="1"></div>
-  <div class="row"><span>Pause nach Erschöpfung (Delay): <b id="stam-empty-val">1.00×</b></span><input id="stam-empty" type="range" min="0" max="3" step="0.05" value="1"></div>
-  <div class="row"><span>Verschnaufen – HP-Regeneration: <b id="rest-regen-val">1.00×</b></span><input id="rest-regen" type="range" min="0.25" max="3" step="0.05" value="1"></div>
-  <div class="row"><span>Ausdauer-Regler auf Standard zurücksetzen (online bestimmt der Gastgeber)</span><button id="btn-stam-reset">Standard</button></div>
-  <div class="row"><span>Sound</span><button id="btn-mute">An</button></div>
-  <div class="row"><span>Lautstärke</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></div>
-  <div class="row"><span>Musik</span><button id="btn-music">An</button></div>
-  <div class="row"><span>Musik-Lautstärke</span><input id="musicvol" type="range" min="0" max="2" step="0.05" value="1"></div>
-  <div class="row"><span>Hitboxen anzeigen</span><button id="btn-debug">Aus</button></div>
-  <div class="row"><span>Hyper-Meter füllen (Training)</span><button id="btn-meter">Füllen</button></div>
-  <div class="row"><span>Stage neu starten</span><button id="btn-restart">Neustart</button></div>
-  <div class="row"><span>Zurück zur Charakterwahl (Arcade neu)</span><button id="btn-select">Charakterwahl</button></div>
-  <div class="row"><span>Eigene Figur erstellen / bearbeiten (Sprite-Sheets hochladen)</span><button id="btn-studio">Editor öffnen</button></div>
-  <div class="row"><span>Eigener Hintergrund</span><button id="btn-bg">Verwalten</button></div>
-  <div class="row"><span>Eigene Musik</span><button id="btn-playlist">Verwalten</button></div>
-  <div class="row"><span>Konto &amp; Cloud-Spielstand</span><button id="btn-cloud">Öffnen</button></div>
-
- </section>
+  <section id="tab-gameplay" class="hidden">
+   <h2>SPIEL</h2>
+   <div class="row"><span>Schwierigkeit (Gegner-KI)</span><select id="difficulty"><option value="0" selected>Leicht</option><option value="1">Normal</option><option value="2">Hart</option><option value="3">Alptraum</option></select></div>
+   <div class="row"><span>Spieltempo: <b id="speedval">1.5×</b></span><input id="speed" type="range" min="1" max="2.2" step="0.1" value="1.5"></div>
+   <div class="row"><span>HUD im Kampf (Leisten, Namen, Timer, Combos · H = schnell an/aus)</span><button id="btn-hud" class="on">An</button></div>
+   <h2>AUSDAUER</h2>
+   <div class="row"><span>Ausdauer (Angriffe, Dashes &amp; Blocken kosten Ausdauer · Aus = Hardcore ohne Limit · Online bestimmt der Gastgeber)</span><button id="btn-stam">An</button></div>
+   <div class="row"><span>Ausdauer-Regeneration: <b id="stam-regen-val">1.00×</b></span><input id="stam-regen" type="range" min="0.25" max="3" step="0.05" value="1"></div>
+   <div class="row"><span>Pause vor der Regeneration (Delay): <b id="stam-delay-val">1.00×</b></span><input id="stam-delay" type="range" min="0" max="3" step="0.05" value="1"></div>
+   <div class="row"><span>Pause nach Erschöpfung (Delay): <b id="stam-empty-val">1.00×</b></span><input id="stam-empty" type="range" min="0" max="3" step="0.05" value="1"></div>
+   <div class="row"><span>Verschnaufen – HP-Regeneration: <b id="rest-regen-val">1.00×</b></span><input id="rest-regen" type="range" min="0.25" max="3" step="0.05" value="1"></div>
+   <div class="row"><span>Ausdauer-Regler auf Standard zurücksetzen (online bestimmt der Gastgeber)</span><button id="btn-stam-reset">Standard</button></div>
+  </section>
+  <section id="tab-graphics" class="hidden">
+   <h2>DARSTELLUNG</h2>
+   <div class="row"><span>Grafik (Effekte &amp; Auflösung, Niedrig für schwache Hardware)</span><select id="gfx"><option value="auto" selected>Auto</option><option value="2">Hoch</option><option value="1">Mittel</option><option value="0">Niedrig</option></select></div>
+   <div class="row"><span>Hintergrund-Effekt (Kämpferwahl)</span><span class="fx-switch"><button id="fx-pcb" type="button" class="on" aria-pressed="true">Leiterbahn</button><button id="fx-tesla" type="button" aria-pressed="false">Tesla</button></span></div>
+   <div class="row fx-slider" id="pcb-radius-row"><span>Leiterbahn-Leuchtradius: <b id="pcb-radius-val">175px</b></span><input id="pcb-radius" type="range" min="90" max="300" step="5" value="175"></div>
+   <div class="row fx-slider" id="pcb-strength-row"><span>Leiterbahn-Leuchtstärke: <b id="pcb-strength-val">100%</b></span><input id="pcb-strength" type="range" min="0" max="200" step="5" value="100"></div>
+   <div class="row"><span>Hintergrundhelligkeit: <b id="bgbrval">100%</b></span><input id="bgbright" type="range" min="50" max="150" step="5" value="100"></div>
+   <div class="row"><span>Mond-Leuchtfarbe</span><input id="mooncol" type="color" value="#c8e6ff"></div>
+   <div class="row"><span>Mond-Leuchtkraft: <b id="moonglowval">100%</b></span><input id="moonglow" type="range" min="0" max="250" step="5" value="100"></div>
+   <h2>WETTER</h2>
+   <div class="row"><span>Wetter (Blätter, Regen mit Pfützen, Nebel, Kombinationen oder zufällig pro Kampf)</span><select id="weather"><option value="leaves">Blätter</option><option value="rain">Regen</option><option value="fog">Nebel</option><option value="both">Blätter + Regen</option><option value="rainfog">Regen + Nebel</option><option value="all" selected>Alles</option><option value="random">Zufällig</option></select></div>
+   <div class="row"><span>Blättermenge: <b id="leavesval">100%</b></span><input id="wxleaves" type="range" min="0" max="200" step="10" value="100"></div>
+   <div class="row"><span>Regenmenge (Tropfen, Pfützen): <b id="rainval">100%</b></span><input id="wxrain" type="range" min="0" max="200" step="10" value="100"></div>
+   <div class="row"><span>Nebeldichte: <b id="fogval">200%</b></span><input id="wxfog" type="range" min="0" max="200" step="10" value="200"></div>
+  </section>
+  <section id="tab-audio" class="hidden">
+   <h2>SOUND</h2>
+   <div class="row"><span>Sound</span><button id="btn-mute">An</button></div>
+   <div class="row"><span>Lautstärke</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></div>
+   <div class="row"><span>Musik</span><button id="btn-music">An</button></div>
+   <div class="row"><span>Musik-Lautstärke</span><input id="musicvol" type="range" min="0" max="2" step="0.05" value="1"></div>
+  </section>
+  <section id="tab-tools" class="hidden">
+   <h2>ENTWICKLUNG</h2>
+   <div class="row"><span>Hitboxen anzeigen</span><button id="btn-debug">Aus</button></div>
+   <div class="row"><span>Hyper-Meter füllen (Training)</span><button id="btn-meter">Füllen</button></div>
+   <h2>SITZUNG</h2>
+   <div class="row"><span>Stage neu starten</span><button id="btn-restart">Neustart</button></div>
+   <div class="row"><span>Zurück zur Charakterwahl (Arcade neu)</span><button id="btn-select">Charakterwahl</button></div>
+   <h2>INHALTE</h2>
+   <div class="row"><span>Eigene Figur erstellen / bearbeiten (Sprite-Sheets hochladen)</span><button id="btn-studio">Editor öffnen</button></div>
+   <div class="row"><span>Eigener Hintergrund</span><button id="btn-bg">Verwalten</button></div>
+   <div class="row"><span>Eigene Musik</span><button id="btn-playlist">Verwalten</button></div>
+   <div class="row"><span>Konto &amp; Cloud-Spielstand</span><button id="btn-cloud">Öffnen</button></div>
+  </section>
+  <section id="tab-moves" class="hidden"><table><tbody id="movelist"></tbody></table></section>
  <div class="foot"><button id="btn-resume">Weiter (M)</button><span>← / → Reiter wechseln · M oder Esc schließt das Menü</span></div>
 </div></div>
 <div id="net" class="hidden"><div class="panel nt"><h1>ON<span>LINE</span></h1><div id="nt-body"></div></div></div>

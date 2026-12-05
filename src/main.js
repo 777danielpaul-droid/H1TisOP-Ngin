@@ -1,6 +1,9 @@
 import{Game}from'./core/game.js';
 import{TESLA}from'./render/tesla.js';
-import{PCB,setPcbMode,pcbMenuGeometry}from'./render/pcb.js';
+import{PCB,setPcbMode,pcbPanel}from'./render/pcb.js';
+import{teslaPanel}from'./render/tesla.js';
+import{uiSetConsoleFx}from'./render/uikit.js';
+import{mountPanelFx}from'./render/panelfx.js';
 import{Fighter}from'./core/fighter.js';
 import{InputBuffer,KeyboardInput,VS1_BUTTONS,VS1_DIRS,VS2_BUTTONS,VS2_DIRS}from'./core/input.js';
 import{AIController,AI_LEVELS}from'./core/ai.js';
@@ -29,6 +32,8 @@ import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,sh
 import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRect,slotBackRect,slotBonusRect,slotBegin,slotPickBonus}from'./render/slotui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
+import{CanvasMenu}from'./render/canvasmenu.js';
+import{sectionsFromDom,drawPreview}from'./render/domadapter.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
@@ -53,6 +58,10 @@ const kbV1=new KeyboardInput(window,VS1_BUTTONS,VS1_DIRS),kbV2=new KeyboardInput
 const clearInputs=()=>{for(const k of[kb,kbV1,kbV2]){k.keys.clear();k.pend.length=0;k.clear();k.syncPad()}};   // syncPad: gehaltene Controller-Tasten (z. B. ✕ zum Bestätigen) lösen nach dem Menü keinen Schlag aus
 const p1=new Fighter({char:CHARACTERS[ROSTER[0]],x:340,facing:1,input:kb}),p2=new Fighter({char:CHARACTERS.tiger,x:620,facing:-1,input:ai});
 const game=new Game(p1,p2),canvas=$('screen'),renderer=new Renderer(canvas),titleFx=new TitleFx($('titlefx')),arcade=new Arcade(game,p1,p2,ai,aiCpu1);arcade.difficulty=saved;
+const menuUi=new CanvasMenu(renderer.hud);   // M-Menü: echter Canvas-Overlay im Design der Charakterwahl
+menuUi.onClose=()=>{if(menuIsEditor)cvClick('st-close');else setMenu(false)};
+// Das isolierte UI-Kit kennt das Spiel nicht – Leiterbahn/Tesla werden hier eingehängt.
+uiSetConsoleFx((g,box,clip,flip)=>{if(PCB.mode==='tesla')teslaPanel(g,box,clip,[box.x+(box.x+box.w/2>480?0:box.w),box.y+box.h/2]);else pcbPanel(g,box,clip,flip)})
 const replayTitle=()=>{titleFx.cv.classList.add('on');titleFx.start()};   // Titelanimation (neu) abspielen – bei Cursorbewegung, sobald sie verschwunden war
 let menuOpen=false,speed=SPEED;
 // ---- Eigener Hintergrund (Bild/Video): Drag & Drop ins Fenster, Upload-Panel (Knopf links unten, Taste H, Pausenmenü → Optionen). Zeichnen: render/backdrop.js, Einhängepunkte im Renderer. ----
@@ -89,38 +98,92 @@ window.addEventListener('resize',resize);if(gfxMode!=='auto')setGfx(+gfxMode);re
 for(const ev of['orientationchange','fullscreenchange','webkitfullscreenchange'])window.addEventListener(ev,()=>{resize();setTimeout(resize,150);setTimeout(resize,500)});   // fullscreenchange feuert am document und bubbelt bis window
 if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 // ---- Menü ----
-const menu=$('menu'),tabs=[...document.querySelectorAll('.tabs button')],names=tabs.map(b=>b.dataset.tab);let tab=0;
-// Saphirglas-Menü: Leiterbahn-Overlay (SVG) im Panel,Cursor-Glow über die radial-gradient-Maske aus styles/main.css.
-const menuPanel=menu&&menu.querySelector('.panel'),menuPcbBase=$('menuPcbBase'),menuPcbGlow=$('menuPcbGlow');
-let menuPcbPointer=null;   // letzte Fensterposition des Cursors, damit die Maske auch beim Scrollen sitzt
-function menuPcbPlace(cx,cy){
- if(!menuPanel)return;
- const r=menuPanel.getBoundingClientRect();   // SVG liegt im scrollbaren Inhalt -> scrollTop/scrollLeft dazurechnen
- menuPanel.style.setProperty('--mx',(cx-r.left+menuPanel.scrollLeft)+'px');
- menuPanel.style.setProperty('--my',(cy-r.top+menuPanel.scrollTop)+'px')}
-function menuPcbBuild(){
- if(!menuPanel||!menuPcbBase||!menuPcbGlow||menu.classList.contains('hidden'))return;
- const w=Math.max(320,menuPanel.clientWidth,menuPanel.scrollWidth),h=Math.max(240,menuPanel.clientHeight,menuPanel.scrollHeight),{lines,vias}=pcbMenuGeometry(w,h,{x:w*.5,y:Math.min(300,h*.34),rx:Math.min(120,w*.16),ry:90});
- const ds=lines.map(pts=>'M '+pts.map(([vx,vy])=>vx.toFixed(1)+' '+vy.toFixed(1)).join(' L ')).join('');
- const markup=svg=>{
-  const r=svg===menuPcbGlow?1.5:1;
-  svg.style.height=h+'px';   // auch beim Scrollen bleibt die Gravur über dem gesamten Inhalt
-  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  svg.innerHTML=`<g><path d="${ds}"/></g><g>${vias.map(([vx,vy])=>`<circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="${r}"/>`).join('')}</g>`};
- markup(menuPcbBase);markup(menuPcbGlow);
- if(menuPcbPointer)menuPcbPlace(menuPcbPointer[0],menuPcbPointer[1])}
-if(menuPanel){
- menuPanel.addEventListener('pointermove',e=>{menuPcbPointer=[e.clientX,e.clientY];menuPcbPlace(e.clientX,e.clientY);menuPanel.classList.add('is-active')});
- menuPanel.addEventListener('pointerleave',()=>{menuPcbPointer=null;menuPanel.classList.remove('is-active')});
- menuPanel.addEventListener('scroll',()=>{if(menuPcbPointer)menuPcbPlace(menuPcbPointer[0],menuPcbPointer[1])},{passive:true});
- if(typeof ResizeObserver!=='undefined')new ResizeObserver(menuPcbBuild).observe(menuPanel)}
+ const menu=$('menu'),tabs=[...document.querySelectorAll('.tabs button')],names=tabs.map(b=>b.dataset.tab);let tab=0;
+ // Saphirglas-Menü: Leiterbahn-Overlay (SVG) im Panel – gemeinsam mit dem Editor (render/panelfx.js).
+ const menuPanel=menu&&menu.querySelector('.panel'),menuPcbBase=$('menuPcbBase'),menuPcbGlow=$('menuPcbGlow');
+ const menuFx=mountPanelFx(menu,menuPanel,menuPcbBase,menuPcbGlow,{hidden:()=>menu.classList.contains('hidden')});
+ const menuPcbBuild=()=>menuFx.draw(),menuPcbPlace=(x,y)=>menuFx.place(x,y);
 const ml=$('movelist');const _hx=t=>String(t==null?'':t).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');   // HTML-Escape: Namen/Moves aus Custom-/Community-Daten sind nicht vertrauenswürdig
 const row=r=>`<tr><td class="mv">${_hx(r[0])}</td><td class="key">${_hx(r[1])}</td><td class="note">${_hx(r[2])}</td></tr>`;
 const fillMoves=()=>{if(!ml)return;const c=p1.char;ml.innerHTML=`<tr><td colspan="3" class="mv">${_hx(c.name)} – Stärken: ${_hx(c.pros||'')} · Schwächen: ${_hx(c.cons||'')}</td></tr>`+charMoves(c).map(row).join('')+MOVE_LIST.map(row).join('')};fillMoves();
-function showTab(i){tab=(i+names.length)%names.length;names.forEach((n,k)=>{const s=$('tab-'+n);if(s)s.classList.toggle('hidden',k!==tab);if(tabs[k])tabs[k].classList.toggle('on',k===tab)})}
+const cvGet=id=>{const e=$(id);return e?(e.type==='checkbox'?e.checked:e.value):''};
+const cvSet=(id,v,ev)=>{const e=$(id);if(!e)return;if(e.type==='checkbox')e.checked=!!v;else e.value=String(v);e.dispatchEvent(new Event(ev||'change',{bubbles:true}))};
+const cvOn=id=>{const e=$(id);return !!(e&&e.classList.contains('on'))};
+const cvClick=id=>{const e=$(id);if(e)e.click()};
+const cvToggle=(id,onText,offText)=>({type:'toggle',get:()=>cvOn(id),set:()=>cvClick(id),onText,offText});
+const cvRange=(id,min,max,step,fmtText)=>({type:'range',min,max,step,get:()=>+cvGet(id),set:v=>cvSet(id,v,'input'),text:fmtText||(v=>String(v))});
+const cvSelect=(id,opts)=>({type:'select',options:opts,get:()=>cvGet(id),set:v=>cvSet(id,v)});
+const cvAction=(label,fn,col)=>({type:'action',label,button:label,fn,col});
+let menuIsEditor=false;
+function buildMenuSections(){
+ const sel=(v,n)=>({v,n}),diff=[sel('0','Leicht'),sel('1','Normal'),sel('2','Hart'),sel('3','Alptraum')];
+ const gfx=[sel('auto','Auto'),sel('2','Hoch'),sel('1','Mittel'),sel('0','Niedrig')];
+ const wx=[sel('leaves','Blätter'),sel('rain','Regen'),sel('fog','Nebel'),sel('both','Blätter + Regen'),sel('rainfog','Regen + Nebel'),sel('all','Alles'),sel('random','Zufällig')];
+ const moves=charMoves(p1.char).concat(MOVE_LIST).slice(0,22).map(m=>({type:'info',label:m[0],text:(m[1]||'')+(m[2]?'  ·  '+m[2]:'')}));
+ menuUi.setSections([
+  {name:'Steuerung',rows:[
+   {type:'info',label:'Bewegen',text:'A / D  oder  ← →'},{type:'info',label:'Springen (2× = Doppelsprung)',text:'W / Space / ↑'},
+   {type:'info',label:'Ducken / Block',text:'S  ·  zurück halten'},{type:'info',label:'Light / Medium / Heavy',text:'J  K  L'},
+   {type:'info',label:'Special / Hyper / Dash',text:'U  I  O  (oder Doppeltipp ←/→)'},
+   {type:'info',label:'Verschnaufen',text:'P / Shift'},{type:'info',label:'Menü / Vollbild / Hitboxen',text:'M  F  F2'},
+   {type:'info',label:'2 Spieler – P1',text:'WASD + G H J / T Y B'},{type:'info',label:'2 Spieler – P2',text:'Pfeile + K L ; / I O P'},
+   {type:'info',label:'Controller',text:'Stick · ✕ ▢ △ ○ · R1 Hyper · L1/R2 Dash'},
+   {type:'info',label:'Alternative Tasten',text:'Z X C V B N = J K L U I O'}]},
+  {name:'Gameplay',rows:[
+   {title:'Spiel'},{label:'Schwierigkeit (Gegner-KI)',...cvSelect('difficulty',diff)},
+   {label:'Spieltempo',...cvRange('speed',1,2.2,.1,v=>+(+v).toFixed(1)+'×')},
+   {label:'HUD im Kampf',...cvToggle('btn-hud','AN','AUS')},
+   {title:'Ausdauer'},{label:'Ausdauer-System',...cvToggle('btn-stam','AN','AUS')},
+   {label:'Regeneration',...cvRange('stam-regen',.25,3,.05,v=>+(+v).toFixed(2)+'×')},
+   {label:'Pause vor Regeneration',...cvRange('stam-delay',0,3,.05,v=>+(+v).toFixed(2)+'×')},
+   {label:'Pause nach Erschöpfung',...cvRange('stam-empty',0,3,.05,v=>+(+v).toFixed(2)+'×')},
+   {label:'Verschnaufen – HP',...cvRange('rest-regen',.25,3,.05,v=>+(+v).toFixed(2)+'×')},
+   {label:'Regler zurücksetzen',...cvAction('Standard',()=>cvClick('btn-stam-reset'),'#b98bff')}]},
+  {name:'Grafik & Effekte',rows:[
+   {title:'Darstellung'},{label:'Grafik',...cvSelect('gfx',gfx)},
+   {label:'Hintergrund-Effekt',type:'toggle',get:()=>PCB.mode==='pcb',set:()=>cvClick(PCB.mode==='pcb'?'fx-tesla':'fx-pcb'),onText:'LEITERBAHN',offText:'TESLA'},
+   {label:'Leiterbahn-Leuchtradius',...cvRange('pcb-radius',90,300,5,v=>Math.round(v)+'px')},
+   {label:'Leiterbahn-Leuchtstärke',...cvRange('pcb-strength',0,200,5,v=>Math.round(v)+'%')},
+   {label:'Hintergrundhelligkeit',...cvRange('bgbright',50,150,5,v=>Math.round(v)+'%')},
+   {label:'Mond-Leuchtfarbe',type:'action',button:'FARBE',fn:()=>cvClick('mooncol'),col:'#ffd45a'},
+   {label:'Mond-Leuchtkraft',...cvRange('moonglow',0,250,5,v=>Math.round(v)+'%')},
+   {title:'Wetter'},{label:'Wetter',...cvSelect('weather',wx)},
+   {label:'Blättermenge',...cvRange('wxleaves',0,200,10,v=>Math.round(v)+'%')},
+   {label:'Regenmenge',...cvRange('wxrain',0,200,10,v=>Math.round(v)+'%')},
+   {label:'Nebeldichte',...cvRange('wxfog',0,200,10,v=>Math.round(v)+'%')}]},
+  {name:'Audio',rows:[
+   {label:'Sound',...cvToggle('btn-mute','AN','STUMM')},
+   {label:'Lautstärke',...cvRange('volume',0,1,.05,v=>Math.round(v*100)+'%')},
+   {label:'Musik',...cvToggle('btn-music','AN','AUS')},
+   {label:'Musik-Lautstärke',...cvRange('musicvol',0,2,.05,v=>Math.round(v*100)+'%')}]},
+  {name:'Tools',rows:[
+   {title:'Entwicklung'},{label:'Hitboxen anzeigen',...cvToggle('btn-debug','AN','AUS')},
+   {label:'Hyper-Meter füllen',...cvAction('Füllen',()=>cvClick('btn-meter'))},
+   {title:'Sitzung'},{label:'Stage neu starten',...cvAction('Neustart',()=>cvClick('btn-restart'),'#b98bff')},
+   {label:'Zur Charakterwahl',...cvAction('Charakterwahl',()=>cvClick('btn-select'),'#b98bff')},
+   {title:'Inhalte'},{label:'Eigene Figur / Editor',...cvAction('Editor',()=>cvClick('btn-studio'),'#7dff9a')},
+   {label:'Eigener Hintergrund',...cvAction('Verwalten',()=>cvClick('btn-bg'),'#b98bff')},
+   {label:'Eigene Musik',...cvAction('Verwalten',()=>cvClick('btn-playlist'),'#b98bff')},
+   {label:'Konto & Cloud',...cvAction('Öffnen',()=>cvClick('btn-cloud'),'#ffd45a')}]},
+  {name:'Moves',rows:moves}
+ ],'H!TISOP  /  OPTIONEN');
+}
+function menuNav(e){
+ const k=e.code;
+ if(menuIsEditor&&(k==='Escape'||k==='KeyM')){cvClick('st-close');e.preventDefault();return true}
+ if(k==='Escape'||k==='KeyM'){setMenu(false);return true}
+ if(k==='Tab'){showTab(tab+1);return true}
+ if(k==='ArrowUp'||k==='KeyW'){menuUi.move(-1);return true}
+ if(k==='ArrowDown'||k==='KeyS'){menuUi.move(1);return true}
+ if(k==='ArrowLeft'||k==='KeyA'){menuUi.horiz(-1);return true}
+ if(k==='ArrowRight'||k==='KeyD'){menuUi.horiz(1);return true}
+ if(k==='Enter'||k==='Space'||k==='KeyJ'){menuUi.activate();return true}
+ return false;
+}
+function showTab(i){tab=(i+names.length)%names.length;menuUi.section=tab}
 tabs.forEach((b,i)=>b.onclick=()=>showTab(i));showTab(0);
 let padFocus=null;   // vom Controller markiertes Element im Pausenmenü
-function setMenu(open){hudShow();if(padFocus){padFocus.classList.remove('padfocus');padFocus=null}if(open){fillMoves();stamShow();tuneUi();menuPcbBuild()}if(!open&&menuPanel){menuPanel.classList.remove('is-active');menuPcbPointer=null}menuOpen=open;menu.classList.toggle('hidden',!open);
+function setMenu(open){hudShow();if(open){buildMenuSections();stamShow();tuneUi()}menuUi.show(open);menuOpen=open;
  menu.style.zIndex=open&&startOpen?'45':'';const rr=$('btn-restart'),rw=rr&&rr.parentNode;if(rw)rw.style.display=open&&startOpen?'none':'';   // Startseite: Menü liegt über dem Startmenü (z-index 40), „Stage neu starten“ ergibt dort keinen Sinn
  clearInputs();if(!open)canvas.focus()}
 const fs=toggleFullscreen;   // F-Taste / Doppelklick: robust (webkit-Präfix, Querformat sperren) – Implementierung in render/touchpad.js
@@ -306,9 +369,35 @@ if(sp){sp.value=speed;$('speedval').textContent=speed.toFixed(1)+'×'}
 // ---- Startmenü (Charakterwahl): Tastatur + Maus ----
 // 5. Slot = eigene Figur (Upload-Editor, gespeichert im Browser); leer => Klick/Enter öffnet den Editor
 const SLOTS=()=>[...ROSTER,'custom'],CI=()=>ROSTER.length;
+function buildEditorUi(){
+ const root=$('studio');if(!root)return;
+ // kurz sichtbar machen, damit der Adapter die echten Steuerelemente lesen kann
+ const keep=root.getAttribute('style')||'';root.classList.remove('hidden');
+ root.style.cssText='position:fixed;left:-99999px;top:0;width:960px;visibility:hidden;pointer-events:none';
+ menuUi.setSections(sectionsFromDom(root,[
+  {name:'Figur',selector:'.st-l select, .st-l button'},
+  {name:'Sheets',title:'Upload & Sheets',selector:'#st-pane-sheets button, #st-pane-sheets input'},
+  {name:'Werte',title:'Charakterwerte',selector:'.st-form input, .st-form select, #st-anim, #st-desc'},
+  {name:'Moves',title:'Einzelne Moves',selector:'#st-pane-moves button, #st-pane-moves select, #st-pane-moves input'},
+  {name:'Datei',title:'Speichern & Export',selector:'.st-foot button, .st-foot input'}
+ ]),'EIGENE FIGUR  /  EDITOR');
+ for(const sec of menuUi.sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
+ root.style.cssText=keep;root.classList.add('hidden');
+ menuUi.extraDraw=(g,t,box)=>drawPreview(g,renderer.hud,box,$('st-prev'),t);
+ menuUi.show(true);menuIsEditor=true;menuOpen=true;
+}
+function editCanvasText(row){
+ const el=row&&row._el;if(!el)return;let inp=$('canvas-text');
+ if(!inp){inp=document.createElement('input');inp.id='canvas-text';inp.type='text';document.body.appendChild(inp)}
+ inp.value=el.value;inp.style.display='block';inp.focus();inp.select();
+ inp.oninput=()=>{el.value=inp.value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+ inp.onchange=()=>{el.value=inp.value;el.dispatchEvent(new Event('change',{bubbles:true}))};
+ inp.onblur=()=>{inp.style.display='none'};
+}
 const openStudio=()=>{clearInputs();
- studioOpen(r=>{canvas.focus();clearInputs();
-  if(r&&r.saved){arcade.cursor=CI();if(r.fight)startFight(CI())}else if(r&&r.deleted)arcade.cursor=Math.min(arcade.cursor,CI())})};
+ studioOpen(r=>{canvas.focus();clearInputs();menuIsEditor=false;menuUi.extraDraw=null;menuUi.show(false);menuOpen=false;buildMenuSections();
+  if(r&&r.saved){arcade.cursor=CI();if(r.fight)startFight(CI())}else if(r&&r.deleted)arcade.cursor=Math.min(arcade.cursor,CI())});
+ buildEditorUi()};
 const useInputs=(versus,cpu)=>{const aiFight=arcade.mode==='aivsai',two=versus&&!cpu&&!aiFight;p1.input=aiFight?aiCpu1:two?kbV1:kb;p2.input=aiFight?ai:two?kbV2:ai;clearInputs()};   // Melee gegen CPU: Spieler 1 spielt mit der normalen Belegung wie im Arcade
 const startVersus=()=>{if(renderer.sel.launching)return;const v=arcade.vs,ids=Arcade.slotIds(),cpu=arcade.mode==='melee'&&arcade.cpu;
  useInputs(true,cpu);arcade.vsStart()};   // direkt in den Kampf (Übergangsvideo + Feuerwerk entfernt)
@@ -352,8 +441,8 @@ const shopBuy=i=>{const u=renderer.lootUi;
  const o=SHOP[i];if(!o)return;u.sel=i;
  if(buyPack(i)){u.msg=`+${o.n} BOOSTER gekauft!`;u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t};
 const logical=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540]};
-canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
-canvas.addEventListener('wheel',e=>{const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
+canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL;if(menuOpen)menuUi.hover=menuUi.hit(mouseL[0],mouseL[1])});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
+canvas.addEventListener('wheel',e=>{if(menuOpen){e.preventDefault();menuUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
 const canvasMenu=()=>!menuOpen&&!panelsOpen()&&!intro.active&&!startOpen&&!renderer.sel.launching;
 // Knöpfe auf den End-Bildschirmen (Game Over / Stage Clear / Sieg / Revanche): gleiche Aktionen wie ENTER / ESC / B
 const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t<30||!canvasMenu())return[];const b=[],sel=()=>A.toSelect();
@@ -389,7 +478,7 @@ canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;i
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;
  if(arcade.pvp){if(arcade.vs.step===1){const j=hitStage(...logical(e),THEMES.length+1);if(j>=0&&arcade.stageOpen(j))arcade.vs.stage=j}return}
  });   // Rondell: Hover ändert nichts mehr, es wird mit ◀ ▶ bzw. Klick auf die Seitenfiguren weitergeschaltet
-canvas.addEventListener('click',e=>{{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
+canvas.addEventListener('click',e=>{if(menuOpen){menuUi.clickAt(...logical(e));return}{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
   if(u.zoom){u.zoom=null;return}   // große Kartenansicht offen: Klick schließt sie
   if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.mode='main';u.slot=null;u.t=0}return}
@@ -499,7 +588,8 @@ function netBarUpdate(){const m=netMatch;if(!m||m.phase==='pick'||m.phase==='clo
 addEventListener('keydown',e=>{
  if(intro.key(e)){e.preventDefault();return}
  if(shopClip.key(e)){e.preventDefault();return}   // Shop-Clip läuft: Enter/Esc/Leertaste überspringt, andere Tasten werden verschluckt   // Intro läuft: Enter/Esc überspringt, andere Tasten werden verschluckt
- if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen)return;   // Editor für die eigene Figur / Hintergrund-Panel / Online-Lobby haben Vorrang (Tippen in Feldern)
+ if(menuIsEditor&&menuOpen){if(document.activeElement&&document.activeElement.id==='canvas-text')return;if(menuNav(e))e.preventDefault();return}   // Canvas-Editor: Tasten gehören dem Menü
+ if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen)return;   // echte Panels haben Vorrang (Tippen in Feldern)
  if(e.code==='KeyH'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){bgUi.open();e.preventDefault();return}   // H = eigenen Hintergrund einfügen (Titelmenü + Auswahl)
  if(e.code==='KeyH'&&!menuOpen&&!startOpen&&arcade.state!=='select'&&!e.repeat){setHudVisible(!hudVisible());hudShow();e.preventDefault();return}   // H = HUD an/aus (im Kampf, alle Modi)
  if(e.code==='KeyN'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){musicUi.open();e.preventDefault();return}   // N = eigene Musik (Titelmenü + Auswahl)
@@ -513,7 +603,7 @@ addEventListener('keydown',e=>{
   return}
  if(startOpen){               // Auf der Startseite nur Modus wählen / starten (und M öffnet das Optionen-Menü)
   if(e.code==='KeyM'){setMenu(!menuOpen);e.preventDefault();return}
-  if(menuOpen){if(e.code==='Escape'){setMenu(false);e.preventDefault()}else if(e.code==='ArrowRight')showTab(tab+1);else if(e.code==='ArrowLeft')showTab(tab-1);return}   // Menü offen: die Tasten gehören dem Menü (Tab/Enter/Pfeile bedienen Regler und Felder), nicht dem Startmenü
+  if(menuOpen){if(menuNav(e))e.preventDefault();return}   // Canvas-Menü: alle Tasten gehören dem Menü
   if(e.code==='KeyV')startManual();
   else if(startIsMin()&&(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='Tab'||e.code==='ArrowLeft'||e.code==='KeyA'||e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'))startMin(false);   // eingeklappt: erste Taste klappt nur auf
   else if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='Tab')startPick(1);
@@ -562,10 +652,9 @@ addEventListener('keydown',e=>{
    else if(e.code==='KeyP'&&u.mode==='main'){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}
    else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'){if(u.mode==='reveal')lootNext();else if(LOOT.packs>0)lootPick()}
    return}}
- if(e.code==='KeyM'){setMenu(!menuOpen);return}
- if(e.code==='Escape'&&menuOpen){setMenu(false);return}
- if(e.code==='KeyF'&&!menuOpen){fs();return}
- if(menuOpen){if(e.code==='ArrowRight')showTab(tab+1);if(e.code==='ArrowLeft')showTab(tab-1);return}
+ if(menuOpen){if(menuNav(e))e.preventDefault();return}
+ if(e.code==='KeyM'){setMenu(true);return}
+ if(e.code==='KeyF'){fs();return}
  if(arcade.state==='select'&&arcade.pvp){const v=arcade.vs;
   if(renderer.sel.launching){e.preventDefault();return}   // Videos + Feuerwerk laufen: Eingaben sperren
   if(e.code==='Tab'){if(v.step===0&&!v.locked[0]&&!v.locked[1])arcade.cycleMode();e.preventDefault();return}
@@ -605,23 +694,18 @@ addEventListener('gamepadconnected',e=>padToast('🎮 '+padLabel(e.gamepad)+' ve
 addEventListener('gamepaddisconnected',e=>{padToast('🎮 '+padLabel(e.gamepad)+' getrennt',false);
  if(arcade.state==='fight'&&!menuOpen&&!netMatch&&!intro.active&&!startOpen&&[p1.input,p2.input].some(k=>k&&k.padIndex===e.gamepad.index))setMenu(true)});   // Controller des laufenden Kampfs weg -> Pause
 const padNav=new PadNav();
-function padPause(n){   // Pausenmenü: ↑↓ Eintrag, ←→ Wert/Reiter, ✕ auslösen, ○ / Options schließen, L1/R1 Reiter
- const sec=[...menu.querySelectorAll('section')].find(x=>!x.classList.contains('hidden')),items=[...(sec?sec.querySelectorAll('button,select,input'):[]),$('btn-resume')].filter(Boolean);
- const mark=el=>{if(padFocus)padFocus.classList.remove('padfocus');padFocus=el;if(el){el.classList.add('padfocus');if(el.scrollIntoView)el.scrollIntoView({block:'nearest'})}};
- const fire=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true})),i=items.indexOf(padFocus),el=padFocus;
- if(n==='options'||n==='circle'){mark(null);setMenu(false)}
- else if(n==='l1'){mark(null);showTab(tab-1)}else if(n==='r1'){mark(null);showTab(tab+1)}
- else if(n==='down'||n==='up'){const d=n==='down'?1:-1;mark(items[i<0?(d>0?0:items.length-1):(i+d+items.length)%items.length])}
- else if(n==='left'||n==='right'){const d=n==='right'?1:-1;
-  if(el&&el.tagName==='INPUT'&&el.type==='range'){el.value=String(Math.min(+el.max,Math.max(+el.min,+el.value+d*(+el.step||1))));fire(el,'input')}
-  else if(el&&el.tagName==='SELECT'){const j=Math.min(el.options.length-1,Math.max(0,el.selectedIndex+d));if(j!==el.selectedIndex){el.selectedIndex=j;fire(el,'change')}}
-  else{mark(null);showTab(tab+d)}}
- else if(n==='cross'&&el){if(el.tagName==='SELECT'){el.selectedIndex=(el.selectedIndex+1)%el.options.length;fire(el,'change')}else if(el.tagName!=='INPUT')el.click()}}
+function padPause(n){   // Canvas-Menü: ↑↓ Auswahl, ←→ Wert/Reiter, ✕ bestätigen, ○/Options schließen
+ if(n==='options'||n==='circle'){setMenu(false);return}
+ if(n==='l1'){showTab(tab-1);return}if(n==='r1'){showTab(tab+1);return}
+ if(n==='up')menuUi.move(-1);else if(n==='down')menuUi.move(1);
+ else if(n==='left')menuUi.horiz(-1);else if(n==='right')menuUi.horiz(1);
+ else if(n==='cross')menuUi.activate();
+}
 function padMenu(now){
  if(shopClip.active)return;
  const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(g=>g&&g.connected):[];if(!pads.length&&!padNav.prev.size)return;
  let screen;
- if(intro.active)screen='intro';else if(panelsOpen())screen=null;else if(menuOpen)screen='pause';
+ if(intro.active)screen='intro';else if(panelsOpen()&&!menuIsEditor)screen=null;else if(menuOpen)screen='pause';
  else if(netMatch&&netMatch.phase!=='pick')screen='online';else if(startOpen)screen='start';else if(arcade.state==='fight')screen=game.story&&((game.story.dealer&&game.story.dealer.active)||(game.story.cine&&game.story.cine.active))?'dealer':'fight';
  else if(arcade.state==='select'&&renderer.sel.launching)screen=null;else if(arcade.state==='select'&&arcade.pvp&&!renderer.lootUi.open)screen='versus';else screen='menu';
  const over=['clear','gameover','victory','vsover'].includes(arcade.state);
@@ -646,10 +730,19 @@ function loop(now){if(intro.active){last=now;padMenu(now);sound.music('menu');re
   else if(netMatch&&netMatch.phase!=='pick'){if(arcade.state!=='select'&&netMatch.step())arcade.update();else{acc=netMatch&&netMatch.phase==='play'?Math.min(acc,STEP*3):0;break}}   // Online: nur rechnen, wenn die Eingabe des Gegners da ist (Lockstep)
   else if(!menuOpen&&!devUi.isOpen&&arcade.state!=='select'){game.step();arcade.update()}acc-=STEP}
  if(netMatch){netMatch.flush();netMatch.poll()}netBarUpdate();
- if(startOpen)renderer.drawDemo(demo.game);else renderer.draw(game);requestAnimationFrame(loop)}
+ if(menuOpen){
+  // Menü offen: Szene einfrieren. Kein WebGL-Postprocessing, kein Demokampf-Render pro Frame –
+  // nur der letzte Snapshot + das Canvas-Menü. Das senkt die Input-Latenz massiv.
+  const u=renderer.g,s=renderer.scale;
+  u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,renderer.cv.width,renderer.cv.height);u.setTransform(s,0,0,s,0,0);
+  u.fillStyle='#05040f';u.fillRect(0,0,W,H);
+  if(renderer.hud.backdrop){u.globalAlpha=.32;u.drawImage(renderer.hud.backdrop,0,0,W,H);u.globalAlpha=1}
+  menuUi.draw(u,now/1000);
+ }else{if(startOpen)renderer.drawDemo(demo.game);else renderer.draw(game)}
+ requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 sound.unlock();sound.music('menu');   // Menümusik schon beim Intro: Audio sofort vorbereiten (Browser geben es frei, sobald sie dürfen, spätestens bei der ersten Taste/Klick)
 intro.start();   // als Letztes: alles ist eingerichtet, das Video startet sofort (kein Startknopf), die Menümusik setzt ein, sobald der Browser Ton erlaubt
 new TouchPad().mount();   // Touch-Steuerung: erscheint nur auf Handy/Tablet (löst dieselben Tasten aus wie die Tastatur)
 // Test-/Debug-Hooks (für e2e-Tests) nur lokal (localhost, Datei, LAN) – auf dem öffentlichen Host sind keine Spiel-Objekte per Browser-Konsole erreichbar
-if(_localHost){window.__net=()=>netMatch;window.__intro=intro;window.__shopclip=shopClip;window.__music=musicUi;window.__dev=devUi;window.__bgui=bgUi;window.__reveal=lootReveal;window.__lootOpen=lootOpen;window.__renderer=renderer;window.__demo=demo;window.__game=game;window.__arcade=arcade};
+if(_localHost){window.__net=()=>netMatch;window.__intro=intro;window.__shopclip=shopClip;window.__music=musicUi;window.__dev=devUi;window.__bgui=bgUi;window.__reveal=lootReveal;window.__lootOpen=lootOpen;window.__renderer=renderer;window.__demo=demo;window.__game=game;window.__arcade=arcade;window.__menuUi=menuUi};

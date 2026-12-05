@@ -2,7 +2,7 @@ import{CHARACTERS}from'../core/characters.js';
 import{CUS_SHEETS,CUS_ANIMS,CUS_ANIM_LABELS,CUS_ATLAS_W,CUS_STAND_H,CUS_AIR_CENTER,CUS_TEMPLATES,CUS_LIMITS,CUS_DEFAULT,CUS_MOVE_GROUPS,CUS_MOVE_KEYS,CUS_MAX_MOVE_FRAMES,CUS_ADJ_LIMITS,CUS_ADJ_DEFAULT,CUS_MOVE_SPECS,cusMovePrompt,cusDetectGrid,cusMoveKeyFromName,cusKeyOut,cusPlanSheet,cusBuildAnims,cusCompleteAnims,cusClean,cusMakeChar,cusPrompt,
  cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace,cusMasterPrompt,cusSheetKeyFromName,cusGalleryGroups,cusIsAirVariant,cusFrameGroup,CUS_BASE_SHEETS}from'../core/custom.js';
 import{registerSpriteChar,SPRITE_CHARS,sheet}from'./sprites.js';
-import{pcbMenuGeometry,PCB}from'./pcb.js';
+import{mountPanelFx}from'./panelfx.js';
 import{ovrAll,ovrSet,ovrReset,ovrHas,ovrSpriteAnims}from'../core/overrides.js';
 import{isLocalDev}from'../core/devhost.js';
 // Eigene Figur: Editor-Fenster (Upload der Sprite-Sheets, Vorschau, Werte, Speichern). Die Bildverarbeitung läuft komplett im Browser, gespeichert wird in IndexedDB.
@@ -439,21 +439,9 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
    <label class="st-desc">Beschreibung deiner Figur (Englisch, wird in den Prompt eingesetzt)<textarea id="st-desc" rows="2" placeholder="a muscular red panda martial artist with a white-striped tail, black gi and orange belt"></textarea></label></details>
   <div class="foot st-foot"><span id="st-status" class="st-status"></span><span class="st-btns"><button id="st-exp-copy" title="Kompletten Stand als JSON in die Zwischenablage (auch in window.__HITISOP_CHAR_EXPORT__ und localStorage)">JSON kopieren</button><button id="st-exp-file" title="Kompletten Stand als JSON-Datei herunterladen">JSON Datei</button><label class="st-ck" title="Sprite-Bilder als Data-URLs einbetten (Datei wird gross)"><input id="st-exp-img" type="checkbox"> Bilder</label><button id="st-del" class="warn">Figur löschen</button><button id="st-close">Schließen</button><button id="st-save">Speichern</button><button id="st-fight" class="primary">Speichern &amp; kämpfen!</button></span></div></div>`;
   document.body.appendChild(m);
-  // Leiterbahn-Gravur im Tansanit-Glas (wie M-Menü/Combatant Bay): zwei SVGs hinter dem Inhalt, Cursor lässt die Bahnen in der Nähe aufleuchten
+  // Leiterbahn-Gravur im Tansanit-Glas: gemeinsamer Effekt mit dem M-Menü (render/panelfx.js).
   {const pn=m.firstElementChild;pn.insertAdjacentHTML('afterbegin','<svg class="menu-pcb menu-pcb-base" aria-hidden="true"></svg><svg class="menu-pcb menu-pcb-glow" aria-hidden="true"></svg>');
-   const sb=pn.querySelector('.menu-pcb-base'),sg=pn.querySelector('.menu-pcb-glow');let ptr=null,key='';
-   const place=(cx,cy)=>{const r=pn.getBoundingClientRect();pn.style.setProperty('--mx',(cx-r.left+pn.scrollLeft)+'px');pn.style.setProperty('--my',(cy-r.top+pn.scrollTop)+'px')};
-   const vars=()=>{const k=Math.max(0,Math.min(2,PCB.glowStrength));pn.style.setProperty('--menu-glow-r',Math.round(PCB.glowRadius)+'px');pn.style.setProperty('--menu-glow-s',String(k));pn.style.setProperty('--menu-glow-o',String(Math.min(1,k)))};
-   const draw=()=>{if(m.classList.contains('hidden'))return;vars();const w=Math.max(320,pn.clientWidth,pn.scrollWidth),h=Math.max(240,pn.clientHeight,pn.scrollHeight),kk=w+'x'+h;if(kk===key)return;key=kk;
-    const{lines,vias}=pcbMenuGeometry(w,h,{x:w*.5,y:Math.min(300,h*.34),rx:Math.min(120,w*.16),ry:90}),ds=lines.map(pts=>'M '+pts.map(([vx,vy])=>vx.toFixed(1)+' '+vy.toFixed(1)).join(' L ')).join('');
-    for(const svg of[sb,sg]){const r=svg===sg?1.5:1;svg.style.height=h+'px';svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.innerHTML='<g><path d="'+ds+'"/></g><g>'+vias.map(([vx,vy])=>'<circle cx="'+vx.toFixed(1)+'" cy="'+vy.toFixed(1)+'" r="'+r+'"/>').join('')+'</g>'}
-    if(ptr)place(ptr[0],ptr[1])};
-   pn.addEventListener('pointermove',e=>{ptr=[e.clientX,e.clientY];place(e.clientX,e.clientY);pn.classList.add('is-active')});
-   pn.addEventListener('pointerleave',()=>{ptr=null;pn.classList.remove('is-active')});
-   pn.addEventListener('scroll',()=>{if(ptr)place(ptr[0],ptr[1])},{passive:true});
-   if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(pn);
-   if(typeof MutationObserver!=='undefined'){let f=0;new MutationObserver(()=>{if(f)return;f=requestAnimationFrame(()=>{f=0;draw()})}).observe(pn,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']})}   // Reiterwechsel/Move-Liste ändern die Höhe
-   m._pcb=draw}
+   m._pcb=mountPanelFx(m,pn,pn.querySelector('.menu-pcb-base'),pn.querySelector('.menu-pcb-glow'),{hidden:()=>m.classList.contains('hidden'),watch:true}).draw}
   const q=id=>m.querySelector('#'+id),u={root:m,paneS:q('st-pane-sheets'),paneM:q('st-pane-moves'),tabS:q('st-tab-sheets'),tabM:q('st-tab-moves'),drop:q('st-drop'),pick:q('st-pick'),files:q('st-files'),slots:q('st-slots'),prev:q('st-prev'),anim:q('st-anim'),name:q('st-name'),tpl:q('st-tpl'),
    hp:q('st-hp'),tempo:q('st-tempo'),dmg:q('st-dmg'),abwehr:q('st-abwehr'),glow:q('st-glow'),report:q('st-report'),desc:q('st-desc'),status:q('st-status'),del:q('st-del'),fig:q('st-fig'),newBtn:q('st-new'),title:m.querySelector('h1'),left:m.querySelector('.st-l'),lead:m.querySelector('.st-lead'),help:m.querySelector('.st-help'),fightBtn:q('st-fight'),expImg:q('st-exp-img'),tplRow:q('st-tpl').parentElement,rows:{}};
   u.pick.onclick=()=>u.files.click();u.files.onchange=()=>{addFiles([...u.files.files]);u.files.value=''};
