@@ -3,6 +3,7 @@ import{CUS_SHEETS,CUS_ANIMS,CUS_ANIM_LABELS,CUS_ATLAS_W,CUS_STAND_H,CUS_AIR_CENT
  cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace,cusMasterPrompt,cusSheetKeyFromName,cusGalleryGroups,cusIsAirVariant,cusFrameGroup,CUS_BASE_SHEETS}from'../core/custom.js';
 import{registerSpriteChar,SPRITE_CHARS,sheet}from'./sprites.js';
 import{mountPanelFx}from'./panelfx.js';
+import{buildAiPane}from'./aistudio.js';
 import{ovrAll,ovrSet,ovrReset,ovrHas,ovrSpriteAnims}from'../core/overrides.js';
 import{isLocalDev}from'../core/devhost.js';
 // Eigene Figur: Editor-Fenster (Upload der Sprite-Sheets, Vorschau, Werte, Speichern). Die Bildverarbeitung läuft komplett im Browser, gespeichert wird in IndexedDB.
@@ -119,6 +120,13 @@ const STUDIO=(()=>{
    if(plan.error)out.error=plan.error;else for(const f of plan.frames)out.frames.push({name:f.name,ox:f.ox,oy:f.oy,canvas:cropScale(c,f)});
    c.width=c.height=0}catch(e){out.error=String(e&&e.message||e)}
   return out}
+ // ---- KI-Designer (Reiter „KI-Designer“, Logik in core/ai-*.js, Oberfläche in render/aistudio.js) ----
+ // Neue Figur für ein KI-Ergebnis anlegen: bestehende Figuren bleiben unberührt, bei ungespeicherten Änderungen wird gefragt
+ function aiBegin(profile,desc){if(S.dirty&&!confirm('Die aktuelle Figur hat ungespeicherte Änderungen. Für die KI-Figur wird eine NEUE Figur angelegt – deine gespeicherten Figuren bleiben erhalten, ungespeicherte Änderungen an dieser gehen aber verloren. Fortfahren?'))return false;
+  newFig(true);S.profile={...S.profile,...cusClean(profile)};S.desc=desc;syncUi();return true}
+ // Sheet prüfen wie beim normalen Import (Hintergrund entfernen, Raster/Zellen) – ohne es schon in die Figur zu übernehmen
+ async function validateSheet(key,blob){try{const{c,x,w,h}=await decode(blob),id=x.getImageData(0,0,w,h);cusKeyOut(id.data,w,h);const plan=cusPlanSheet(key,id.data,w,h);c.width=c.height=0;
+   return plan.error?{ok:false,error:plan.error}:{ok:true,notes:plan.notes||[]}}catch(e){return{ok:false,error:String(e&&e.message||e)}}}
  function pack(list){const by=new Map();for(const f of list){if(!by.has(f.canvas))by.set(f.canvas,[]);by.get(f.canvas).push(f)}   // Frames mit demselben Bild (Luft-Varianten) teilen sich eine Stelle im Atlas
   const items=[...by.keys()].sort((a,b)=>b.height-a.height);let x=0,y=0,rh=0;const pos=[];
   for(const c of items){const w=c.width,h=c.height;if(x+w>CUS_ATLAS_W){x=0;y+=rh+2;rh=0}pos.push([c,x,y]);x+=w+2;rh=Math.max(rh,h)}
@@ -234,6 +242,7 @@ const STUDIO=(()=>{
  function adjInput(fn){const key=S.mv.key,sel=S.mv.sel;return enqueue(async()=>{await prepare();const snap=S.adjSnap||JSON.stringify(S.moves);S.adjSnap=snap;bake(key);const f=S.moves[key].frames[sel];if(!f)return;fn(f);schedulePack()},true)}
  function adjDone(){return enqueue(()=>{if(S.adjSnap){S.undo.push(S.adjSnap);if(S.undo.length>40)S.undo.shift();S.redo=[];S.adjSnap=null;refreshMoves()}},true)}
  function setTab(t){const u=S.ui;S.tab=t;u.paneS.classList.toggle('hidden',t!=='sheets');u.paneM.classList.toggle('hidden',t!=='moves');u.tabS.classList.toggle('on',t==='sheets');u.tabM.classList.toggle('on',t==='moves');
+  if(u.paneA){u.paneA.classList.toggle('hidden',t!=='ai');u.tabA.classList.toggle('on',t==='ai');if(t==='ai')S.ai.onShow()}
   if(t==='moves'){setStatus('Bereite Moves vor …');prepare().then(()=>{setStatus('');refreshAll()}).catch(e=>setStatus(String(e&&e.message||e),1))}else refreshAll()}
  function drawThumb(cv,name){const A=curr(),g=cv.getContext('2d'),f=A&&A.frames[name];g.clearRect(0,0,cv.width,cv.height);if(!f)return;
   const k=Math.min((cv.width-4)/f.w,(cv.height-4)/f.h,1);g.imageSmoothingQuality='high';g.drawImage(A.img,f.x,f.y,f.w,f.h,(cv.width-f.w*k)/2,(cv.height-f.h*k)/2,f.w*k,f.h*k)}
@@ -331,7 +340,7 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   // Tastatur (nur im Reiter, nicht beim Tippen in Feldern): Pfeile = Frame wählen, Entf = löschen, Strg+Z/Y = Rückgängig/Wiederholen
   addEventListener('keydown',e=>{if(!S.open||S.tab!=='moves')return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
    if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();redo()}
-   else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){const n=curLen();if(!n)return;e.preventDefault();S.mv.sel=Math.max(0,Math.min(n-1,S.mv.sel+(e.code==='ArrowLeft'?-1:1)));S.mv.hold=true;refreshMoves()}
+   else if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&!S.cvMenu){const n=curLen();if(!n)return;e.preventDefault();S.mv.sel=Math.max(0,Math.min(n-1,S.mv.sel+(e.code==='ArrowLeft'?-1:1)));S.mv.hold=true;refreshMoves()}
    else if(e.code==='Delete'||e.code==='Backspace'){if(!curLen())return;e.preventDefault();frameOp('del')}});
   u.tabS.onclick=()=>setTab('sheets');u.tabM.onclick=()=>setTab('moves');u.anim.onchange=()=>{if(S.tab==='moves'&&CUS_MOVE_KEYS.includes(u.anim.value)&&u.anim.value!==S.mv.key){S.mv.key=u.anim.value;S.mv.sel=0;S.mv.hold=false;applySpec(S.mv.key);refreshMoves()}}}
  // ---- Figur aktivieren / speichern ----
@@ -464,6 +473,8 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
      const b=e.target;b.textContent=ok?'Kopiert ✓':'Fehler';setTimeout(()=>b.textContent='Prompt',1600)};
     u.rows[sh.key]={row,st:row.querySelector('.st-s')};box.appendChild(row)}
    u.slots.appendChild(box)});
+  {const ai=buildAiPane({begin:aiBegin,addFiles:l=>addFiles(l),validate:validateSheet,setStatus:(t,b)=>setStatus(t,b)});S.ai=ai;u.paneA=ai.el;ai.el.classList.add('hidden');
+   u.tabA=el('button',null,'KI-Designer');u.tabA.id='st-tab-ai';u.tabA.onclick=()=>setTab('ai');m.querySelector('.st-tabs').appendChild(u.tabA);m.querySelector('.st-l').appendChild(ai.el)}
   m.querySelector('#st-close').onclick=()=>close();m.querySelector('#st-save').onclick=()=>S.base?saveBase():save(false);m.querySelector('#st-fight').onclick=()=>save(true);m.querySelector('#st-del').onclick=()=>S.base?resetBase():remove();m.querySelector('#st-exp-copy').onclick=()=>exportTo('copy');m.querySelector('#st-exp-file').onclick=()=>exportTo('file');u.fig.onchange=()=>switchFig(u.fig.value);u.newBtn.onclick=()=>newFig();m.querySelector('.st-form').addEventListener('input',()=>{S.dirty=true});
   m.addEventListener('mousedown',e=>{if(e.target===m)close()});
   addEventListener('keydown',e=>{if(S.open&&e.code==='Escape'){e.preventDefault();close()}});
@@ -509,9 +520,10 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   S.onDone=onDone;S.loose=[];setLimits(!!S.base);fillForm();refreshAll();fillAnims();applyMode();refreshLib();getIndex().then(ix=>{S.ix=ix;refreshLib()});S.ui.root.classList.remove('hidden');S.open=true;if(S.ui.root._pcb)requestAnimationFrame(S.ui.root._pcb);setStatus('');if(S.tab==='moves')setTab('moves');cancelAnimationFrame(S.raf);loop()}
  function close(silent){if(!S.ui)return;S.open=false;cancelAnimationFrame(S.raf);S.ui.root.classList.add('hidden');if(S.base)leaveBase();if(!silent&&S.onDone)try{S.onDone({closed:true})}catch(e){}}
  if(typeof window!=='undefined')window.__hitisopStudioExport=opts=>exportJSON(opts);   // Dev: window.__hitisopStudioExport({images:false}) -> {data,json}
- return{open,isOpen:()=>S.open,loadSaved:async()=>{try{await loadSprites()}catch(e){}return loadSaved()},has:()=>!!CHARACTERS.custom,exportJSON}
+ return{open,isOpen:()=>S.open,setCanvasMenu:on=>{S.cvMenu=!!on},loadSaved:async()=>{try{await loadSprites()}catch(e){}return loadSaved()},has:()=>!!CHARACTERS.custom,exportJSON}
 })();
 export const studioOpen=cb=>STUDIO.open(cb);
 export const studioIsOpen=()=>STUDIO.isOpen();
+export const studioCanvasMenu=on=>STUDIO.setCanvasMenu(on);   // true: Oberfläche ist das Canvas-Menü (Pfeiltasten gehören der Frame-Leiste dort)
 export const studioLoadSaved=()=>STUDIO.loadSaved();
 export const studioExportJSON=opts=>STUDIO.exportJSON(opts);

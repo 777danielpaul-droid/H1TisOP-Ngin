@@ -5,7 +5,7 @@
 // Hintergrundmusik: Tracks (music/<name>.ogg, vom Build als Data-URI in window.__MUSIC__) laufen als Loop auf eigenem Bus (nicht durch Kompressor/Tiefpass der Effekte).
 // 'menu' = Charakter-/Stage-Auswahl, 'fight' = Kämpfe. Pegel je Track relativ zur Gesamtlautstärke, damit Treffer-Sounds obenauf bleiben. Wechsel per Crossfade.
 export const MUSIC_VOL={menu:.8,fight:.7},FADE_IN=.9,FADE_OUT=.7;
-export const GAP={block_guard:45,body_fall:60,whoosh_light:40,whoosh_heavy:40,land:60,punch_light:35,punch_medium:35,punch_heavy:35,kick_light:35,kick_heavy:35,heavy_hit_impact:50,hit_critical:120,ko_hit:400,fw_finale:400,fw_rocket:150,ui_round_start:600};
+export const GAP={block_guard:45,body_fall:60,whoosh_light:40,whoosh_heavy:40,land:60,punch_light:35,punch_medium:35,punch_heavy:35,kick_light:35,kick_heavy:35,heavy_hit_impact:50,hit_critical:120,ko_hit:400,fw_finale:400,fw_rocket:150,ui_round_start:600,ui_gunshot:600,ui_pack_rip:500,ui_coin_drop:400};
 export const newPl=()=>({items:[],on:false,shuf:false,order:null,i:0,a:null,g:null,fails:0,broken:false,stopT:0,loaded:null});
 export class Sound{
  constructor(){this.vol=.7;this.muted=false;this.ctx=null;this.master=null;this.buf={};this.last={};this.voices=0;this.src=(typeof window!=='undefined'&&window.__SFX__)||{};

@@ -33,12 +33,12 @@ import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRec
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{CanvasMenu}from'./render/canvasmenu.js';
-import{sectionsFromDom,drawPreview}from'./render/domadapter.js';
+import{sectionsFromDom,drawPreview,thumbStrip,radioRow}from'./render/domadapter.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
 import{BANDEROLE_LINKS,hitLink,linkRect,hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,modeBtnRect,CHAPTER_RECT}from'./render/select.js';
-import{studioOpen,studioIsOpen,studioLoadSaved}from'./render/customstudio.js';
+import{studioOpen,studioIsOpen,studioLoadSaved,studioCanvasMenu}from'./render/customstudio.js';
 import{BgPanel}from'./render/bgpanel.js';
 import{Intro}from'./render/intro.js';
 import{ShopClip}from'./render/shopclip.js';
@@ -172,7 +172,7 @@ function menuNav(e){
  const k=e.code;
  if(menuIsEditor&&(k==='Escape'||k==='KeyM')){cvClick('st-close');e.preventDefault();return true}
  if(k==='Escape'||k==='KeyM'){setMenu(false);return true}
- if(k==='Tab'){showTab(tab+1);return true}
+ if(k==='Tab'){if(menuIsEditor)menuUi.tab(e.shiftKey?-1:1);else showTab(tab+1);return true}   // Editor hat eigene Reiter (5), das M-Menü seine eigenen
  if(k==='ArrowUp'||k==='KeyW'){menuUi.move(-1);return true}
  if(k==='ArrowDown'||k==='KeyS'){menuUi.move(1);return true}
  if(k==='ArrowLeft'||k==='KeyA'){menuUi.horiz(-1);return true}
@@ -371,19 +371,64 @@ if(sp){sp.value=speed;$('speedval').textContent=speed.toFixed(1)+'×'}
 const SLOTS=()=>[...ROSTER,'custom'],CI=()=>ROSTER.length;
 function buildEditorUi(){
  const root=$('studio');if(!root)return;
- // kurz sichtbar machen, damit der Adapter die echten Steuerelemente lesen kann
+ // kurz sichtbar machen (samt beider Reiter und ihrer Optionen), damit der Adapter die echten Steuerelemente lesen kann
  const keep=root.getAttribute('style')||'';root.classList.remove('hidden');
  root.style.cssText='position:fixed;left:-99999px;top:0;width:960px;visibility:hidden;pointer-events:none';
- menuUi.setSections(sectionsFromDom(root,[
-  {name:'Figur',selector:'.st-l select, .st-l button'},
+ const hid=[...root.querySelectorAll('#st-pane-sheets.hidden,#st-pane-moves.hidden,#st-pane-moves .hidden')];hid.forEach(e=>e.classList.remove('hidden'));
+ const tx=e=>e?String(e.textContent||'').replace(/\s+/g,' ').trim():'';
+ const one=(name,sel,title)=>sectionsFromDom(root,[{name,title,selector:sel}])[0].rows;
+ const base=sectionsFromDom(root,[
+  {name:'Figur',selector:'#st-fig, #st-new'},
   {name:'Sheets',title:'Upload & Sheets',selector:'#st-pane-sheets button, #st-pane-sheets input'},
   {name:'Werte',title:'Charakterwerte',selector:'.st-form input, .st-form select, #st-anim, #st-desc'},
-  {name:'Moves',title:'Einzelne Moves',selector:'#st-pane-moves button, #st-pane-moves select, #st-pane-moves input'},
   {name:'Datei',title:'Speichern & Export',selector:'.st-foot button, .st-foot input'}
- ]),'EIGENE FIGUR  /  EDITOR');
+ ]);
+ // ---- Reiter „Moves“: Frame-Leiste, Galerie der Original-Frames, Frame-Werkzeuge (Logik bleibt im Editor, hier nur die Oberfläche) ----
+ const chips=()=>[...root.querySelectorAll('#st-pane-moves .mv-chip')],groups=()=>[...root.querySelectorAll('#st-pane-moves .mv-g')].map(g=>({title:tx(g.querySelector('.st-h')),chips:[...g.querySelectorAll('.mv-chip')]}));
+ const curGroup=()=>{const a=chips().find(c=>c.classList.contains('on')),G=groups();return G.find(x=>a&&x.chips.includes(a))||G[0]};
+ const groupRow={label:'Gruppe',type:'select',get options(){return groups().map(x=>({v:x.title,n:x.title}))},get:()=>{const x=curGroup();return x?x.title:''},
+  set:v=>{const x=groups().find(y=>y.title===v);if(x&&x.chips[0])x.chips[0].click()}};
+ const moveRow={label:'Move',type:'select',get options(){const x=curGroup();return x?x.chips.map(c=>({v:c.dataset.k,n:tx(c)})):[]},get:()=>{const a=chips().find(c=>c.classList.contains('on'));return a?a.dataset.k:''},
+  set:v=>{const c=chips().find(x=>x.dataset.k===v);if(c)c.click()}};
+ const frameStrip=thumbStrip({label:'Frames dieses Moves',slots:3,side:154,
+  list:()=>[...root.querySelectorAll('#mv-strip .mv-th')].map(d=>({cv:d.querySelector('canvas'),sel:d.classList.contains('sel'),play:d.classList.contains('play'),el:d})),
+  pick:it=>it.el.click(),empty:'Noch keine Frames – unten „Datei(en) wählen“ (Sheet oder Einzelbilder)'});frameStrip.preview=true;
+ let gi=0;
+ const ensureGal=()=>{const d=root.querySelector('#mv-gal');if(d&&!d.classList.contains('hidden')&&!d.open)d.open=true};   // Galerie füllt sich beim Öffnen
+ const galGroups=()=>{ensureGal();return[...root.querySelectorAll('#mv-galbody .mv-gg')].map(d=>({title:tx(d.querySelector('.st-h')),btns:[...d.querySelectorAll('.mv-gth')]}))};
+ const galStrip=thumbStrip({label:'Original-Frames dieser Figur',slots:3,follow:false,
+  list:()=>{const G=galGroups(),x=G[Math.min(gi,Math.max(0,G.length-1))];return x?x.btns.map((b,i)=>({cv:b.querySelector('canvas'),tag:i+1,el:b})):[]},
+  pick:it=>it.el.click(),empty:'Nur bei Spielfiguren (im Reiter „Figur“ eine Spielfigur wählen)'});
+ const galSel={label:'Galerie-Sheet',type:'select',get options(){const G=galGroups();return G.length?G.map((x,i)=>({v:String(i),n:x.title.slice(0,26)})):[{v:'0',n:'–'}]},
+  get:()=>String(Math.min(gi,Math.max(0,galGroups().length-1))),set:v=>{gi=+v||0;galStrip.off=0}};
+ const rr=(n,l)=>radioRow(root,n,l,{ins:'Einfügen',repl:'Ersetzen'});
+ const mv=(sel)=>one('Moves','#st-pane-moves '+sel+':not(#mv-file)');
+ const moves={name:'Moves',rows:[
+  {title:'Move wählen'},groupRow,moveRow,
+  {title:'Frames  ·  Klick oder ← → wählt ein Frame'},frameStrip,
+  {title:'Frame bearbeiten (gewähltes Frame)'},...mv('.mv-tools :is(button,select)'),
+  {title:'Original-Frames der Spielfigur  ·  ← → Cursor, Enter oder Klick übernimmt'},galSel,rr('mv-galmode','Übernehmen als'),galStrip,
+  {title:'Feinabstimmung des Frames'},...mv('.mv-adj :is(input,button)'),
+  {title:'Tempo & Schleife'},...mv('.mv-anim :is(input,button,select)'),
+  {title:'Import (Sheet oder Einzelbilder)'},rr('mv-mode','Importart'),...mv('.mv-imp :is(input,button)')
+ ].filter(Boolean)};
+ const secs=[base[0],base[1],base[2],moves,base[3]];
+ const LBL={'mv-loop':'Schleife (Move wiederholen)','mv-play':'Animation / Frame anhalten','mv-auto':'Raster automatisch erkennen','mv-calib':'Kalibrieren (Zelle 1 = neutral)','mv-append':'Einzelbilder hinten anhängen','mv-air':'Luft-Pose','mv-cols':'Raster: Spalten','mv-rows':'Raster: Zeilen','mv-fps':'Tempo (Bilder pro Sekunde)','mv-to':'Zielmove für Kopieren / Verschieben','mv-copy':'Frame in Zielmove kopieren','mv-move':'Frame in Zielmove verschieben'};
+ for(const sec of secs)for(const r of sec.rows)if(r._el&&LBL[r._el.id])r.label=LBL[r._el.id];
+ menuUi.setSections(secs,'EIGENE FIGUR  /  EDITOR');
  for(const sec of menuUi.sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
+ hid.forEach(e=>e.classList.add('hidden'));
  root.style.cssText=keep;root.classList.add('hidden');
- menuUi.extraDraw=(g,t,box)=>drawPreview(g,renderer.hud,box,$('st-prev'),t);
+ // Reiterwechsel im Canvas-Menü = Reiterwechsel im Editor („Einzelne Moves“ bereitet die Bilder vor)
+ menuUi.onSection=name=>{if(!menuIsEditor)return;const t=$(name==='Moves'?'st-tab-moves':'st-tab-sheets');if(t&&!t.classList.contains('on'))t.click()};
+ menuUi.extraDraw=(g,t,box)=>{
+  const sec=menuUi.sections[menuUi.section];
+  if(sec&&sec.name==='Moves'){const s=sec.rows.find(r=>r.preview&&r.lastBox);   // kleine Vorschau neben der Frame-Leiste
+   if(s){const lb=s.lastBox;g.save();g.beginPath();g.rect(box.x,box.y+56,box.w,box.h-104);g.clip();drawPreview(g,renderer.hud,box,$('st-prev'),t,{x:lb.x+lb.w-152,y:lb.y+4,w:146,h:lb.h-8});g.restore()}}
+  else drawPreview(g,renderer.hud,box,$('st-prev'),t);
+  const st=$('st-status'),m=tx(st);if(m)renderer.hud.lab(g,m.length>78?m.slice(0,77)+'…':m,box.x+box.w-66,box.y+18,8,st.classList.contains('bad')?'#ff7b91':'#7dffd0','right',1,null,'700');   // Statuszeile des Editors (Kopfzeile)
+ };
+ studioCanvasMenu(true);
  menuUi.show(true);menuIsEditor=true;menuOpen=true;
 }
 function editCanvasText(row){

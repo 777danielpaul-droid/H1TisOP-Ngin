@@ -51,7 +51,7 @@ export function prizeFace(r){if(r.type==='coins')return{col:'#ffd23f',t1:'COINS'
 // ---- Shop: Klickflächen (logische 960×540) ----
 export const inR=(r,x,y)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
 export const SHOP_ONLINE_URL='https://kawaii-clothes.onrender.com/';
-export const shopViewport=()=>({x:56,y:146,w:W-112,h:260});
+export const shopViewport=()=>({x:56,y:162,w:W-112,h:260});
 const SHOP_CARD_W=196,SHOP_CARD_GAP=18,SHOP_CARD_H=250;
 export const shopOnlineIndex=()=>shopCount();   // zusätzliche Karte hinter den kaufbaren Angeboten
 export const shopTotal=()=>shopCount()+1;
@@ -73,8 +73,8 @@ export const boosterRect=()=>topBtn(2);   // Booster-Zähler oben rechts
 export const coinsRect=()=>topBtn(3);   // Coins-Anzeige (Spiegel von ARCADE links)
 export const lootOpenRect=()=>({x:W/2-196,y:H-62,w:186,h:26});
 export const lootCloseRect=()=>({x:W/2+10,y:H-62,w:186,h:26});   // Booster-Übersicht: „Booster öffnen“ / „Schließen“ per Maus
-export const sellBtnRect=()=>({x:18,y:16,w:150,h:28});   // „TAUSCHEN“-Knopf (Karten gegen Coins) links oben in der Booster-Übersicht; im Tausch-Modus liegt „ALLE DOPPELTEN“ auf shopBtnRect
-export const shopBtnRect=()=>({x:W-168,y:16,w:150,h:28});   // „SHOP“-Knopf in der Booster-Übersicht
+export const sellBtnRect=()=>({x:34,y:16,w:150,h:28});   // „TAUSCHEN“-Knopf (Karten gegen Coins) links oben in der Booster-Übersicht; im Tausch-Modus liegt „ALLE DOPPELTEN“ auf shopBtnRect
+export const shopBtnRect=()=>({x:W-184,y:16,w:150,h:28});   // „SHOP“-Knopf in der Booster-Übersicht
 export function hitShopCard(lx,ly,u){const x=lx+shopScroll(u);for(let i=0;i<shopTotal();i++)if(inR(shopCardRect(i),x,ly))return i;return -1}
 export const hitShopBack=(lx,ly)=>inR(shopBackRect(),lx,ly);
 export const hitShopBtn=(lx,ly)=>inR(shopBtnRect(),lx,ly);
@@ -196,7 +196,7 @@ export function drawShop(g,hud,u){const sel=u.sel|0,V=shopViewport(),sc=shopScro
  const age=u.t-(u.msgAt==null?-999:u.msgAt);if(u.msg&&age<110){g.save();g.globalAlpha=Math.min(1,(110-age)/30);hud.txt(g,u.msg,W/2,H-112,20,u.msgOk?'#7dff9a':'#ff6f7f','center',u.msgOk?'#7dff9a':'#ff6f7f');g.restore()}
 }
 // ---- Karten-Ansicht (Klick auf eine Karte = groß anzeigen) ----
-export const gridGeom=()=>{const n=CARDS.length,gx=8,AVAIL=292;let cols=6,cw=112,ch=152;for(cols=6;cols<=24;cols++){cw=Math.min(112,Math.floor((W-110-(cols-1)*gx)/cols));ch=Math.round(cw*152/112);if(Math.ceil(n/cols)*(ch+gx)<=AVAIL||cols===24)break}return{cols,cw,ch,gx,y0:104,rows:Math.ceil(n/cols)}};   // wächst mit der Kartenzahl: so wenige Spalten wie nötig, damit alle Reihen auf den Bildschirm passen
+export const gridGeom=()=>{const n=CARDS.length,gx=8,AVAIL=292;let cols=6,cw=112,ch=152;for(cols=6;cols<=24;cols++){cw=Math.min(112,Math.floor((W-110-(cols-1)*gx)/cols));ch=Math.round(cw*152/112);if(Math.ceil(n/cols)*(ch+gx)<=AVAIL||cols===24)break}return{cols,cw,ch,gx,y0:120,rows:Math.ceil(n/cols)}};   // wächst mit der Kartenzahl: so wenige Spalten wie nötig, damit alle Reihen auf den Bildschirm passen
 export const cardGridRect=i=>{const G=gridGeom(),x0=W/2-(G.cols*G.cw+(G.cols-1)*G.gx)/2;return{x:x0+(i%G.cols)*(G.cw+G.gx),y:G.y0+Math.floor(i/G.cols)*(G.ch+G.gx),w:G.cw,h:G.ch}};
 export function hitCardGrid(lx,ly){for(let i=0;i<CARDS.length;i++)if(inR(cardGridRect(i),lx,ly)&&(LOOT.cards[CARDS[i].id]|0)>0)return i;return -1}   // nur besessene Karten lassen sich ansehen
 export const cardFace=c=>({col:RARITY[c.r].c,t1:c.name,t2:RARITY[c.r].n,t3:'x'+(LOOT.cards[c.id]|0)+' gesammelt'+(isItem(c.id)?' · '+(LOOT.items[c.id]|0)+' im Beutel':''),id:c.id});
@@ -236,7 +236,7 @@ function statIcon(g,hud,kind,cx,cy){g.save();
  g.restore()}
 function statStrip(g,hud,u){const items=[['pack',String(LOOT.packs)+(LOOT.specials>0?'  ·  '+LOOT.specials+' SPEZIAL':'')],['coin',String(LOOT.coins)],['ticket',String(LOOT.tickets)]];
  if(LOOT.golden.length)items.push(['golden',String(LOOT.golden.length)]);items.push(['card',cardsOwned()+'/'+CARDS.length]);
- const h=26,y=66,gap=10,sk=Math.round(h*.21),iw=38;let ws=[];hud.fam(F_TECH,()=>{ws=items.map(it=>Math.max(78,Math.round(sk+iw+hud.mw(g,it[1],13)+it[1].length+14)))});
+ const h=26,y=78,gap=10,sk=Math.round(h*.21),iw=38;let ws=[];hud.fam(F_TECH,()=>{ws=items.map(it=>Math.max(78,Math.round(sk+iw+hud.mw(g,it[1],13)+it[1].length+14)))});
  let x=W/2-(ws.reduce((a,b)=>a+b,0)+gap*(items.length-1))/2;
  items.forEach((it,k)=>{const col=k%2?'#b98bff':'#7fe8ff';hud.kPlate(g,x,y,ws[k],h,{col,t:u.t,hot:false});statIcon(g,hud,it[0],x+sk+19,y+h/2);
   hud.fam(F_TECH,()=>hud.txt(g,it[1],x+sk+iw,y+h/2+5,13,'#f8fdff','left',col));x+=ws[k]+gap})}
@@ -245,7 +245,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
  // Vault chassis and recessed glass work surface.
  frostDeck(g,hud,u);
  if(u.mode==='reveal'&&u.po){u.po.draw(g,hud,u);g.restore();drawZoom(g,hud,u);return}   // Booster aufreißen (render/packopen.js)
- uiHeading(g,hud,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,52,29,u.t)
+ uiHeading(g,hud,u.mode==='shop'?'XENOS SUPPLY EXCHANGE':u.mode==='slots'?'SLOTMASCHINE':u.mode==='sell'?'DATA CARD  EXCHANGE':'REWARD VAULT  /  DATA ARCHIVE',W/2,68,29,u.t)
 
  statStrip(g,hud,u);
  if(u.mode==='shop')drawShop(g,hud,u);
@@ -285,7 +285,7 @@ export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return
   }
   else{{const b=sellBtnRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'T – TAUSCHEN',{col:'#7fe8ff',t:u.t})}
   {const b=slotOpenRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'S – SLOTS',{col:'#ff7ae6',on:true,t:u.t})}
-  {const b=shopBtnRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'P – SHOP',{col:'#b98bff',on:true,t:u.t})}
+  {const b=shopBtnRect();uiButton(g,hud,b.x,b.y,b.w,b.h,'P – SHOP',{col:'#b98bff',on:true,t:u.t,flip:true})}
   {const o=lootOpenRect(),c=lootCloseRect(),pk=LOOT.packs>0;
    uiButton(g,hud,o.x,o.y,o.w,o.h,'BOOSTER ÖFFNEN',{col:'#7fe8ff',on:pk,dim:!pk,t:u.t});
    uiButton(g,hud,c.x,c.y,c.w,c.h,'SCHLIESSEN',{col:'#b98bff',t:u.t})}

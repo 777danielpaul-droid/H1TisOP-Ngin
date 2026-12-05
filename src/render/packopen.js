@@ -42,10 +42,10 @@ export class PackOpen{
   const t=this.pt,P=this.ph;
   if(P==='idle'){if(t%7===0)this.spark(1)}
   else if(P==='tear'){
-   if(t<PO.tearAt){if(t%2===0)this.spark(1+Math.floor(t/PO.tearAt*3));const T=[6,14,22,30,38],j=T.indexOf(t);if(j>=0)this.S('combo_step_0'+(1+j%4),{vol:.45,rate:.9+t/80})}   // Spannung: aufsteigende Töne
+   if(t<PO.tearAt){if(t%2===0)this.spark(1+Math.floor(t/PO.tearAt*3))}   // nur Funken, keine Töne (nur das Reißen selbst soll zu hören sein)
    else if(t===PO.tearAt)this.rip();
    else if(t>=PO.tearAt+PO.rip){this.ph='pop';this.pt=0}}
-  else if(P==='pop'){for(let i=0;i<3;i++)if(t===i*PO.popGap){this.S('whoosh_light',{vol:.55,rate:1+i*.15});this.fw.glitter(480,PO.ty,{count:14,speed:6,life:50,size:4,colors:[PO_GOLD,'#ffffff','#7df9ff'],gravity:.03})}
+  else if(P==='pop'){for(let i=0;i<3;i++)if(t===i*PO.popGap){this.fw.glitter(480,PO.ty,{count:14,speed:6,life:50,size:4,colors:[PO_GOLD,'#ffffff','#7df9ff'],gravity:.03})}
    if(t>=PO.popEnd){this.ph='show';this.k=0;this.pt=0}}
   else if(P==='show'){const k=this.k,r=this.items[k],T=r.tier,imp=this.impAt(k),hold=this.holdOf(k);
    if(t===1){this.col=r.face.col;this.S('whoosh_light',{vol:.6,rate:.9})}
@@ -59,7 +59,7 @@ export class PackOpen{
   this.fw.update()}
  spark(n){this.fw.glitter(PO.cx+(Math.random()-.5)*PO.pw*1.3,PO.cy+(Math.random()-.5)*PO.ph,{count:n,speed:1.5,life:46,size:3,colors:[PO_GOLD,'#ffffff','#a18dff'],gravity:-.02})}
  // Päckchen reißt auf: Blitz, Schockwelle, Funken, Strahlen, Oberteil fliegt weg
- rip(){const f=this.fw;this.ta=0;this.flash=.7;this.shake=10;this.ray=1;this.col=PO_GOLD;this.S('whoosh_heavy',{vol:.8});this.S('hit_critical',{vol:.55,rate:1.2});
+ rip(){const f=this.fw;this.ta=0;this.flash=.7;this.shake=10;this.ray=1;this.col=PO_GOLD;this.S('ui_pack_rip',{vol:.9});
   f.shock(480,PO.ty,'#c9fbff',320,26);f.ring(480,PO.ty,'#ffffff',140);f.starburst(480,PO.ty,PO_GOLD,30);
   f.glitter(480,PO.ty,{count:70,speed:9,life:70,size:5,colors:[PO_GOLD,'#ffffff','#9cf5f5','#7df9ff'],gravity:.05});f.shard(480,PO.ty,{count:16,speed:8,life:50,colors:[PO_GOLD,'#ffffff']})}
  // Karte k ist aufgedeckt: Blitz, Wackeln, Titel („WOW!“) und Feuerwerk – je nach Wertigkeit
@@ -67,12 +67,12 @@ export class PackOpen{
   f.shock(X,Y+40,c,[160,220,300,380,470][T],24);f.ring(X,Y,c,[90,120,170,220,280][T]);
   f.glitter(X,Y,{count:[22,34,50,80,170][T],speed:[5,7,9,11,13][T],life:90,size:5,colors:[c,'#ffffff','#9cf5f5','#cdb4ff'],gravity:.05});
   const rk=(x,top,d,sc=.75,fin=false)=>this.later(d,()=>{this.fw.rocket(x,540,top,c,sc);if(fin){const q=this.fw.rk[this.fw.rk.length-1];q.rise=50;q.fin=true}});
-  if(T===0)this.S('combo_step_04',{vol:.6,rate:1.2});
-  else if(T===1){this.S('punch_heavy',{vol:.5});rk(480,150,0,.6)}
-  else if(T===2){this.S('heavy_hit_impact',{vol:.6});rk(200,170,0,.7);rk(760,170,6,.7);rk(480,120,14,.8);rk(330,200,22,.6);rk(630,200,28,.6)}
-  else if(T===3){this.S('ground_slam',{vol:.6});this.S('fw_finale',{vol:.55,rate:1.1});f.mega(X,Y-20,c,1.7,2.4,1.3);f.mega(X,Y-20,'#ffffff',.8,1,1.2);for(const[x,tp,d]of[[150,170,0],[810,170,4],[300,130,10],[660,130,14]])rk(x,tp,d,.8);rk(480,100,24,.9,true);rk(380,120,26,.9,true);rk(580,120,28,.9,true)}
+  if(T===0){if(r.r.type==='coins')this.S('ui_coin_drop',{vol:.9})}   // kein Piepton mehr; Münz-Preis -> Münz-Sound
+  else if(T===1){if(r.r.type==='coins')this.S('ui_coin_drop',{vol:.9});else this.S('punch_heavy',{vol:.5});rk(480,150,0,.6)}
+  else if(T===2){if(r.r.type==='coins')this.S('ui_coin_drop',{vol:.9});else this.S('ui_gunshot',{vol:.85});rk(200,170,0,.7);rk(760,170,6,.7);rk(480,120,14,.8);rk(330,200,22,.6);rk(630,200,28,.6)}
+  else if(T===3){this.S('ui_gunshot',{vol:.95});f.mega(X,Y-20,c,1.7,2.4,1.3);f.mega(X,Y-20,'#ffffff',.8,1,1.2);for(const[x,tp,d]of[[150,170,0],[810,170,4],[300,130,10],[660,130,14]])rk(x,tp,d,.8);rk(480,100,24,.9,true);rk(380,120,26,.9,true);rk(580,120,28,.9,true)}
   else{   // JACKPOT: die große Bombe (wie der Finalschlag der Charakterwahl, noch größer) + Raketensalve
-   const gold='#ffd27a';this.S('ground_slam',{vol:.9});this.S('hit_critical',{vol:.8});this.S('fw_finale',{vol:.9});
+   const gold='#ffd27a';this.S('ui_gunshot',{vol:1});
    f.mega(X,Y,c,2.6,4,1.6);f.mega(X,Y,gold,1.9,2.4,1.4);f.mega(X,Y,'#ffffff',1.25,1.6,1.3);f.mega(X,Y,c,.7,1,1.2);f.shock(X,420,c,420,36);f.shock(X,420,gold,300,30);
    for(const rr of[80,150,230])f.ring(X,Y,rr%2?'#ffffff':c,rr);f.shard(X,Y,{count:50,speed:11,life:90,colors:[c,gold,'#ffffff']});
    for(let i=0;i<24;i++)f.bolt(X,Y,i%2?c:'#ffffff',i*.2618+Math.random()*.15,260+Math.random()*220,10);

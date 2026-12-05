@@ -22,6 +22,11 @@ export class CanvasMenu{
  show(on){this.open=!!on;if(on){this.sel=-1;this.scroll=0}}
 
  // ---------- Navigation ----------
+ // Eine Zeile belegt standardmäßig 1 Platz; Bild-Leisten (type:'strip') mehrere (r.slots)
+ slots(r){return r&&r.slots||1}
+ yOf(i){let y=0;const R=this.rows;for(let k=0;k<i&&k<R.length;k++)y+=this.slots(R[k])*CMROW_H;return y}
+ get total(){let y=0;for(const r of this.rows)y+=this.slots(r)*CMROW_H;return y}
+ sectionChanged(){if(this.onSection){const s=this.sections[this.section];this.onSection(s&&s.name)}}
  get rows(){const s=this.sections[this.section];return s&&s.rows||[]}
  move(d){
   if(!this.open)return;
@@ -32,12 +37,13 @@ export class CanvasMenu{
   }
   this.ensureVisible();
  }
- tab(d){if(!this.sections.length)return;this.section=(this.section+d+this.sections.length)%this.sections.length;this.sel=-1;this.scroll=0;this.rects=[]}
+ tab(d){if(!this.sections.length)return;this.section=(this.section+d+this.sections.length)%this.sections.length;this.sel=-1;this.scroll=0;this.rects=[];this.sectionChanged()}
  horiz(d){
   if(!this.open)return;
   if(this.sel<0){this.tab(d);return}
   const r=this.rows[this.sel];if(!r||r.title)return;
-  if(r.type==='range'){
+  if(r.type==='strip'){if(r.step)r.step(d)}
+  else if(r.type==='range'){
    const v=Math.max(r.min,Math.min(r.max,(r.get()+d*(r.step||1))));
    r.set(Math.round(v*100)/100);
   }else if(r.type==='select'||r.type==='toggle'){
@@ -52,11 +58,12 @@ export class CanvasMenu{
   if(r.type==='select'||r.type==='toggle')this.horiz(1);
   else if(r.type==='action'&&r.fn)r.fn();
   else if(r.type==='text'&&r.fn)r.fn();
+  else if(r.type==='strip'&&r.enter)r.enter();
  }
  ensureVisible(){
-  const i=this.sel;if(i<0)return;const y=CMCONT.y+i*CMROW_H-this.scroll;
-  if(y<CMCONT.y+4)this.scroll=Math.max(0,i*CMROW_H);
-  else if(y+CMROW_H>CMCONT.y+CMCONT.h-4)this.scroll=i*CMROW_H+CMROW_H-CMCONT.h;
+  const i=this.sel;if(i<0)return;const top=this.yOf(i),h=this.slots(this.rows[i])*CMROW_H,y=CMCONT.y+top-this.scroll;
+  if(y<CMCONT.y+4)this.scroll=Math.max(0,top);
+  else if(y+h>CMCONT.y+CMCONT.h-4)this.scroll=top+h-CMCONT.h;
  }
  hit(lx,ly){
   if(this.footRect&&lx>=this.footRect.x&&lx<=this.footRect.x+this.footRect.w&&ly>=this.footRect.y&&ly<=this.footRect.y+this.footRect.h)return{foot:1};
@@ -65,10 +72,11 @@ export class CanvasMenu{
   return null;
  }
  clickAt(lx,ly){const h=this.hit(lx,ly);if(!h)return false;
-  if(h.tab!==undefined){this.section=h.tab;this.sel=-1;this.scroll=0;return true}
+  if(h.tab!==undefined){this.section=h.tab;this.sel=-1;this.scroll=0;this.sectionChanged();return true}
   if(h.foot){this.show(false);if(this.onClose)this.onClose();return true}
-  if(h.row!==undefined){this.sel=h.row;this.activate();return true}return false}
- wheel(d){this.scroll=Math.max(0,Math.min(Math.max(0,this.rows.length*CMROW_H-CMCONT.h),this.scroll+d*CMROW_H*.4))}
+  if(h.row!==undefined){this.sel=h.row;const r=this.rows[h.row];
+   if(r&&r.type==='strip'){const q=this.rects.find(z=>z.i===h.row);if(r.pick&&q)r.pick(lx,ly,q)}else this.activate();return true}return false}
+ wheel(d){this.scroll=Math.max(0,Math.min(Math.max(0,this.total-CMCONT.h),this.scroll+d*CMROW_H*.4))}
 
  // ---------- Zeichnen ----------
  draw(g,t){
@@ -92,27 +100,28 @@ export class CanvasMenu{
   g.strokeStyle=rg;g.lineWidth=1;g.beginPath();g.moveTo(CMR.x+14,CMT.y+CMT.h+7);g.lineTo(CMR.x+CMR.w-14,CMT.y+CMT.h+7);g.stroke();g.restore();
   // Inhalt (geclippt, scrollbar)
   g.save();uiCut(g,CMCONT.x-4,CMCONT.y-6,CMCONT.w+8,CMCONT.h+12,10);g.clip();
-  const sec=this.sections[this.section];let y=CMCONT.y-this.scroll;
-  if(sec)sec.rows.forEach((r,i)=>{
-   const ry=CMCONT.y+i*CMROW_H-this.scroll;
-   if(ry+CMROW_H<CMCONT.y-4||ry>CMCONT.y+CMCONT.h+4){y+=CMROW_H;return}
-   if(r.title){this.drawGroup(g,hud,r.title,ry+20);y+=CMROW_H;return}
-   const box={x:CMCONT.x+2,y:ry+2,w:CMCONT.w-4,h:CMROW_H-5};this.rects.push({...box,i});
+  const sec=this.sections[this.section];let acc=0;
+  if(sec){for(const r of sec.rows)if(r.type==='strip')r.lastBox=null;   // nur sichtbare Leisten setzen ihre Box (Vorschau im Move-Editor richtet sich danach)
+  sec.rows.forEach((r,i)=>{
+   const hh=this.slots(r)*CMROW_H,ry=CMCONT.y+acc-this.scroll;acc+=hh;
+   if(ry+hh<CMCONT.y-4||ry>CMCONT.y+CMCONT.h+4)return;
+   if(r.title){this.drawGroup(g,hud,r.title,ry+20);return}
+   const box={x:CMCONT.x+2,y:ry+2,w:CMCONT.w-4,h:hh-5};this.rects.push({...box,i});
    const active=i===this.sel,hover=this.hover&&this.hover.row===i;
    if(active||hover){   // statischer Glaskasten statt backdropBlur (der Blur kostet pro Frame sehr viel Zeit)
     g.save();hud.kChamfer(g,box.x,box.y,box.w,box.h,8);
     g.fillStyle=active?'rgba(127,232,255,.14)':'rgba(127,232,255,.06)';g.fill();
     g.strokeStyle=active?'rgba(127,232,255,.55)':'rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();g.restore()}
+   if(r.type==='strip'){r.draw(g,hud,box,active,t);return}
    if(active)uiButton(g,hud,box.x+box.w-118,box.y+3,116,box.h-6,'',{col:'#7fe8ff',on:true,t});
    hud.lab(g,cmFmt(r.label),CMCONT.x+14,ry+CMROW_H*.63,12,active?'#eaf6ff':'#b9c4ff','left',1,null,'700');
    this.drawControl(g,hud,r,box,active,t);
-   y+=CMROW_H;
-  });
+  })}
   g.restore();
   if(this.extraDraw)this.extraDraw(g,t,CMR);   // z. B. Editor-Vorschau
   // Scrollbalken
-  const max=Math.max(0,this.rows.length*CMROW_H-CMCONT.h);
-  if(max>0){const th=Math.max(24,CMCONT.h*CMCONT.h/(this.rows.length*CMROW_H)),ty=CMCONT.y+(CMCONT.h-th)*this.scroll/max;
+  const max=Math.max(0,this.total-CMCONT.h);
+  if(max>0){const th=Math.max(24,CMCONT.h*CMCONT.h/this.total),ty=CMCONT.y+(CMCONT.h-th)*this.scroll/max;
    g.fillStyle='rgba(127,232,255,.16)';g.fillRect(CMR.x+CMR.w-8,CMCONT.y,4,CMCONT.h);
    g.fillStyle='rgba(127,232,255,.75)';g.fillRect(CMR.x+CMR.w-8,ty,4,th)}
   // Fußzeile

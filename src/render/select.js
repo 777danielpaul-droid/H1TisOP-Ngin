@@ -51,14 +51,19 @@ export function hitMeleeOpt(lx,ly,cpu=true){for(let i=0;i<3;i++){if(i&&!cpu)brea
 export const MODE_PILL={x:14,y:12,w:295.5,h:20};
 export const modeBtnRect=i=>({x:14+i*74,y:12,w:73.5,h:20});
 export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie hitChapter
-// Banderole am unteren Bildrand aller Auswahlmenüs: zwei direkte Links (meine anderen Webseiten), Optik wie die Überschrift „WÄHLE DEINEN KÄMPFER“ (Neon-Mint, Leuchten, Glitch).
+// Banderolen in allen Auswahlmenüs: Lauftext-Zeilen ohne Hintergrund/Container, Optik wie die Logo-Überschrift (Neon-Mint, Leuchten, Glitch).
+// Untere Zeile (BANDEROLE): zwei direkte Links (meine anderen Webseiten) + Werbetext. Obere Zeile (BANDEROLE2): Demo-Hinweise, halb so schnell und gegenläufig.
+// Die Konsolen enden bei y=498; beide Zeilen teilen sich den Platz darunter (498–540), die Baselines liegen bei 510 (oben) und 531 (unten, unverändert).
 // Links und rechts neben dem Tastenhinweis (Mitte, DOM). Text, Adresse und Lage hier ändern; cx = Mitte des Links.
-export const BANDEROLE={x:0,y:512,w:W,h:28,size:11,sp:2,speed:38,gap:110};   // Lauftext über die ganze Breite (ohne Band/Container); speed = Lauftempo nach links in px/s, gap = Mindestabstand zwischen den Einträgen
+export const BANDEROLE={x:0,y:519,w:W,h:21,size:11,sp:2,speed:38,gap:110};   // untere Banderole; speed = Lauftempo nach links in px/s, gap = Mindestabstand zwischen den Einträgen
+export const BANDEROLE2={x:0,y:498,w:W,h:21,size:11,sp:2,speed:BANDEROLE.speed/2,gap:110,rev:true};   // 2. Banderole direkt darüber, halb so schnell und gegenläufig (rev = nach rechts)
 export const BANDEROLE_LINKS=[{label:'AIToys.tech',url:'http://aitoys.tech'},{label:'Kawaii-Clothes.onrender.com',url:'https://kawaii-clothes.onrender.com'}];   // Adresse hier ändern
 const BAND_ITEMS=[{label:'AIToys.tech',link:0},{label:'HIER KÖNNTE IHRE WERBUNG STEHEN',link:-1},{label:'Kawaii-Clothes.onrender.com',link:1}];   // Reihenfolge im Lauftext (link = Index in BANDEROLE_LINKS, -1 = nur Text)
+const BAND2_ITEMS=[{label:'spielbare Demo',col:NEON_MINT,glow:NEON_MINT_GLOW},{label:'Alle Preise sind fiktiv und werden bei Release zurückgesetzt',col:NEON_MINT,glow:NEON_MINT_GLOW}];   // Demo-Hinweise in der oberen Zeile (nur Text, keine Links)
 const AD_COL='hsla(262,100%,86%,1)',AD_GLOW='hsla(262,100%,70%,.9)';   // Werbetext: helles Tansanit-Violett statt Mint, damit er sich von den Links abhebt
-const bandW=l=>l.length*(BANDEROLE.size*.56+BANDEROLE.sp)+28;
+const bandW=(l,B=BANDEROLE)=>l.length*(B.size*.56+B.sp)+28;
 const BAND_SUM=BAND_ITEMS.reduce((a,it)=>a+bandW(it.label),0),BAND_GAP=Math.max(BANDEROLE.gap,(W+60-BAND_SUM)/BAND_ITEMS.length),BAND_LEN=BAND_SUM+BAND_GAP*BAND_ITEMS.length;   // Schleifenlänge > Bildbreite, damit jeder Eintrag nie doppelt sichtbar ist
+const BAND2_SUM=BAND2_ITEMS.reduce((a,it)=>a+bandW(it.label),0),BAND2_GAP=Math.max(BANDEROLE2.gap,(W+60-BAND2_SUM)/BAND2_ITEMS.length),BAND2_LEN=BAND2_SUM+BAND2_GAP*BAND2_ITEMS.length;   // wie oben: Schleifenlänge > Bildbreite
 const BLINK_R=BANDEROLE_LINKS.map(()=>({x:-9999,y:BANDEROLE.y,w:0,h:BANDEROLE.h}));   // Klickflächen wandern mit dem Lauftext (pro Frame aktualisiert; Identität dient auch dem Hover-Vergleich)
 export const linkRect=i=>BLINK_R[i];
 export function hitLink(lx,ly){for(let i=0;i<BLINK_R.length;i++){const r=BLINK_R[i];if(lx>=r.x&&lx<=r.x+r.w&&ly>=r.y&&ly<=r.y+r.h)return i}return -1}
@@ -201,14 +206,13 @@ export class SelectScreen{
   // Main character bay: dark glass console, machined corners and restrained cyan telemetry. Spiegelbild der Subject-Data-Konsole rechts (profile()).
   const bay=g.createLinearGradient(0,BAY.y,0,BAY.y+BAY.h);bay.addColorStop(0,'rgba(7,19,28,.54)');bay.addColorStop(1,'rgba(10,10,18,.40)');
   this.consoleFrame(g,BAY,BAY_FLIP,bay);g.save();
-  hud.lab(g,'HOLOGRAPHIC COMBATANT BAY',BAY.x+18,122,9,'#78d8e7','left',2,null,'700');
+  hud.lab(g,'COMBATANT BAY',BAY.x+18,122,9,'#78d8e7','left',2,null,'700');
   hud.lab(g,'BIO-SIGNATURE',BAY.x+18,475,8,'#668e9c','left',1,null,'700');hud.lab(g,'SYNC  /  READY',BAY.x+BAY.w-18,475,8,'#7be5ee','right',1,null,'700');g.restore();
   g.save();
-  glitch(g,()=>hud.lab(g,'XENOS COMBAT SYSTEM  /  PERSONNEL INTERFACE',480,18,8,NEON_MINT,'center',2,NEON_MINT_GLOW,'700'));
-  hud.lab(g,'BAY 01',28,146,8,'#78c8d8','left',2,null,'700');hud.lab(g,'PROFILE  /  02',W-28,146,8,'#78c8d8','right',2,null,'700');g.restore();
+  hud.lab(g,'PROFILE  /  02',W-28,146,8,'#78c8d8','right',2,null,'700');g.restore();
   this.modePill(g,arcade,t);
-  // Titel (klein, links oben) + Unterzeile
-  hud.fam(F_TECH,()=>drawLogo(g,W/2,62,42,'sel:'+arcade.mode));
+  // Titel: Logo (etwas nach oben geschoben) + Unterzeile
+  hud.fam(F_TECH,()=>drawLogo(g,W/2,54,42,'sel:'+arcade.mode));
   glitch(g,()=>hud.kSub(g,'WÄHLE DEINEN KÄMPFER',W/2,88,13,NEON_MINT,4,t,NEON_MINT_GLOW));
   const slots=[...ROSTER,'custom'],cur=arcade.cursor;
   this.carousel(g,slots,cur,arcade,t);
@@ -340,7 +344,7 @@ export class SelectScreen{
   const panelGrad=g.createLinearGradient(0,PNL.y,0,PNL.y+PNL.h);
   panelGrad.addColorStop(0,'rgba(94,154,210,.08)');panelGrad.addColorStop(1,'rgba(94,154,210,.08)');
   this.consoleFrame(g,PNL_TOP,PNL_FLIP,panelGrad,true);this.consoleFrame(g,PNL_BOTTOM,PNL_FLIP,panelGrad,true);g.save();
-  hud.lab(g,'SUBJECT DATA  /  LIVE ANALYSIS',PNL.x+PNL.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();
+  hud.lab(g,'SUBJECT DATA',PNL.x+PNL.w-18,122,9,'#83dce9','right',2,null,'700');g.restore();
   if(!ch){   // leerer Slot
    hud.fam(F_TECH,()=>hud.fancy(g,'EIGENE FIGUR',PX+16,162,40,['#ffffff',col],'left',col,t,false,false,400,2));
    this.wrap(g,'Lade deine Sprite-Sheets hoch, stelle Name, Moves und Werte ein und kämpfe mit deinem eigenen Charakter.',14,PW-30).forEach((l,k)=>hud.txt(g,l,PX+16,198+k*20,14,TXT,'left'));
@@ -393,15 +397,16 @@ export class SelectScreen{
   if(arcade.mode==='story'){const c=CHAPTERS[arcade.chapter-1],nx=CHAPTERS[arcade.chapter],lock=nx&&!arcade.chapterOpen(arcade.chapter+1);   // Kapitelwahl (K / Klick): Kapitel 2+ erst nach Abschluss des Vorgängers
    hud.fam(F_TECH,()=>{
    })}}
- // Banderole: nur Schrift, kein Hintergrund/Container – Lauftext nach links: AIToys.tech · Werbehinweis · Kawaii-Clothes. Hover auf einem Link: kräftigeres Leuchten + Unterstrich.
- banderole(g){const hud=this.hud,B=BANDEROLE,now=(typeof performance!=='undefined'?performance.now():Date.now())/1000,off=(now*B.speed)%BAND_LEN,y=B.y+B.h-9;
+ // Banderolen: nur Schrift, kein Hintergrund/Container – Lauftext nach links. Unten (BANDEROLE): AIToys.tech · Werbehinweis · Kawaii-Clothes (Hover auf einem Link: kräftigeres Leuchten + Unterstrich). Darüber (BANDEROLE2) die Demo-Hinweise, halb so schnell und gegenläufig (nach rechts).
+ banderole(g){this.bandRow(g,BANDEROLE,BAND_ITEMS,BAND_GAP,BAND_LEN,true);this.bandRow(g,BANDEROLE2,BAND2_ITEMS,BAND2_GAP,BAND2_LEN,false)}
+ bandRow(g,B,items,gap,len,withLinks){const hud=this.hud,now=(typeof performance!=='undefined'?performance.now():Date.now())/1000,off=(now*B.speed)%len,y=B.y+B.h-9,x0s=B.rev?off-len:-off;   // rev: Start um eine Schleifenlänge versetzt, dadurch läuft die Zeile nach rechts statt nach links
   g.save();g.beginPath();g.rect(0,B.y,W,B.h);g.clip();
-  const hl=BLINK_R.findIndex(r=>this.hovR===r),best=BLINK_R.map(()=>-1);BLINK_R.forEach(r=>{r.x=-9999;r.w=0});
-  for(let x0=-off;x0<W;x0+=BAND_LEN){let pos=x0;
-   for(const it of BAND_ITEMS){const w=bandW(it.label),x=pos;pos+=w+BAND_GAP;
-    if(x+w>0&&x<W){const isL=it.link>=0,h=isL&&hl===it.link,cx=x+w/2;
+  const hl=withLinks?BLINK_R.findIndex(r=>this.hovR===r):-1,best=withLinks?BLINK_R.map(()=>-1):null;if(withLinks)BLINK_R.forEach(r=>{r.x=-9999;r.w=0});
+  for(let x0=x0s;x0<W;x0+=len){let pos=x0;
+   for(const it of items){const w=bandW(it.label,B),x=pos;pos+=w+gap;
+    if(x+w>0&&x<W){const isL=withLinks&&it.link>=0,h=isL&&hl===it.link,cx=x+w/2;
      if(isL){const vis=Math.min(x+w,W)-Math.max(x,0);if(vis>best[it.link]){best[it.link]=vis;BLINK_R[it.link].x=x;BLINK_R[it.link].w=w}}   // Klickfläche = sichtbarste Kopie des Links
-     glitch(g,()=>hud.lab(g,it.label,cx,y,B.size,isL?NEON_MINT:AD_COL,'center',B.sp,isL?(h?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW):AD_GLOW,'700'));
+     glitch(g,()=>hud.lab(g,it.label,cx,y,B.size,it.col||(isL?NEON_MINT:AD_COL),'center',B.sp,it.glow||(isL?(h?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW):AD_GLOW),'700'));
      if(h){g.save();g.fillStyle=NEON_MINT;g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.fillRect(x+14,y+4,w-28,1);g.restore()}}
    }}
   g.restore()}
