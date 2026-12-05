@@ -154,7 +154,7 @@ export class SelectScreen{
  fake(id,t){const ch=CHARACTERS[id],f=this.fakes[id]||(this.fakes[id]={x:0,y:0,facing:1,char:ch,anim:'idle',animU:0,sf:0,mf:0,move:null,state:'idle',trail:[],vx:0,vy:0,menu:true});f.sf=t;f.char=ch;return f}
  // Text in Zeilen umbrechen (Breite in Logik-Pixeln)
  // Lesefläche: abgedunkelte, halbtransparente Platte (rgba(10, 10, 18, 0.72)) mit dezentem Neon-Rahmen. Liegt hinter Balken, Texten und Hinweisen, damit sie auch vor dem hellen Grid lesbar bleiben.
- plate(g,x,y,w,h,col='#6fdeeb',r=7,accent=true,inv=false){this.glassPanel(g,{x,y,w,h},col,.92,r,(x+w/2>W/2)!==inv,true,accent)}   // Karten in der rechten Bildhälfte: Form gespiegelt (Schräge), Inhalt unverändert; inv = Form zusätzlich umgekehrt (Stats-Karten)
+ plate(g,x,y,w,h,col='#6fdeeb',r=7,accent=true,inv=false){this.liquid(g,{x,y,w,h},r,(x+w/2>W/2)!==inv,.96)}   // Karten in der rechten Bildhälfte: Form gespiegelt (Schräge), Inhalt unverändert; inv = Form zusätzlich umgekehrt (Stats-Karten)
  // Platte hinter einer einzelnen Textzeile (Breite aus dem Text gemessen); x bezieht sich auf die Ausrichtung des Textes (left | right | center)
  tagPlate(g,txt,x,y,size,align='left',col,pad=8,sp=2){const w=this.hud.mw(g,txt,size)+txt.length*sp+pad*2,x0=align==='right'?x-w+pad:align==='center'?x-w/2:x-pad;this.plate(g,x0,y-size-3,w,size+9,col,5)}
  glowName(g,hud,txt,x,y,size,align,col,gh,sp=0){if(!(gh>.01))return;const a0=g.globalAlpha,sc=(g.getTransform&&g.getTransform().a)||1,OFF=4000;   // Hover-Leuchten der Namen wie eine Neon-Röhre: Buchstaben innen weiß, Farbe als Rand und als Schein nach außen
@@ -215,9 +215,9 @@ export class SelectScreen{
     if(behind(o)&&'filter' in g)g.filter='blur('+(1+ad*.9).toFixed(1)+'px) brightness(.85)';   // Tiefenunschärfe: Figuren hinter dem Nebel
     // Physischer Character-Dock: geschliffene Saphir-/Tansanit-Kapsel mit Holo-Mulde & Leuchtsockel
     const podW=132*k,podH=218*k,podX=cx-podW/2,podY=base-podH+28*k;
-    g.save();this.glassPanel(g,{x:podX,y:podY,w:podW,h:podH},col,sel?1:.74,14);
+    g.save();this.liquid(g,{x:podX,y:podY,w:podW,h:podH},14,false,sel?1:.74);
     g.save();hud.kChamfer(g,podX+7,podY+10,podW-14,podH-38,10);g.clip();
-    const well=g.createRadialGradient(cx,podY+podH*.54,4,cx,podY+podH*.54,podW*.78);well.addColorStop(0,col+(sel?'44':'1c'));well.addColorStop(.6,col+(sel?'14':'08'));well.addColorStop(1,'#0000');g.fillStyle=well;g.fillRect(podX+7,podY+10,podW-14,podH-38);
+    const well=g.createRadialGradient(cx,podY+podH*.54,4,cx,podY+podH*.54,podW*.78);well.addColorStop(0,'#ffffff'+(sel?'14':'08'));well.addColorStop(.6,'#ffffff'+(sel?'06':'03'));well.addColorStop(1,'#0000');g.fillStyle=well;g.fillRect(podX+7,podY+10,podW-14,podH-38);
     g.fillStyle='rgba(220,250,255,.045)';for(let yy=podY+18;yy<podY+podH-32;yy+=7)g.fillRect(podX+7,yy,podW-14,1);
     g.restore();
     // Leuchtender Kristall-Sockelbalken am unteren Kapselrand
@@ -260,6 +260,13 @@ export class SelectScreen{
     else{g.globalAlpha=.45;g.fillStyle='#9aa4e8';g.beginPath();g.arc(px,py,2.4,0,7);g.fill();g.globalAlpha=1}}
    g.restore()}}
  // Rahmen einer Konsole / Saphirglas-Karte: tiefes Tansanitglas, Farbschleier, geschliffene Kristallkante + 45°-Fasen-Glanz.
+  // Liquid Glass (Charakter-Hintergrundkarten + Lesekarten ohne Leiterbahnen): durchsichtig, Hintergrund weichgezeichnet und rauchig abgedunkelt, KEINE Farbe (keine Tansanit-Tönung, kein Farbrand)
+  liquid(g,box,corner=14,flip=false,al=1,cutAll=false){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
+   const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
+   hud.backdropBlur(g,x,y,w,h,corner,flip,16,()=>cp(g,x,y,w,h,corner),.85);   // starker Blur, leicht entsättigt (keine Farbe)
+   g.save();cp(g,x,y,w,h,corner);g.clip();const sm=g.createLinearGradient(0,y,0,y+h);sm.addColorStop(0,'rgba(6,6,10,.10)');sm.addColorStop(1,'rgba(2,2,6,.18)');g.fillStyle=sm;g.fillRect(x,y,w,h);g.restore();   // rauchiges Neutral-Dunkel
+   cp(g,x,y,w,h,corner);g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();
+   g.restore()}
   glassPanel(g,box,col='#7fe8ff',al=1,corner=18,flip=false,useBlur=true,accent=true,cutAll=false,tint=1){const hud=this.hud,{x,y,w,h}=box;g.save();g.globalAlpha*=al;
    const cp=cutAll?cutAllCorners:((gg,xx,yy,ww,hh,cc)=>hud.kChamfer(gg,xx,yy,ww,hh,cc,flip));
   if(useBlur)hud.backdropBlur(g,x,y,w,h,corner,flip,10);cp(g,x,y,w,h,corner);hud.sapphire(g,x,y,w,h,tint);
@@ -427,7 +434,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
    g.save();g.globalAlpha=lerp(1,.5,ad)*fade;
    // Player-specific docking capsule, machined black chrome with a live edge light.
    const dw=lerp(108,78,ad),dh=lerp(126,102,ad),dx=cx-dw/2,dy=base-dh+16;
-   this.glassPanel(g,{x:dx,y:dy,w:dw,h:dh},pc,sel?1:.72,12);
+   this.liquid(g,{x:dx,y:dy,w:dw,h:dh},12,false,sel?1:.72);
    g.fillStyle=pc;g.globalAlpha*=sel?.8:.24;g.fillRect(dx+10,dy+dh-13,dw-20,1.5);g.globalAlpha=lerp(1,.5,ad)*fade;
    if(sel){g.shadowColor=pc;g.shadowBlur=15;g.strokeStyle=pc;g.lineWidth=1;hud.kChamfer(g,dx-2,dy-2,dw+4,dh+4,14);g.stroke();g.shadowBlur=0}
    {const hr=this.hovR,hk=pl+':'+i;this.hg=this.hg||{};const hit=hr&&Math.abs(hr.x+hr.w/2-cx)<dw*.3&&Math.abs(hr.y+hr.h/2-(dy+dh/2))<dh*.3,cv=this.hg[hk]||0,gh=this.hg[hk]=cv+((hit?1:0)-cv)*(1-Math.exp(-dt*.3));if(gh>.01){g.save();g.globalCompositeOperation='lighter';const a0=g.globalAlpha;g.fillStyle=pc;g.globalAlpha=a0*gh*.16;hud.kChamfer(g,dx,dy,dw,dh,14);g.fill();g.strokeStyle=pc;g.shadowColor=pc;g.shadowBlur=30;g.lineJoin='round';[[22,.07],[14,.12],[8,.2],[3,.6],[1.5,1]].forEach(([lw,ga])=>{g.lineWidth=lw;g.globalAlpha=a0*gh*ga;hud.kChamfer(g,dx,dy,dw,dh,14);g.stroke()});g.restore()}}
@@ -485,7 +492,7 @@ modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':
   for(let i=0;i<N;i++){const b=stageRect(i,N),T=THEMES[i],sel=v.stage===i,pulse=.5+.5*Math.sin(t*.12),cx=b.x+b.w/2,col=T?T.lights[0]:'#9fe8ff',lk=!A.stageOpen(i);
    const sc=sel?1.06+.01*pulse:.96,w=b.w*sc,h=b.h*sc,r={x:cx-w/2,y:b.y+b.h/2-h/2,w,h};   // echte gezeichnete Karte (skaliert), Highlight-Rahmen bezieht sich auf DIESE Fläche
    g.save();g.globalAlpha=sel?1:.72;
-   this.glassPanel(g,r,col,sel?1:.82,14);   // identische Glaskarten wie in der Charakterwahl
+   this.liquid(g,r,14,false,sel?1:.82);   // identische Liquid-Glass-Karten wie in der Charakterwahl
    g.save();hud.kChamfer(g,r.x,r.y,r.w,r.h,14);g.clip();
    const im=T&&stagePreview(i);
    if(im&&im.complete&&im.naturalWidth){const k=Math.max(r.w/im.naturalWidth,r.h/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;g.drawImage(im,cx-dw/2,r.y+r.h/2-dh/2,dw,dh)}   // echtes Vorschaubild des Kampf-Hintergrunds
