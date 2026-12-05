@@ -18,6 +18,12 @@ function tigerFinisher(base){let m=FIN_MOVES.get(base);if(m&&m.skyBolt)return m;
  m={...base,label:'SUPER BLITZ-KAMEHAMEHA',anim:'hyper',fx:'finbolt',beam:0,glow:0,spc:false,super:true,cfin:true,cost:0,unblockable:true,
   dmg:34,su:12,ac:36,rc:92,multi:7,minScale:.8,box:[20,-360,780,380],launch:{vx:11.5,vy:-7},inv:[0,134],hstop:2,shake:8,proj:null,base,
   skyBolt:{poseAt:50,warnAt:76,strikeAt:108,dmg:460}};delete m.v;FIN_MOVES.set(base,m);return m}
+// KORVUS 10er-Combo-Finisher „Rabensturz“ (Pendant zu H!Ts Blitz-Kamehameha, aber ohne Blitze und OHNE Launcher – das Hochschleudern bleibt H!T vorbehalten):
+// Phase 1 = Rabenschwarm stürmt vor (wie sein Hyper, ohne Launcher) -> Phase 2 = Power-Pose, der Gegner schwebt in der Schwebe -> Phase 3 = dunkler Schwarm sammelt sich über ihm -> Phase 4 = der Schwarm stürzt herab, harter Boden-Prall (Knockdown).
+function corvusFinisher(base){let m=FIN_MOVES.get(base);if(m&&m.skyBolt)return m;
+ m={...base,label:'SUPER RABENSTURZ',anim:'hyper',fx:'finswarm',beam:0,glow:0,spc:false,super:true,cfin:true,cost:0,unblockable:true,
+  dmg:32,su:14,ac:30,rc:96,multi:6,minScale:.8,box:[-20,-200,460,220],hs:36,bs:22,hstop:2,shake:6,inv:[0,150],proj:null,base,
+  skyBolt:{poseAt:50,warnAt:76,strikeAt:112,dmg:430,swarm:1}};delete m.v;delete m.launch;FIN_MOVES.set(base,m);return m}
 export class Fighter{
  constructor({char,x,facing,input}){this.id=UID++;this.char=char;this.skin=0;this.input=input;this.moves=buildMoves(char);
   this.maxHp=char.hp;this.startX=x;this.startFacing=facing;this.wins=0;this.meter=0;this.sc=freshStats();this.trail=[];this.comboShow={hits:0,dmg:0,t:0};this.reset()}
@@ -203,9 +209,9 @@ export class Fighter{
  noteSpam(b){if(!b||b==='SUP')return;const s=this.spam;if(s.btn===b&&s.t<SPAM.reset)s.n++;else{s.btn=b;s.n=1}s.t=0}
  // Combo-Finisher (Super-Spezial): läuft beim Gegner eine Combo mit mindestens COMBO_FINISH.hits Treffern, startet „Hyper“ (I) ohne Meter eine aufgeladene Version des Standard-Specials (je Combo einmal)
  finisherReady(game){const o=this.foeRef;return !!o&&!game.melee&&!o.finDone&&o.comboHits>=COMBO_FINISH.hits&&o.hp>0&&this.hp>0&&!!this.moves.fireball&&!!this.moves.fireball.proj}
- startFinisher(game){const o=this.foeRef,isTiger=this.char.id==='tiger',fm=isTiger?tigerFinisher(this.moves.fireball):finisherOf(this.moves.fireball);
+ startFinisher(game){const o=this.foeRef,isTiger=this.char.id==='tiger',isRabe=this.char.id==='rabe',fm=isTiger?tigerFinisher(this.moves.fireball):isRabe?corvusFinisher(this.moves.fireball):finisherOf(this.moves.fireball);
   o.finDone=true;
-  if(isTiger){
+  if(isTiger||isRabe){
    if(o.state==='tumble'){o.state='airhit';o.hard=false}   // nach Luft-Finisher (z. B. jH) Gegner für das Kamehameha in der Luft abfangen statt sofort auf den Boden knallen lassen
    if(!o.grounded&&(o.state==='airhit'||o.state==='hit')){o.vy=Math.min(o.vy,0);o.vx*=.25}
    if(!this.grounded){this.y=this.floor;this.vy=0;this.vx=0;game.fx.land(this.x,this.floor,false)}   // H!T landet beim Auslösen aus der Luft sauber in der Kamehameha-Standpose
@@ -239,6 +245,16 @@ export class Fighter{
    if(this.mf>m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%6===0){game.fx.ps.ring(this.x+this.facing*82,this.y-105,'#8fd8ff',110);game.sfx('whoosh_heavy',{vol:.45,rate:.85+Math.random()*.3})}
    if(m.skyBolt&&this.mf===m.skyBolt.poseAt){game.sfx('whoosh_light',{vol:.7,rate:1.15})}
    if(m.skyBolt&&opp&&this.mf>=m.skyBolt.warnAt&&this.mf<m.skyBolt.strikeAt){this._skyWarn={x:opp.x,y:opp.y,floor:opp.floor,t:this.mf-m.skyBolt.warnAt}}
+   if(this._skyBolt)this._skyBolt.t++}
+  if(m.fx==='finswarm'){   // KORVUS-Finisher „Rabensturz“
+   const sk=m.skyBolt;
+   if(this.mf===m.su){game.flash=Math.max(game.flash,8);game.flashColor='#d9b8ff';game.shake=Math.max(game.shake,12);game.sfx('whoosh_heavy',{vol:1,rate:.5});game.sfx('heavy_hit_impact',{vol:.85})}
+   if(this.mf>m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%6===0){game.fx.ps.ring(this.x+this.facing*82,this.y-105,'#b57cff',110);game.sfx('whoosh_heavy',{vol:.45,rate:.8+Math.random()*.3})}
+   if(this.mf===sk.poseAt)game.sfx('whoosh_light',{vol:.7,rate:.85})
+   if(opp&&opp.hp>0&&this.mf>=m.su+m.ac&&this.mf<sk.strikeAt){   // nach den Schwarm-Treffern: der Gegner schwebt, bis der Schwarm niederstürzt (kein Hochschleudern)
+    if(opp.state==='airhit'||opp.state==='tumble'){opp.state='airhit';opp.hard=false;opp.noGrav=true;opp.vy*=.8;opp.vx*=.8;opp.stun=Math.max(opp.stun||0,14)}
+    else if(opp.state==='hit')opp.stun=Math.max(opp.stun||0,14)}
+   if(opp&&this.mf>=sk.warnAt&&this.mf<sk.strikeAt){this._skyWarn={x:opp.x,y:opp.y,floor:opp.floor,t:this.mf-sk.warnAt}}
    if(this._skyBolt)this._skyBolt.t++}
   if((m.fx==='breath'||m.fx==='shockfire'||m.fx==='spitfire')&&this.mf>=m.su&&this.mf<m.su+m.ac&&(this.mf-m.su)%10===0){game.fx.ps.ring(this.x+this.facing*(m.fxAt?m.fxAt[0]+5:64),this.y+(m.fxAt?m.fxAt[1]:-158),(m.fxPal&&m.fxPal[1])||'#ffc531',70);game.sfx('whoosh_heavy',{vol:.4,rate:.7+Math.random()*.2})}   // Drachen-Feuersturm: Rauschen + Druckring am Maul
   if(m.lunge){if(this.mf<=m.su+m.ac)this.vx=this.facing*m.lunge;else this.vx*=.6}

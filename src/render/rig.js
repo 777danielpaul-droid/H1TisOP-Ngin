@@ -82,7 +82,7 @@ export function attackFx(g,f,fist,glow){const m=f.move;
    g.fillStyle=bg;g.fillRect(x0,fist[1]-h,BL,h*2);
    const eg=g.createLinearGradient(x0+BL-180,0,x0+BL,0);eg.addColorStop(0,'#fff0');eg.addColorStop(1,'#000f');g.globalCompositeOperation='destination-out';g.fillStyle=eg;g.fillRect(x0+BL-180,fist[1]-h-2,180,h*2+4)}
   g.restore()}
- if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='spitfire')spitFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='finbolt')finBoltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
+ if(f.state==='attack'&&m&&m.fx==='tails')tailsFx(g,f,m,glow);else if(f.state==='attack'&&m&&m.fx==='breath')breathFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='spitfire')spitFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='orbcharge')orbChargeFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='fistfire')fistFireFx(g,f,m,fist);else if(f.state==='attack'&&m&&m.fx==='shockfire')shockFireFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='bolt')boltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='finbolt')finBoltFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='finswarm')finSwarmFx(g,f,m);else if(f.state==='attack'&&m&&m.fx==='swarm')swarmFx(g,f,m);else if(f.state==='attack'&&m&&m.super&&!m.fx)superFx(g,f,m,glow)}
 // Gemeinsamer Hilfs-Renderer für weiche, organische Licht- und Energiewolken
 const rigRgba=(c,a)=>{let h=String(c||'').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');if(h.length===8)h=h.slice(0,6);if(!/^[0-9a-f]{6}$/i.test(h))return`rgba(255,255,255,${a})`;return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
 const rigBlob=(g,x,y,rx,ry,c0,c1,c2,al,rot=0)=>{if(al<=.005||rx<=0||ry<=0)return;g.save();g.translate(x,y);if(rot)g.rotate(rot);g.scale(rx,ry);g.globalAlpha=al;const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,c0);gr.addColorStop(.45,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.beginPath();g.arc(0,0,1,0,6.283);g.fill();g.restore()};
@@ -294,6 +294,51 @@ function drawSkyBolt(g,pts,w,a){
  for(const[lw,col,al]of[[w*6.4,'#5a1eff',.18],[w*3.4,'#2b8cff',.38],[w*1.65,'#a6ecff',.76],[w*.62,'#ffffff',1]]){
   g.globalAlpha=Math.min(1,a*al);g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
   for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()}}
+// Einzelner leuchtender Geisterrabe (gleicher Stil wie im Rabenschwarm), Blickrichtung +x, gedreht um rot; wph = Flügelschlag-Phase, trail > 0 = Lichtschweif
+function ravenGlow(g,x,y,s,rot,wph,a,trail){if(a<=.02)return;
+ const VIO='#b57cff',HOT='#f2e6ff';g.save();g.translate(x,y);g.rotate(rot);
+ rigBlob(g,-s*.2,0,s*1.25,s*.72,'rgba(215,175,255,.32)','rgba(160,95,255,.14)','rgba(140,70,255,0)',a);
+ const P=new Path2D(),Q=new Path2D(),B=new Path2D();
+ const wingP=(Pt,off,sq)=>{const u1=(Math.sin(wph+off)*.85+.12)*sq,u2=(Math.sin(wph+off-.85)*1.05+.1)*sq,sx=s*.04,sy=-s*.02,a1=Math.PI+u1,bx=Math.cos(a1)*s*.58,by=Math.sin(a1)*s*.58,wx=sx+bx,wy=sy+by;
+  Pt.moveTo(sx,sy);Pt.quadraticCurveTo(sx+bx*.5-Math.sin(a1)*s*.07,sy+by*.5+Math.cos(a1)*s*.07,wx,wy);
+  for(let k=-2;k<=2;k++){const a2=Math.PI+u2+k*.15,FL=s*(.5-Math.abs(k)*.11),c=Math.cos(a2),d=Math.sin(a2),tx=wx+c*FL,ty=wy+d*FL;
+   Pt.moveTo(wx,wy);Pt.quadraticCurveTo(wx+c*FL*.55-d*FL*.1*(u2>0?1:-1),wy+d*FL*.55+c*FL*.1*(u2>0?1:-1),tx,ty)}};
+ wingP(P,0,1);wingP(Q,.5,.85);
+ B.moveTo(-s*.42,s*.01);B.quadraticCurveTo(-s*.05,-s*.17,s*.3,-s*.1);B.arc(s*.37,-s*.07,s*.1,-2.7,.5);B.lineTo(s*.7,-s*.03);B.lineTo(s*.45,s*.01);B.quadraticCurveTo(s*.1,s*.16,-s*.42,s*.01);
+ P.moveTo(-s*.4,-s*.02);P.lineTo(-s*1.0,-s*.16);P.moveTo(-s*.4,s*.01);P.lineTo(-s*1.08,-s*.01);P.moveTo(-s*.4,s*.04);P.lineTo(-s*1.0,s*.15);
+ if(trail){const tl=s*(1.6+trail*2.6),tg=g.createLinearGradient(-s*.8,0,-tl,0);tg.addColorStop(0,'rgba(235,210,255,.55)');tg.addColorStop(.45,'rgba(181,124,255,.28)');tg.addColorStop(1,'rgba(140,80,255,0)');
+  g.globalAlpha=a*.85;g.fillStyle=tg;g.beginPath();g.moveTo(-s*.8,-s*.14);g.lineTo(-tl,0);g.lineTo(-s*.8,s*.14);g.closePath();g.fill()}
+ for(const[PP,m]of[[P,1],[Q,.5]]){g.globalAlpha=a*.24*m;g.strokeStyle=VIO;g.lineWidth=8;g.stroke(PP);g.globalAlpha=a*.68*m;g.lineWidth=2.6;g.stroke(PP);g.globalAlpha=a*.95*m;g.strokeStyle=HOT;g.lineWidth=1.1;g.stroke(PP)}
+ g.globalAlpha=a*.28;g.strokeStyle=VIO;g.lineWidth=9;g.stroke(B);g.globalAlpha=a*.85;g.lineWidth=3.2;g.stroke(B);g.globalAlpha=a;g.strokeStyle=HOT;g.lineWidth=1.2;g.stroke(B);
+ rigBlob(g,s*.42,-s*.08,s*.11,s*.11,'rgba(255,255,255,1)','rgba(230,200,255,.6)','rgba(181,124,255,0)',a);
+ g.restore()}
+// Korvus 10er-Combo-Finisher „Rabensturz“: Phase 1 = Rabenschwarm stürmt vor (swarmFx), 2 = Power-Pose, Raben kreisen um Korvus, 3 = dunkle Schwarm-Wolke sammelt sich über dem Gegner, 4 = der Schwarm stürzt herab (Einschlag, Federn, kein Blitz)
+function finSwarmFx(g,f,m){const t=f.mf,sk=m.skyBolt,sb=f._skyBolt,sw=f._skyWarn;
+ swarmFx(g,f,m);
+ g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
+ // Phase 2a: Power-Pose – Geisterraben umkreisen Korvus, violette Aura
+ if(sk&&t>=sk.poseAt){const fade=Math.max(0,1-Math.max(0,t-(m.su+m.ac+m.rc-12))/12),w=Math.min(1,(t-sk.poseAt)/14);
+  rigBlob(g,0,-108,120,160,'rgba(150,95,255,.3)','rgba(95,50,230,.14)','rgba(60,20,200,0)',fade*w);
+  for(let i=0;i<7;i++){const an=t*.06+i*.8976,rx=80+Math.sin(t*.05+i)*14,ry=46,x=Math.cos(an)*rx,y=-118+Math.sin(an)*ry*1.2,dep=Math.sin(an);
+   ravenGlow(g,x,y,21+dep*4,Math.atan2(Math.cos(an)*ry,-Math.sin(an)*rx),t*.62+i*2.1,fade*w*(.7+.3*dep),.4)}}
+ // Phase 2b: Vorwarnung – dunkler Schwarm kreist in einer Wolke über dem Gegner, Schatten am Boden
+ if(sw&&!sb){const u=Math.min(1,sw.t/26),tx=(sw.x-f.x)*f.facing,gy=sw.floor-f.y;
+  rigBlob(g,tx,-440,210*u+60,115*u+30,'rgba(78,34,150,.55)','rgba(115,62,225,.28)','rgba(60,20,160,0)',u*.95);
+  rigBlob(g,tx,gy+2,112*u+34,24,'rgba(190,150,255,.5)','rgba(120,70,235,.24)','rgba(60,20,180,0)',u*.9);
+  for(let i=0;i<11;i++){const an=t*.1+i*.571+rn(i,3)*.4,rx=(95+rn(i,5)*80)*u+22,ry=(34+rn(i,9)*28)*u+8;
+   ravenGlow(g,tx+Math.cos(an)*rx,-445+Math.sin(an)*ry,17+rn(i,2)*10,Math.atan2(Math.cos(an)*ry,-Math.sin(an)*rx),t*.6+i*2.1,u*.9,.3)}}
+ // Phase 2c: der Schwarm stürzt aus großer Höhe auf den Gegner, Einschlag mit Druckwelle, Federn und Violett-Licht (kein Blitz)
+ if(sb&&sb.t<60){const k=sb.t,tx=(sb.x-f.x)*f.facing,ty=sb.y-f.y-70,gy=sb.floor-f.y;
+  if(k<22){for(let i=0;i<14;i++){const sx=tx+(rn(i,4)-.5)*300,dl=rn(i,8)*.35,u=Math.min(1,Math.max(0,(k/10-dl)/(1-dl))),e=u*u,ex=tx+(rn(i,6)-.5)*44,
+    x=sx+(ex-sx)*e,y=-900+(ty+900)*e+(rn(i,2)-.5)*24;
+    ravenGlow(g,x,y,25+rn(i,1)*10,Math.atan2(ty-y,ex-x),k*.9+i*1.7,.95*(1-Math.max(0,(k-16)/6)),1)}}
+  if(k>=8){const q=Math.min(1,(k-8)/22),fa=Math.max(0,1-(k-8)/42);
+   rigBlob(g,tx,ty,150*q+40,120*q+30,'rgba(255,245,255,.9)','rgba(190,140,255,.5)','rgba(90,40,230,0)',fa);
+   rigBlob(g,tx,gy,210*q+50,34*q+10,'rgba(210,170,255,.6)','rgba(130,80,240,.28)','rgba(70,30,200,0)',fa);
+   for(let r=0;r<3;r++){const rq=Math.min(1,Math.max(0,q-r*.18));g.globalAlpha=fa*(1-rq*.6)*.8;g.strokeStyle=r%2?'#b57cff':'#efe0ff';g.lineWidth=4-r;g.beginPath();g.ellipse(tx,gy,40+rq*230,10+rq*34,0,0,6.283);g.stroke()}
+   for(let i=0;i<18;i++){const an=rn(i,7)*6.283,d=q*(80+rn(i,3)*170),x1=tx+Math.cos(an)*d*.45,y1=ty+Math.sin(an)*d*.4,x2=tx+Math.cos(an)*d,y2=ty+Math.sin(an)*d*.8;
+    g.globalAlpha=fa*.9;g.strokeStyle=i%3?'#d9b8ff':'#fff';g.lineWidth=1.6;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}}}
+ g.restore()}
 function finBoltFx(g,f,m){const t=f.mf,su=m.su,end=su+m.ac,seed=Math.floor(t/2)*3.7,sb=f._skyBolt,sw=f._skyWarn;
  const OX=74,OY=-105,L=(m.box?m.box[2]:760)*.96;
  g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';

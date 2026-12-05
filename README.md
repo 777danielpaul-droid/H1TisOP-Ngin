@@ -32,6 +32,7 @@ Sound effects: "Hitstop – Punch, Kick & Hit Feedback SFX (FREE Lite)" by yetia
 - Import: `python3 tools/import-kitsune-sheets.py` (entfernt Trennkreuz, Beschriftungen, Ziffern, aufgemaltes Schachbrett; Bericht in `assets/kitsune/sheets/_bericht.txt`, Kontrollbild `_vorschau.png`).
 - Animationen: `KITSUNE_ANIMS` in `src/render/sprites.js`; Werte in `src/core/characters.js`; Moves in `src/core/movesets.js`.
 - Hyper H!T: **Blitz-Kamehameha** (Blitz schlägt ein, lädt ihn auf, Blitzstrahl nach vorn, 12 Treffer + Launcher).
+- **10er-Combo-Finisher (Taste „I“, ohne Meter):** H!T = Blitz-Kamehameha + Himmelsblitz mit Hochschleudern (exklusiv). KORVUS = **Rabensturz**: Rabenschwarm stürmt vor, Power-Pose, der Gegner schwebt, ein dunkler Schwarm sammelt sich über ihm und stürzt herab – harter Boden-Prall, kein Launcher, keine Blitze. Test: `node tests/korvus-finisher.test.js`.
 - Hyper (I, 1 Balken): **Neunschwanz-Inferno** – neun Geisterfeuer-Schwänze fegen nach vorn (9 Treffer + Launcher).
 - Noch Behelfe: Duck-Schlag (`cpunch` nutzt den Ausfall), Feuer-Special (`special` nutzt Schlag-Frames), Heavy-Anfang teilt sich Frames mit dem Jab.
 

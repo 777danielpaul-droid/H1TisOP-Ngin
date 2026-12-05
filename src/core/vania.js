@@ -108,13 +108,15 @@ export class VaGame{
   if(wd&&p.vy>-1){p.cling=wd;p.face=wd;
    if(cd.climb){p.vy=c.dy<0?-VA.climb:c.dy>0?VA.climb*1.5:0;}else p.vy=Math.min(p.vy,VA.slide*(wasCling?1:1.4))}
   // Bewegen
-  this.moveX(p,p.vx);const g0=p.ground;this.moveY(p,p.vy,dropOK||(c.dy>0&&p.vy<3&&this.tile(Math.floor(p.x/T),Math.floor((p.y+2)/T))==='='&&p.sf%1===0&&c.jump));
+  this.moveX(p,p.vx);const g0=p.ground;this.moveY(p,p.vy,dropOK||p.dropT>0);if(dropOK)p.dropT=8;else if(p.dropT>0)p.dropT--;   // kurz weiter durchfallen, bis die Plattform unten ist
   if(p.cling&&p.ground)p.cling=0;
   // Kantengriff
-  if(A.grip&&!p.ground&&p.vy>=0&&p.hangCd<=0&&c.dy<=0&&c.dx===p.face&&!stag&&!p.cling)this.tryHang(c);
+  if(A.grip&&!p.ground&&p.vy>=0&&p.hangCd<=0&&c.dy<=0&&c.dx===p.face&&!stag)this.tryHang(c);   // Kante hat Vorrang vor dem Klammern
   p.anim=this.pickAnim(c);this.finishPlayer(c)}
- tryHang(c){const p=this.p,d=p.face,fx=p.x+d*(VA.hw+3),hy=p.y-VA.hh+8,row=Math.floor(hy/T),top=row*T;
-  if(!this.solidAt(fx,hy)||this.solidAt(fx,top-3)||hy-top>18)return false;
+ tryHang(c){const p=this.p,d=p.face,fx=p.x+d*(VA.hw+3),hy=p.y-VA.hh+8;let top=-1;
+  // Kante suchen: erste feste Kachel vor den Händen, über der Luft ist; Hände dürfen bis 30 px über und 18 px unter der Oberkante sein (großzügig, damit knappe Sprünge greifen)
+  for(let yy=hy-18;yy<=hy+30;yy+=3){if(this.solidAt(fx,yy)&&!this.solidAt(fx,Math.floor(yy/T)*T-3)){top=Math.floor(yy/T)*T;break}}
+  if(top<0||top-hy>30||hy-top>18)return false;
   const ex=d>0?Math.floor(fx/T)*T:(Math.floor(fx/T)+1)*T;
   if(this.hitSolid(ex+d*(VA.hw+4)-VA.hw,top-VA.hh,ex+d*(VA.hw+4)+VA.hw,top-1))return false;
   p.hang={d,top,ex,t:0,up:0};p.x=ex-d*(VA.hw+1);p.y=top+VA.hh-4;p.vx=p.vy=0;p.dj=false;p.dashOk=true;p.cling=0;p.gl=false;this.sfx('block_guard',{vol:.3,rate:1.8});this.spark(ex,top,5,this.cd.col,2,12);return true}

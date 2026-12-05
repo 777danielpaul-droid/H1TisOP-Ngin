@@ -11,7 +11,18 @@ export function resolveCombat(game){
   const ah=a.activeHitbox();
   if(ah&&ah.rect.overlaps(b.hurtbox())&&!b.invulnerable())hit(game,a,b,ah.move,ah.rect,false);
   // H!T 10er-Combo-Finisher Phase 2: gewaltiger Himmelsblitz direkt auf die aktuelle Gegnerposition (unblockbar, extrem hoher Schaden)
-  if(a.state==='attack'&&a.move&&a.move.skyBolt&&a.mf===a.move.skyBolt.strikeAt&&!a._skyBolt&&b.state!=='ko'&&!(b.dead>0)){
+  // KORVUS-Finisher „Rabensturz“: der Schwarm stürzt auf die aktuelle Gegnerposition (unblockbar) – harter Boden-Prall, KEIN Launcher
+  if(a.state==='attack'&&a.move&&a.move.skyBolt&&a.move.skyBolt.swarm&&a.mf===a.move.skyBolt.strikeAt&&!a._skyBolt&&b.state!=='ko'&&!(b.dead>0)){
+   const sb=a.move.skyBolt;
+   a._skyBolt={x:b.x,y:b.y,floor:b.floor,t:0};a._skyWarn=null;
+   game.flash=Math.max(game.flash,16);game.flashColor='#ecdcff';game.shake=Math.max(game.shake,22);game.aberr=1;
+   game.slow=game.slowMax=34;game.camera.kick(.07);
+   game.fx.slam(b.x,b.floor,'#b57cff');game.fx.explode(b.x,b.y-60,'#d9b8ff',1.1);
+   game.sfx('ground_slam',{vol:1});game.sfx('heavy_hit_impact',{vol:1});game.sfx('fw_finale',{vol:.8});
+   b.noGrav=false;
+   hit(game,a,b,{dmg:sb.dmg,minScale:1,unblockable:true,hard:true,cfin:true,hs:44,bs:22,pb:8,pbb:8,hstop:18,shake:20,lv:'mid'},b.hurtbox(),true)}   // hard = Prall nach unten (Knockdown)
+  // H!T 10er-Combo-Finisher Phase 2 (siehe oben)
+  if(a.state==='attack'&&a.move&&a.move.skyBolt&&!a.move.skyBolt.swarm&&a.mf===a.move.skyBolt.strikeAt&&!a._skyBolt&&b.state!=='ko'&&!(b.dead>0)){
    const sb=a.move.skyBolt;
    a._skyBolt={x:b.x,y:b.y,floor:b.floor,t:0};a._skyWarn=null;
    game.flash=Math.max(game.flash,18);game.flashColor='#e4f8ff';game.shake=Math.max(game.shake,24);game.aberr=1;
@@ -30,7 +41,7 @@ export function resolveCombat(game){
     b.vx=toHit*pull;b.vy=b.y<b.floor-110?-16:-21.5;b.y=Math.min(b.y,b.floor-2)}}}
  for(const pr of game.projectiles){
   if(pr.dead||game.phase!=='fight')continue;const a=pr.owner,b=game.story?(a===p1?game.story.nearest(pr):p1):(a===p1?p2:p1);
-  if(b&&b.state!=='ko'&&!(b.dead>0)&&pr.rect().overlaps(b.hurtbox())&&!b.invulnerable()){pr.dead=true;hit(game,a,b,pr.asMove(),pr.rect(),true)}}
+  if(b&&b.state!=='ko'&&!(b.dead>0)&&pr.rect().overlaps(b.hurtbox())&&(!b.invulnerable()||(pr.def.hitsDown&&(b.state==='knockdown'||b.state==='wakeup')))){pr.dead=true;hit(game,a,b,pr.asMove(),pr.rect(),true)}}
  const ps=game.projectiles;
  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
   if(ps[i].owner!==ps[j].owner&&!ps[i].dead&&!ps[j].dead&&ps[i].rect().overlaps(ps[j].rect())){
