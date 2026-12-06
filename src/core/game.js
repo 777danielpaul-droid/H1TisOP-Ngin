@@ -28,7 +28,7 @@ export class Game{
  sfx(n,o){if(this.audio)this.audio.play(n,o)}
  sfxList(l){if(this.audio)for(const[n,o]of l)this.audio.play(n,o)}
  introLen(){return this.story&&this.story.cp===0?260:ROUND.intro}   // Länge des Rundenstarts in Frames: ROUND-Banner (72) + Countdown 3-2-1 + FIGHT! (letzte 80)
- startRound(){this.cineW=0;this.cineT=0;this.arena.reset();this.pops=[];this.kickX=this.kickY=0;this.aberr=0;this.impact=null;this.celeb=null;this.slow=0;this.timeScale=1;this.fin=null;this.finA=0;this.sfx('ui_round_start',{vol:.8});this.projectiles=[];this.phase='intro';this.pf=0;this.timeFrames=ROUND.time*60;this.hitstop=0;this.superFlash=0;this.superOwner=null;this.shake=0;this.flash=0;this.winner=null;this.timedOut=false;
+ startRound(){this.cineW=0;this.cineT=0;this.arena.reset();this.pops=[];this.kickX=this.kickY=0;this.aberr=0;this.impact=null;this.celeb=null;this.slow=0;this.timeScale=1;this.fin=null;this.finA=0;this.projectiles=[];this.phase='intro';this.pf=0;this.timeFrames=ROUND.time*60;this.hitstop=0;this.superFlash=0;this.superOwner=null;this.shake=0;this.flash=0;this.winner=null;this.timedOut=false;
   for(const f of this.fighters){f.reset();f.input.clear();if(f.sc)f.sc.roundTaken=0}
   if(this.story){this.story.begin();this.timeFrames=1e9}
   this.melee=this.meleeOn?{stocks:this.meleeStocks}:null;this.camera.melee=!!this.melee;   // Melee: Stocks statt Runden, keine Wände, offene Plattform
@@ -94,6 +94,7 @@ export class Game{
    if(keep)F.tail=0;else F.tail++;if(F.tail>COMBO_FINISH.tail||F.t>(sky?360:COMBO_FINISH.max)||(this.phase!=='fight'&&this.phase!=='intro'))this.fin=null}
   switch(this.phase){
    case'intro':this.pf++;for(const f of this.fighters){f.sf++;f.updateAnim()}
+    if(this.pf===this.introLen()-75)this.sfx('ui_gunshot',{vol:.8});   // Startschuss 75 Frames (1,25 s) vor Kampfbeginn, kurz nach FIGHT!-Einblendung
     if(this.pf>=this.introLen()){this.phase='fight';this.pf=0;for(const f of this.fighters)f.input.clear()}break;
    case'fight':this.simulate(true);if(--this.timeFrames<=0&&this.phase==='fight')this.timeUp();break;
    case'ko':this.pf++;if(this.pf<70&&this.frame%2)break;this.simulate(false);if(this.pf>=ROUND.ko)this.endRound();break;

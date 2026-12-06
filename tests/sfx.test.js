@@ -9,7 +9,7 @@ const names=l=>l.map(x=>x[0]);
 {const used=new Set();const add=l=>l.forEach(x=>used.add(x[0]));
  for(const k in BASE_MOVES){const m=BASE_MOVES[k];if(!m.box)continue;add([swingSound(m)]);add(hitSounds(m,{}));add(hitSounds(m,{launch:true}))}
  add(hitSounds({dmg:70,multi:4,super:true,anim:'special'},{launch:true}));add(hitSounds({dmg:70},{proj:true}));add(hitSounds({dmg:30},{proj:true}));
- for(const n of['ui_round_start','whoosh_heavy','hitstop_freeze','ko_hit','fw_finale','fw_rocket','parry_clang','block_guard','dash','dodge','whiff_miss','ground_slam','body_fall','land','heavy_hit_full','heavy_hit_impact','heavy_hit_sweetener','hit_critical'])used.add(n);
+ for(const n of['ui_round_start','ui_gunshot','ui_pack_rip','ui_coin_drop','whoosh_heavy','hitstop_freeze','ko_hit','fw_finale','fw_rocket','parry_clang','block_guard','dash','dodge','whiff_miss','ground_slam','body_fall','land','heavy_hit_full','heavy_hit_impact','heavy_hit_sweetener','hit_critical'])used.add(n);
  for(let h=2;h<=9;h++)used.add(comboStep(h));
  for(const n of used)assert.ok(fs.existsSync(path.join(root,'sfx',n+'.ogg')),'fehlt: sfx/'+n+'.ogg');ok(used.size+' verwendete Sounds vorhanden')}
 // 2) Zuordnung Art/Stärke

@@ -14,7 +14,7 @@ const RES={ticket:{t:'HAUPTGEWINN  ·  H!T x3  ·  TICKET',col:'#ffe27a'},code25
 const STOPS=[2200,3000,3800];   // langsam auslaufende Walzen mit Spannungsbogen (Reihenfolge 0/1/2)
 const PANEL={x:24,y:104,w:912,h:390};
 export const slotInR=(r,x,y)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
-export const slotOpenRect=()=>({x:180,y:16,w:140,h:28});
+export const slotOpenRect=()=>({x:196,y:16,w:140,h:28});
 export const slotSpinRect=()=>({x:W/2-140,y:424,w:280,h:40});
 export const slotBackRect=()=>({x:W/2-80,y:H-56,w:160,h:28});
 export const slotBonusRect=i=>{const w=190,h=210,gap=24,x0=W/2-(w*3+gap*2)/2;return{x:x0+i*(w+gap),y:190,w,h}};

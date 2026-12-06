@@ -125,12 +125,13 @@ export class Hud {
     const src = g && g.canvas;
     if (!src || typeof document === 'undefined') return;
     if (!this.backdrop) this.backdrop = document.createElement('canvas');
-    if (this.backdrop.width !== src.width || this.backdrop.height !== src.height) {
-      this.backdrop.width = src.width; this.backdrop.height = src.height;
+    const tw = Math.max(1, Math.round(src.width / 2)), th = Math.max(1, Math.round(src.height / 2));   // halbe Auflösung: Momentaufnahme + späterer Blur werden ~4x billiger; der Blur auf den Gläsern schluckt den Unterschied (INP)
+    if (this.backdrop.width !== tw || this.backdrop.height !== th) {
+      this.backdrop.width = tw; this.backdrop.height = th;
       this.backdropCtx = this.backdrop.getContext('2d');
     }
     const c = this.backdropCtx;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, src.width, src.height); c.drawImage(src, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tw, th); c.imageSmoothingEnabled = true; c.drawImage(src, 0, 0, tw, th);
     this.backdropW = this.W; this.backdropH = this.H; this.backdropAt = Date.now();
   }
   backdropBlur(g, x, y, w, h, corner, flip = false, amount = 9, pathFn = null, sat = 1.3) {
@@ -143,9 +144,27 @@ export class Hud {
     g.save();
     if (pathFn) pathFn(); else this.kChamfer(g, x, y, w, h, corner, flip);
     g.clip();
-    g.filter = `blur(${amount}px) saturate(${sat})`;
-    g.globalAlpha = .92;
-    g.drawImage(this.backdrop, bx * k, by * k, bw * k, bh * k, bx, by, bw, bh);
+    const tr = g.getTransform ? g.getTransform() : null;
+    const SS = tr && tr.b === 0 && tr.c === 0 && tr.a > 0 ? tr.a : 0;
+    if (SS && typeof document !== 'undefined') {
+      // Blur nur in halber Zielauflösung rechnen und danach glatt hochskalieren: Filterkosten ~1/4, durch den Blur praktisch gleich aussehend (INP)
+      if (!this._bbt) this._bbt = document.createElement('canvas');
+      const tw = Math.max(1, Math.ceil(bw * SS / 2)), th = Math.max(1, Math.ceil(bh * SS / 2));
+      if (this._bbt.width !== tw || this._bbt.height !== th) { this._bbt.width = tw; this._bbt.height = th; }
+      const tc = this._bbt.getContext('2d');
+      tc.setTransform(1, 0, 0, 1, 0, 0);
+      tc.globalAlpha = 1; tc.imageSmoothingEnabled = true;
+      tc.clearRect(0, 0, tw, th);
+      tc.filter = `blur(${amount * SS / 2}px) saturate(${sat})`;
+      tc.drawImage(this.backdrop, bx * k, by * k, bw * k, bh * k, 0, 0, tw, th);
+      tc.filter = 'none';
+      g.globalAlpha = .92;
+      g.drawImage(this._bbt, bx, by, bw, bh);
+    } else {
+      g.filter = `blur(${amount}px) saturate(${sat})`;
+      g.globalAlpha = .92;
+      g.drawImage(this.backdrop, bx * k, by * k, bw * k, bh * k, bx, by, bw, bh);
+    }
     g.restore();
     g.filter = 'none';
   }
@@ -764,6 +783,43 @@ export class Hud {
     glow = null,
     weight = "500",
   ) {
+    // Glow-Texte als Sprite cachen (INP): das shadowBlur-gefüllte FillText ist teuer und wird sonst jeden Frame neu gerendert
+    const tr = glow && g.getTransform ? g.getTransform() : null;
+    if (tr && tr.b === 0 && tr.c === 0 && tr.a > 0 && g.textBaseline === "alphabetic" && typeof document !== "undefined" && (!document.fonts || document.fonts.status === "loaded")) {
+      const SS = Math.round(tr.a * 2) / 2, fam = this._fam || F_UI;
+      const key = [s, size, col, glow, sp, weight, fam, SS].join("|");
+      if (!this._labSpc) this._labSpc = new Map();
+      let spr = this._labSpc.get(key);
+      try {
+      if (!spr) {
+        const blur = size * 0.8, pad = Math.ceil(blur) + 3;
+        g.save();
+        g.font = `${weight} ${size}px ${fam}`;
+        if ("letterSpacing" in g) g.letterSpacing = sp + "px";
+        const twd = g.measureText(s).width;
+        g.restore();
+        const baseY = pad + Math.ceil(size * 1.05), Wpx = Math.ceil(twd) + pad * 2, Hpx = baseY + Math.ceil(size * 0.5) + pad;
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.ceil(Wpx * SS)); cv.height = Math.max(1, Math.ceil(Hpx * SS));
+        const c = cv.getContext("2d");
+        c.setTransform(SS, 0, 0, SS, 0, 0);
+        c.font = `${weight} ${size}px ${fam}`;
+        c.textAlign = "left"; c.textBaseline = "alphabetic";
+        if ("letterSpacing" in c) c.letterSpacing = sp + "px";
+        c.shadowColor = glow; c.shadowBlur = blur;
+        c.fillStyle = col;
+        c.fillText(s, pad, baseY);
+        spr = { cv, tw: twd, pad, baseY, W: Wpx, H: Hpx };
+        this._labSpc.set(key, spr);
+        if (this._labSpc.size > 300) this._labSpc.delete(this._labSpc.keys().next().value);
+      }
+      const dx = align === "center" ? x - spr.tw / 2 : align === "right" ? x - spr.tw : x;
+      g.save();
+      g.drawImage(spr.cv, dx - spr.pad, y - spr.baseY, spr.W, spr.H);
+      g.restore();
+      return;
+      } catch (e) { /* Sprite nicht verfügbar -> direkter FillText-Pfad unten */ }
+    }
     g.save();
     g.font = `${weight} ${size}px ${this._fam || F_UI}`;
     g.textAlign = align;

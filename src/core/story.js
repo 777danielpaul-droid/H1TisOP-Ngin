@@ -109,7 +109,7 @@ export class Story{
   if(e.mix){const L=e.mix.map(([id,n])=>Array.from({length:n},()=>id));let i=0;while(L.some(a=>a.length))for(const a of L)if(a.length){this.queue.push({side:i++%2?-1:1,elite:false,id:a.shift()})}}   // gemischt: reihum aus jeder Gruppe, Seiten im Wechsel
   else for(let i=0;i<e.n;i++)this.queue.push({side:i%2?-1:1,elite:false});
   if(e.boss)this.queue.splice(e.at===undefined?2:e.at,0,{side:1,elite:true,id:e.boss===1?'mantisAlpha':e.boss});
-  this.cap=Math.min(this.cfg.cap,this.cfg.capBase+this.enc);this.sd=30;this.msg={t:170,title:e.title,say:e.say};this.g.sfx('ui_round_start',{vol:.7});
+  this.cap=Math.min(this.cfg.cap,this.cfg.capBase+this.enc);this.sd=30;this.msg={t:170,title:e.title,say:e.say};this.g.sfx('ui_gunshot',{vol:.7});
   if(this.finale&&e===this.encs[this.encs.length-1])this.g.arena.setStoryWall(this.l,this.finale.x);
   if(typeof e.boss==='string')this.cineStart(e.boss,'pre')}   // Endgegner-Arena: Gebäude mit brechbarer Außenwand am rechten Rand
  // Boss-Sequenz (Video + Dialog, core/bosscine.js): vor dem Bosskampf (je Boss nur beim ersten Mal in diesem Lauf, nach einem Neustart am Checkpoint geht es direkt los) und nach dem Sieg; solange sie läuft, steht das Spiel still

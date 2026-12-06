@@ -91,7 +91,7 @@ export function uiHalo(g,hud,r,col,gh,corner=10){
 
 // Einziger Knopf-Typ: Laser-Glas wie die Modus-Leiste der Charakterwahl.
 export function uiButton(g,hud,x,y,w,h,label,o={}){
- hud.kBtn(g,x,y,w,h,label,{col:o.col||UI_COL,on:!!o.on,dim:!!o.dim,al:o.al==null?1:o.al,t:o.t||0,size:o.size||12,flip:!!o.flip})}
+ hud.kBtn(g,x,y,w,h,label,{col:o.col||UI_COL,on:!!o.on,dim:!!o.dim,al:o.al==null?1:o.al,t:o.t||0,size:o.size||12,flip:!!o.flip,hot:!!o.hot})}
 
 // Überschrift im Select-Stil.
 export function uiHeading(g,hud,text,x,y,size=13,t=0,col=UI_MINT,sub=null){

@@ -17,3 +17,8 @@ You CAN'T:
   own original sound files.
 
 This license is non-exclusive and is provided "as is" without warranty.
+
+Additional sound:
+- ui_gunshot.ogg (Rundenstart-Schuss): converted from "dragon-studio-gunshot-511311.mp3" (Dragon Studio, via Pixabay), added 05.12.2026.
+- ui_pack_rip.ogg (Booster aufreißen): converted from "tanweraman-paper-rip-fast-252617.mp3" (Tanweraman, via Pixabay), added 05.12.2026.
+- ui_coin_drop.ogg (Münz-Preis beim Boosteröffnen): converted from "freesound_gamestudio-drop-coin-384921.mp3" (freesound_gamestudio, via Pixabay), added 05.12.2026.

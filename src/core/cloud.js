@@ -145,3 +145,20 @@ const CL_MSG={invalid_credentials:'E-Mail oder Passwort stimmt nicht.',user_alre
  P0001:'Der Server hat das abgelehnt: Werte nicht möglich oder zu schnell hintereinander gespeichert. Bitte kurz warten und noch einmal versuchen.'};   // P0001 = Prüfung in der Datenbank (supabase/migrations: Spielstand, Highscore)
 export const cloudMessage=code=>CL_MSG[code]||'Das hat nicht geklappt ('+(code||'Fehler')+').';
 export const cloudCheck=(email,pw)=>!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email)?'bad_email':pw.length<8||pw.length>72?'bad_pw':'';
+
+// ---- Frame-Pool des Editors (nur auf Wunsch): zugeschnittene Frames je Konto in der Tabelle framepool (supabase/migrations/20261205000000_framepool.sql) ----
+export const CL_POOL_MAX=500,CL_POOL_IMG=600000;
+export function cloudPoolClean(r){if(!r||typeof r!=='object')return null;const id=String(r.id||''),img=String(r.img||'');
+ if(!/^[a-f0-9]{16}$/.test(id)||img.length>CL_POOL_IMG||!/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(img))return null;
+ const n=(v,a,b)=>{v=Math.round(+v);return Number.isFinite(v)&&v>=a&&v<=b?v:null},w=n(r.w,1,4096),h=n(r.h,1,4096),ox=n(r.ox,-4096,4096),oy=n(r.oy,-4096,4096);
+ if(w==null||h==null||ox==null||oy==null)return null;return{id,label:String(r.label||'').slice(0,60),w,h,ox,oy,img}}
+const clPoolTok=async()=>{if(!clCfg())throw clErr('nocfg');const t=await clToken();if(!t)throw clErr('nosession');return t};
+export async function cloudPoolList(){const tok=await clPoolTok();
+ const j=await clFetch('/rest/v1/framepool?select=id,label,w,h,ox,oy,img&order=created_at.asc&limit='+CL_POOL_MAX,{token:tok});
+ return(Array.isArray(j)?j:[]).map(cloudPoolClean).filter(Boolean)}
+export async function cloudPoolPut(rows){const tok=await clPoolTok(),ok=(Array.isArray(rows)?rows:[]).map(cloudPoolClean).filter(Boolean);if(!ok.length)return 0;
+ await clFetch('/rest/v1/framepool?on_conflict=user_id,id',{method:'POST',token:tok,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:ok});return ok.length}
+export async function cloudPoolDelete(id){const tok=await clPoolTok();if(!/^[a-f0-9]{16}$/.test(String(id)))throw clErr('bad_id');
+ await clFetch('/rest/v1/framepool?id=eq.'+id,{method:'DELETE',token:tok,headers:{Prefer:'return=minimal'}})}
+export function cloudPoolError(e){const c=e&&e.code;return c==='nocfg'?'Die Cloud ist nicht eingerichtet (supabase.config.json).':c==='nosession'?'Du bist nicht angemeldet (Konto im Startmenü).':c==='network'?'Keine Verbindung zur Cloud.'
+ :c==='42P01'||c==='PGRST205'?'Die Cloud-Tabelle fehlt noch – einmal ./supabase-setup.sh ausführen.':c==='42501'||c==='403'?'Nicht erlaubt (Limit von 500 Frames erreicht?).':'Fehler ('+(c||'unbekannt')+').'}

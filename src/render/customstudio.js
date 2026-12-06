@@ -3,8 +3,10 @@ import{CUS_SHEETS,CUS_ANIMS,CUS_ANIM_LABELS,CUS_ATLAS_W,CUS_STAND_H,CUS_AIR_CENT
  cusCleanMoves,cusCleanProps,cusFrameGeom,cusMoveAnims,cusMoveImgs,cusMoveName,cusNewId,cusPlanImage,cusPlanMoveSheet,cusMvMove,cusMvRemove,cusMvInsert,cusMvReplace,cusMasterPrompt,cusSheetKeyFromName,cusGalleryGroups,cusIsAirVariant,cusFrameGroup,CUS_BASE_SHEETS}from'../core/custom.js';
 import{registerSpriteChar,SPRITE_CHARS,sheet}from'./sprites.js';
 import{mountPanelFx}from'./panelfx.js';
+import{buildAiPane}from'./aistudio.js';
 import{ovrAll,ovrSet,ovrReset,ovrHas,ovrSpriteAnims}from'../core/overrides.js';
 import{isLocalDev}from'../core/devhost.js';
+import{cloudOn,cloudUser,cloudPoolList,cloudPoolPut,cloudPoolDelete,cloudPoolError,CL_POOL_IMG}from'../core/cloud.js';
 // Eigene Figur: Editor-Fenster (Upload der Sprite-Sheets, Vorschau, Werte, Speichern). Die Bildverarbeitung läuft komplett im Browser, gespeichert wird in IndexedDB.
 // Reiter „Einzelne Moves“ (Move-Editor): jede Attacke/Bewegung bekommt eigene Frames (Sheet oder Einzelbilder), einzelne Frames sind austauschbar, löschbar und umsortierbar; Logik in core/custom.js (cusPlanMoveSheet, cusPlanImage, cusMoveAnims …).
 // Logik (Hintergrund, Raster, Maßstab, Animationen): core/custom.js. Draußen nutzbar: studioOpen / studioIsOpen / studioLoadSaved / studioDelete / studioHas.
@@ -119,6 +121,13 @@ const STUDIO=(()=>{
    if(plan.error)out.error=plan.error;else for(const f of plan.frames)out.frames.push({name:f.name,ox:f.ox,oy:f.oy,canvas:cropScale(c,f)});
    c.width=c.height=0}catch(e){out.error=String(e&&e.message||e)}
   return out}
+ // ---- KI-Designer (Reiter „KI-Designer“, Logik in core/ai-*.js, Oberfläche in render/aistudio.js) ----
+ // Neue Figur für ein KI-Ergebnis anlegen: bestehende Figuren bleiben unberührt, bei ungespeicherten Änderungen wird gefragt
+ function aiBegin(profile,desc){if(S.dirty&&!confirm('Die aktuelle Figur hat ungespeicherte Änderungen. Für die KI-Figur wird eine NEUE Figur angelegt – deine gespeicherten Figuren bleiben erhalten, ungespeicherte Änderungen an dieser gehen aber verloren. Fortfahren?'))return false;
+  newFig(true);S.profile={...S.profile,...cusClean(profile)};S.desc=desc;syncUi();return true}
+ // Sheet prüfen wie beim normalen Import (Hintergrund entfernen, Raster/Zellen) – ohne es schon in die Figur zu übernehmen
+ async function validateSheet(key,blob){try{const{c,x,w,h}=await decode(blob),id=x.getImageData(0,0,w,h);cusKeyOut(id.data,w,h);const plan=cusPlanSheet(key,id.data,w,h);c.width=c.height=0;
+   return plan.error?{ok:false,error:plan.error}:{ok:true,notes:plan.notes||[]}}catch(e){return{ok:false,error:String(e&&e.message||e)}}}
  function pack(list){const by=new Map();for(const f of list){if(!by.has(f.canvas))by.set(f.canvas,[]);by.get(f.canvas).push(f)}   // Frames mit demselben Bild (Luft-Varianten) teilen sich eine Stelle im Atlas
   const items=[...by.keys()].sort((a,b)=>b.height-a.height);let x=0,y=0,rh=0;const pos=[];
   for(const c of items){const w=c.width,h=c.height;if(x+w>CUS_ATLAS_W){x=0;y+=rh+2;rh=0}pos.push([c,x,y]);x+=w+2;rh=Math.max(rh,h)}
@@ -131,7 +140,9 @@ const STUDIO=(()=>{
   for(const sh of CUS_SHEETS){const f=S.files[sh.key];if(!f){delete S.cache[sh.key];continue}
    if(!S.cache[sh.key]||S.cache[sh.key].file!==f){S.cache[sh.key]={file:f,pending:true};refreshSlots();await tick();if(my!==S.gen)return;
     S.cache[sh.key]=await processSheet(sh.key,f);if(my!==S.gen)return;refreshSlots()}}
-  repack();S.ready=true;refreshAll();setStatus('')}
+  repack();S.ready=true;refreshAll();
+  {const bad=[],warn=[];for(const sh of CUS_SHEETS){const c=S.cache[sh.key];if(!c||c.pending)continue;if(c.error)bad.push(sh.label+': '+c.error);else if(c.notes&&c.notes.length)warn.push(sh.label+': '+c.notes[0])}
+   const more=n=>n>1?` (+${n-1} weitere im Reiter „Sheets“)`:'';setStatus(bad.length?'Fehler – '+bad[0]+more(bad.length):warn.length?'Hinweis – '+warn[0]+more(warn.length):'',!!bad.length)}}
  const schedule=()=>{S.dirty=true;S.sprDirty=true;clearTimeout(S.timer);S.timer=setTimeout(rebuild,250)};
  function setFile(key,file){if(file)S.files[key]=file;else delete S.files[key];schedule();refreshSlots()}
  function addFiles(list){S.loose=[];let first=null;
@@ -234,19 +245,55 @@ const STUDIO=(()=>{
  function adjInput(fn){const key=S.mv.key,sel=S.mv.sel;return enqueue(async()=>{await prepare();const snap=S.adjSnap||JSON.stringify(S.moves);S.adjSnap=snap;bake(key);const f=S.moves[key].frames[sel];if(!f)return;fn(f);schedulePack()},true)}
  function adjDone(){return enqueue(()=>{if(S.adjSnap){S.undo.push(S.adjSnap);if(S.undo.length>40)S.undo.shift();S.redo=[];S.adjSnap=null;refreshMoves()}},true)}
  function setTab(t){const u=S.ui;S.tab=t;u.paneS.classList.toggle('hidden',t!=='sheets');u.paneM.classList.toggle('hidden',t!=='moves');u.tabS.classList.toggle('on',t==='sheets');u.tabM.classList.toggle('on',t==='moves');
+  if(u.paneA){u.paneA.classList.toggle('hidden',t!=='ai');u.tabA.classList.toggle('on',t==='ai');if(t==='ai')S.ai.onShow()}
   if(t==='moves'){setStatus('Bereite Moves vor …');prepare().then(()=>{setStatus('');refreshAll()}).catch(e=>setStatus(String(e&&e.message||e),1))}else refreshAll()}
  function drawThumb(cv,name){const A=curr(),g=cv.getContext('2d'),f=A&&A.frames[name];g.clearRect(0,0,cv.width,cv.height);if(!f)return;
   const k=Math.min((cv.width-4)/f.w,(cv.height-4)/f.h,1);g.imageSmoothingQuality='high';g.drawImage(A.img,f.x,f.y,f.w,f.h,(cv.width-f.w*k)/2,(cv.height-f.h*k)/2,f.w*k,f.h*k)}
  function hlFrame(i){const u=S.ui;if(!u||!u.mv||S.mv.hl===i)return;S.mv.hl=i;u.mv.th.forEach((d,k)=>d.classList.toggle('play',k===i))}
  // ---- Galerie: alle Frames des Original-Atlas der Spielfigur, nach Sheet gruppiert; Klick = in den gewählten Move einfügen oder den gewählten Frame ersetzen ----
-function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&origSet(sid);if(!v)return;v.galbody.innerHTML='';S.galFor=null;if(!O)return;let n=0;
-  for(const g of cusGalleryGroups(O.S.meta.frames,sid)){const d=el('div','mv-gg'),row=el('div','mv-galrow');d.appendChild(el('div','st-h',esc(g.label)+(g.label!==g.key?' <small>('+esc(g.key)+')</small>':'')));
+const poolSheets=()=>CUS_SHEETS.filter(sh=>{const c=S.cache[sh.key];return c&&c.frames&&c.frames.length});
+ const gallerySig=()=>(S.base?sprOf(S.base):'')+'|'+poolSheets().map(sh=>sh.key+S.cache[sh.key].frames.length).join(',')+'|c'+(S.cloud?S.cloud.map(f=>f.id).join(''):'').length;
+ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&origSet(sid);if(!v)return;v.galbody.innerHTML='';S.galFor=null;let n=0;
+  for(const sh of poolSheets()){const c=S.cache[sh.key],d=el('div','mv-gg'),row=el('div','mv-galrow');d.appendChild(el('div','st-h','Dein Sheet: '+esc(sh.label)));   // Frame-Pool: alle Frames der hochgeladenen Sheets
+   c.frames.forEach((f,i)=>{const src=f.canvas,cv=document.createElement('canvas');cv.width=48;cv.height=58;const b=el('button','mv-gth');b.title=sh.label+' · Frame '+(i+1);b.dataset.sheet=sh.key;b.dataset.i=i;b.appendChild(cv);
+    const k=Math.min(46/src.width,56/src.height,1),g2=cv.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(src,0,0,src.width,src.height,(48-src.width*k)/2,(58-src.height*k)/2,src.width*k,src.height*k);row.appendChild(b);n++});
+   d.appendChild(row);v.galbody.appendChild(d)}
+  if(S.cloud&&S.cloud.length){const d=el('div','mv-gg'),row=el('div','mv-galrow');d.appendChild(el('div','st-h','Cloud-Pool (gesichert)'));   // aus der Cloud geladene Frames
+   for(const f of S.cloud){const src=f.canvas,cv=document.createElement('canvas');cv.width=48;cv.height=58;const b=el('button','mv-gth');b.title=f.label||'Cloud-Frame';b.dataset.cloud=f.id;b.appendChild(cv);
+    const k=Math.min(46/src.width,56/src.height,1),g2=cv.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(src,0,0,src.width,src.height,(48-src.width*k)/2,(58-src.height*k)/2,src.width*k,src.height*k);row.appendChild(b);n++}
+   d.appendChild(row);v.galbody.appendChild(d)}
+  if(O)for(const g of cusGalleryGroups(O.S.meta.frames,sid)){const d=el('div','mv-gg'),row=el('div','mv-galrow');d.appendChild(el('div','st-h',esc(g.label)+(g.label!==g.key?' <small>('+esc(g.key)+')</small>':'')));
    for(const nm of g.names){const f=O.S.meta.frames[nm],cv=document.createElement('canvas');cv.width=48;cv.height=58;const b=el('button','mv-gth');b.title=nm;b.dataset.n=nm;b.appendChild(cv);
     const k=Math.min((cv.width-2)/f.w,(cv.height-2)/f.h,1),g2=cv.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(O.S.img,f.x,f.y,f.w,f.h,(cv.width-f.w*k)/2,(cv.height-f.h*k)/2,f.w*k,f.h*k);row.appendChild(b);n++}
    d.appendChild(row);v.galbody.appendChild(d)}
-  v.galn.textContent='('+n+' Frames)';S.galFor=sid}
- function galPick(name){const key=S.mv.key,m=S.ui.mv.gal.querySelector('[name=mv-galmode]:checked'),mode=m?m.value:'ins';
-  return edit(()=>{const nf=takeOrig(name);if(!nf)return false;const o=bake(key);if(!o)return false;const i=Math.max(0,Math.min(S.mv.sel,o.frames.length-1));
+  v.galn.textContent='('+n+' Frames)';S.galFor=gallerySig()}
+ function takeSheet(key,i){const c=S.cache[key],f=c&&c.frames&&c.frames[i];if(!f||!f.canvas.width)return null;const w=f.canvas.width,h=f.canvas.height,cv=mk(w,h);cv.getContext('2d').drawImage(f.canvas,0,0);const img=cusNewId();S.imgs[img]={canvas:cv};
+  return{id:cusNewId(),img,w,h,ox:f.ox,oy:f.oy,air:f.ox===Math.floor(-w/2)&&f.oy===-(CUS_AIR_CENTER+(h>>1)),adj:{...CUS_ADJ_DEFAULT}}}
+ // ---- Frame-Pool in der Cloud (nur auf Wunsch: „Sichern“ / „Laden“, Konto nötig) ----
+ function takeCloud(id){const f=(S.cloud||[]).find(x=>x.id===id);if(!f)return null;const w=f.canvas.width,h=f.canvas.height,cv=mk(w,h);cv.getContext('2d').drawImage(f.canvas,0,0);const img=cusNewId();S.imgs[img]={canvas:cv};
+  return{id:cusNewId(),img,w,h,ox:f.ox,oy:f.oy,air:f.ox===Math.floor(-w/2)&&f.oy===-(CUS_AIR_CENTER+(h>>1)),adj:{...CUS_ADJ_DEFAULT}}}
+ const cloudGuard=()=>{if(!cloudOn()){setStatus('Die Cloud ist in dieser Version nicht eingerichtet.',1);return false}if(!cloudUser()){setStatus('Zum Sichern oder Laden bitte zuerst im Startmenü anmelden (Konto).',1);return false}return true};
+ const frameHash=async blob=>{const d=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return[...new Uint8Array(d).slice(0,8)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+ const blobUrl=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Lesefehler'));r.readAsDataURL(blob)});
+ async function cloudUpload(){if(!cloudGuard())return;const list=[];for(const sh of poolSheets())S.cache[sh.key].frames.forEach((f,i)=>list.push({sh,f,i}));
+  if(!list.length){setStatus('Keine Frames zum Sichern – lade zuerst Sheets hoch (Reiter „Sheets“).',1);return}
+  setStatus(`Sichere ${list.length} Frames …`);
+  try{const rows=[];let big=0;for(const{sh,f,i}of list){const blob=await toBlob(f.canvas),url=await blobUrl(blob);if(url.length>CL_POOL_IMG){big++;continue}
+    rows.push({id:await frameHash(blob),label:(sh.label+' · '+(i+1)).slice(0,60),w:f.canvas.width,h:f.canvas.height,ox:Math.round(f.ox),oy:Math.round(f.oy),img:url})}
+   const uniq=[...new Map(rows.map(r=>[r.id,r])).values()];for(let k=0;k<uniq.length;k+=15)await cloudPoolPut(uniq.slice(k,k+15));
+   setStatus(`${uniq.length} Frames in der Cloud gesichert`+(big?` · ${big} zu groß, übersprungen`:'')+' – mit „Laden“ holst du sie jederzeit zurück.')}
+  catch(e){setStatus('Sichern fehlgeschlagen: '+cloudPoolError(e),1)}}
+ async function cloudDownload(){if(!cloudGuard())return;setStatus('Lade Pool aus der Cloud …');
+  try{const rows=await cloudPoolList(),out=[];
+   for(const r of rows){try{const u8=Uint8Array.from(atob(r.img.slice(r.img.indexOf(',')+1)),c=>c.charCodeAt(0)),bm=await createImageBitmap(new Blob([u8],{type:/png;/.test(r.img.slice(0,24))?'image/png':'image/webp'})),cv=mk(bm.width,bm.height);
+     cv.getContext('2d').drawImage(bm,0,0);if(bm.close)bm.close();out.push({id:r.id,label:r.label,ox:r.ox,oy:r.oy,canvas:cv})}catch(e){}}
+   S.cloud=out;S.galFor=null;refreshMoves();setStatus(out.length?`${out.length} Frames aus der Cloud geladen – im Frame-Pool unter „Cloud-Pool“.`:'Dein Cloud-Pool ist noch leer – erst mit „Sichern“ Frames hochladen.')}
+  catch(e){setStatus('Laden fehlgeschlagen: '+cloudPoolError(e),1)}}
+ async function cloudRemove(id,name){if(!cloudGuard())return;if(!confirm('„'+name+'“ aus deinem Cloud-Pool löschen?'))return;
+  try{await cloudPoolDelete(id);S.cloud=(S.cloud||[]).filter(f=>f.id!==id);S.galFor=null;refreshMoves();setStatus('Frame aus dem Cloud-Pool gelöscht.')}catch(e){setStatus('Löschen fehlgeschlagen: '+cloudPoolError(e),1)}}
+ function galPick(btn){const name=btn.dataset.sheet||btn.dataset.cloud?btn.title:btn.dataset.n,key=S.mv.key,m=S.ui.mv.gal.querySelector('[name=mv-galmode]:checked'),mode=m?m.value:'ins';
+  if(mode==='del'){if(btn.dataset.cloud)return cloudRemove(btn.dataset.cloud,name);setStatus('„Cloud-Frame löschen“ gilt nur für Frames aus dem Cloud-Pool.',1);return}
+  return edit(()=>{const nf=btn.dataset.cloud?takeCloud(btn.dataset.cloud):btn.dataset.sheet?takeSheet(btn.dataset.sheet,+btn.dataset.i):takeOrig(name);if(!nf)return false;const o=bake(key);if(!o)return false;const i=Math.max(0,Math.min(S.mv.sel,o.frames.length-1));
    if(mode==='repl'&&o.frames[i]){o.frames=cusMvReplace(o.frames,i,nf);S.mv.sel=i;setStatus(`Frame ${i+1} von „${CUS_ANIM_LABELS[key]}“ durch „${name}“ ersetzt`)}
    else{if(o.frames.length>=CUS_MAX_MOVE_FRAMES){setStatus(`Obergrenze von ${CUS_MAX_MOVE_FRAMES} Frames erreicht`,1);return false}const at=o.frames.length?i+1:0;o.frames=cusMvInsert(o.frames,at,nf);S.mv.sel=at;setStatus(`„${name}“ als Frame ${at+1} in „${CUS_ANIM_LABELS[key]}“ eingefügt`)}
    S.mv.hold=true})}
@@ -269,7 +316,7 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   for(const op of v.to.options)op.disabled=op.value===key;if(v.to.value===key)v.to.value=CUS_MOVE_KEYS.find(k=>k!==key);
   v.cols.value=S.mv.cols;v.rows.value=S.mv.rows;v.calib.checked=S.mv.calib;v.auto.checked=S.mv.auto;{const sp=CUS_MOVE_SPECS[key];v.rec.innerHTML=sp?`Empfohlenes Sheet für <b>${esc(CUS_ANIM_LABELS[key])}</b>: ${sp.c}×${sp.r} Zellen – Zelle 1 = neutrale Haltung (Kalibrierung), Zelle 2–${sp.c*sp.r} = der Move. <b>Prompt kopieren</b> erzeugt den fertigen Text für Gemini. Fertiges Sheet hierher ziehen: Raster und Zuschnitt werden automatisch erkannt. Mehrere Dateien mit passendem Namen (punch.png, hyper.png, duck-schlag.png …) landen gleich im richtigen Move.`:''}v.append.checked=!!S.mv.append;
   v.root.querySelectorAll('[name=mv-mode]').forEach(r=>r.checked=r.value===S.mv.mode);v.root.querySelectorAll('.mv-opt').forEach(s=>s.classList.toggle('hidden',s.dataset.m!==S.mv.mode));
-  {const G=!!OA;v.gal.classList.toggle('hidden',!G);if(G&&v.gal.open&&S.galFor!==sprOf(S.base))fillGallery()}}
+  {const G=!!OA||poolSheets().length>0||!!(S.cloud&&S.cloud.length);v.gal.classList.toggle('hidden',!G);if(G&&v.gal.open&&S.galFor!==gallerySig())fillGallery()}}
  function applySpec(k){const sp=CUS_MOVE_SPECS[k];if(sp){S.mv.cols=sp.c;S.mv.rows=sp.r}}   // empfohlenes Raster des Moves vorbelegen
  function selectMove(k){S.mv.key=k;S.mv.sel=0;S.mv.hold=false;applySpec(k);refreshMoves();const u=S.ui;if(u.anim.querySelector(`option[value="${k}"]`))u.anim.value=k}
  function buildMoves(m,u){const P=u.paneM,v=u.mv={chips:{},th:[],root:P};
@@ -281,8 +328,9 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
     <button id="mv-pick">Datei(en) wählen …</button><button id="mv-prompt" title="Fertiger Text für Gemini: erzeugt das passende Sheet für diesen Move (Figurenbeschreibung unten bei „So entstehen gute Sheets“)">Prompt kopieren</button><button id="mv-reset" class="warn" title="Eigene Frames dieses Moves verwerfen (zurück auf Sheet bzw. Behelf)">Zurücksetzen</button></div>
    <div class="mv-rec st-sm" id="mv-rec"></div>
    <div class="mv-strip" id="mv-strip"></div>
+   <div class="mv-cloudbar"><button id="mv-cloud-up" title="Alle Frames deiner hochgeladenen Sheets in deiner Cloud sichern (optional, Konto nötig)">Sichern</button><button id="mv-cloud-down" title="Deinen gesicherten Frame-Pool aus der Cloud holen">Laden</button></div>
    <details class="mv-gal hidden" id="mv-gal"><summary>Frames aus den Sheets dieser Figur <span id="mv-galn" class="st-sm"></span></summary>
-    <div class="mv-tools"><span>Klick auf ein Bild:</span><label><input type="radio" name="mv-galmode" value="ins" checked> hinter dem gewählten Frame einfügen (erweitern)</label><label><input type="radio" name="mv-galmode" value="repl"> den gewählten Frame ersetzen</label></div>
+    <div class="mv-tools"><span>Klick auf ein Bild:</span><label><input type="radio" name="mv-galmode" value="ins" checked> hinter dem gewählten Frame einfügen (erweitern)</label><label><input type="radio" name="mv-galmode" value="repl"> den gewählten Frame ersetzen</label><label><input type="radio" name="mv-galmode" value="del"> Cloud-Frame löschen</label></div>
     <div class="mv-galbody" id="mv-galbody"></div></details>
    <div class="mv-tools"><button id="mv-left" title="Frame nach links">◀</button><button id="mv-right" title="Frame nach rechts">▶</button><button id="mv-repl">Ersetzen …</button><button id="mv-ins">Einfügen …</button><button id="mv-dup">Duplizieren</button><button id="mv-del" class="warn">Löschen</button>
     <span class="mv-sp"></span><button id="mv-undo" title="Letzte Änderung rückgängig (Strg+Z)">↶</button><button id="mv-redo" title="Wiederholen (Strg+Y)">↷</button></div>
@@ -322,7 +370,8 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   // Streifen: auswählen, ziehen = verschieben, Bild darauf ziehen = ersetzen
   const th=e=>e.target.closest&&e.target.closest('.mv-th');
   v.strip.addEventListener('click',e=>{const d=th(e);if(!d)return;S.mv.sel=+d.dataset.i;S.mv.hold=true;refreshMoves()});
-  v.gal.addEventListener('toggle',()=>{if(v.gal.open)fillGallery()});v.galbody.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mv-gth');if(b)galPick(b.dataset.n)});
+  P.querySelector('#mv-cloud-up').onclick=()=>cloudUpload();P.querySelector('#mv-cloud-down').onclick=()=>cloudDownload();
+  v.gal.addEventListener('toggle',()=>{if(v.gal.open)fillGallery()});v.galbody.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mv-gth');if(b)galPick(b)});
   v.strip.addEventListener('dragstart',e=>{const d=th(e);if(!d)return;e.dataTransfer.setData('text/x-hitisop-frame',d.dataset.i);e.dataTransfer.effectAllowed='move'});
   P.addEventListener('dragover',e=>{e.preventDefault();P.classList.add('over')});P.addEventListener('dragleave',e=>{if(!P.contains(e.relatedTarget))P.classList.remove('over')});
   P.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();P.classList.remove('over');const dt=e.dataTransfer||{},files=[...(dt.files||[])],d=th(e),from=typeof dt.getData==='function'?dt.getData('text/x-hitisop-frame'):'';
@@ -331,7 +380,7 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   // Tastatur (nur im Reiter, nicht beim Tippen in Feldern): Pfeile = Frame wählen, Entf = löschen, Strg+Z/Y = Rückgängig/Wiederholen
   addEventListener('keydown',e=>{if(!S.open||S.tab!=='moves')return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
    if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();redo()}
-   else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){const n=curLen();if(!n)return;e.preventDefault();S.mv.sel=Math.max(0,Math.min(n-1,S.mv.sel+(e.code==='ArrowLeft'?-1:1)));S.mv.hold=true;refreshMoves()}
+   else if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&!S.cvMenu){const n=curLen();if(!n)return;e.preventDefault();S.mv.sel=Math.max(0,Math.min(n-1,S.mv.sel+(e.code==='ArrowLeft'?-1:1)));S.mv.hold=true;refreshMoves()}
    else if(e.code==='Delete'||e.code==='Backspace'){if(!curLen())return;e.preventDefault();frameOp('del')}});
   u.tabS.onclick=()=>setTab('sheets');u.tabM.onclick=()=>setTab('moves');u.anim.onchange=()=>{if(S.tab==='moves'&&CUS_MOVE_KEYS.includes(u.anim.value)&&u.anim.value!==S.mv.key){S.mv.key=u.anim.value;S.mv.sel=0;S.mv.hold=false;applySpec(S.mv.key);refreshMoves()}}}
  // ---- Figur aktivieren / speichern ----
@@ -464,6 +513,8 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
      const b=e.target;b.textContent=ok?'Kopiert ✓':'Fehler';setTimeout(()=>b.textContent='Prompt',1600)};
     u.rows[sh.key]={row,st:row.querySelector('.st-s')};box.appendChild(row)}
    u.slots.appendChild(box)});
+  {const ai=buildAiPane({begin:aiBegin,addFiles:l=>addFiles(l),validate:validateSheet,setStatus:(t,b)=>setStatus(t,b)});S.ai=ai;u.paneA=ai.el;ai.el.classList.add('hidden');
+   u.tabA=el('button',null,'KI-Designer');u.tabA.id='st-tab-ai';u.tabA.onclick=()=>setTab('ai');m.querySelector('.st-tabs').appendChild(u.tabA);m.querySelector('.st-l').appendChild(ai.el)}
   m.querySelector('#st-close').onclick=()=>close();m.querySelector('#st-save').onclick=()=>S.base?saveBase():save(false);m.querySelector('#st-fight').onclick=()=>save(true);m.querySelector('#st-del').onclick=()=>S.base?resetBase():remove();m.querySelector('#st-exp-copy').onclick=()=>exportTo('copy');m.querySelector('#st-exp-file').onclick=()=>exportTo('file');u.fig.onchange=()=>switchFig(u.fig.value);u.newBtn.onclick=()=>newFig();m.querySelector('.st-form').addEventListener('input',()=>{S.dirty=true});
   m.addEventListener('mousedown',e=>{if(e.target===m)close()});
   addEventListener('keydown',e=>{if(S.open&&e.code==='Escape'){e.preventDefault();close()}});
@@ -509,9 +560,10 @@ function fillGallery(){const v=S.ui&&S.ui.mv,sid=S.base&&sprOf(S.base),O=sid&&or
   S.onDone=onDone;S.loose=[];setLimits(!!S.base);fillForm();refreshAll();fillAnims();applyMode();refreshLib();getIndex().then(ix=>{S.ix=ix;refreshLib()});S.ui.root.classList.remove('hidden');S.open=true;if(S.ui.root._pcb)requestAnimationFrame(S.ui.root._pcb);setStatus('');if(S.tab==='moves')setTab('moves');cancelAnimationFrame(S.raf);loop()}
  function close(silent){if(!S.ui)return;S.open=false;cancelAnimationFrame(S.raf);S.ui.root.classList.add('hidden');if(S.base)leaveBase();if(!silent&&S.onDone)try{S.onDone({closed:true})}catch(e){}}
  if(typeof window!=='undefined')window.__hitisopStudioExport=opts=>exportJSON(opts);   // Dev: window.__hitisopStudioExport({images:false}) -> {data,json}
- return{open,isOpen:()=>S.open,loadSaved:async()=>{try{await loadSprites()}catch(e){}return loadSaved()},has:()=>!!CHARACTERS.custom,exportJSON}
+ return{open,isOpen:()=>S.open,setCanvasMenu:on=>{S.cvMenu=!!on},loadSaved:async()=>{try{await loadSprites()}catch(e){}return loadSaved()},has:()=>!!CHARACTERS.custom,exportJSON}
 })();
 export const studioOpen=cb=>STUDIO.open(cb);
 export const studioIsOpen=()=>STUDIO.isOpen();
+export const studioCanvasMenu=on=>STUDIO.setCanvasMenu(on);   // true: Oberfläche ist das Canvas-Menü (Pfeiltasten gehören der Frame-Leiste dort)
 export const studioLoadSaved=()=>STUDIO.loadSaved();
 export const studioExportJSON=opts=>STUDIO.exportJSON(opts);

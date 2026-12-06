@@ -28,17 +28,17 @@ import{skinCount,skinName}from'./render/skins.js';
 import{THEMES}from'./render/stage.js';
 import{hitDealerOpt}from'./render/storyhud.js';
 import{ITEMS}from'./core/items.js';
-import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,coinsRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
+import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,coinsRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow,hitStatStrip}from'./render/lootui.js';
 import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRect,slotBackRect,slotBonusRect,slotBegin,slotPickBonus}from'./render/slotui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{CanvasMenu}from'./render/canvasmenu.js';
-import{sectionsFromDom,drawPreview}from'./render/domadapter.js';
+import{sectionsFromDom,drawPreview,thumbStrip,radioRow}from'./render/domadapter.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
 import{loadFonts}from'./render/fonts.js';
 import{BANDEROLE_LINKS,hitLink,linkRect,hitCar,hitChapter,hitEdit,hitMode,hitStage,hitVsCar,hitMeleeOpt,carPodRect,editRect,stageRect,vcarPodRect,MELEE_OPTS,MODE_PILL,modeBtnRect,CHAPTER_RECT}from'./render/select.js';
-import{studioOpen,studioIsOpen,studioLoadSaved}from'./render/customstudio.js';
+import{studioOpen,studioIsOpen,studioLoadSaved,studioCanvasMenu}from'./render/customstudio.js';
 import{BgPanel}from'./render/bgpanel.js';
 import{Intro}from'./render/intro.js';
 import{ShopClip}from'./render/shopclip.js';
@@ -60,6 +60,7 @@ const p1=new Fighter({char:CHARACTERS[ROSTER[0]],x:340,facing:1,input:kb}),p2=ne
 const game=new Game(p1,p2),canvas=$('screen'),renderer=new Renderer(canvas),titleFx=new TitleFx($('titlefx')),arcade=new Arcade(game,p1,p2,ai,aiCpu1);arcade.difficulty=saved;
 const menuUi=new CanvasMenu(renderer.hud);   // M-Menü: echter Canvas-Overlay im Design der Charakterwahl
 menuUi.onClose=()=>{if(menuIsEditor)cvClick('st-close');else setMenu(false)};
+menuUi.onEditor=()=>{setMenu(false);openStudio()};
 // Das isolierte UI-Kit kennt das Spiel nicht – Leiterbahn/Tesla werden hier eingehängt.
 uiSetConsoleFx((g,box,clip,flip)=>{if(PCB.mode==='tesla')teslaPanel(g,box,clip,[box.x+(box.x+box.w/2>480?0:box.w),box.y+box.h/2]);else pcbPanel(g,box,clip,flip)})
 const replayTitle=()=>{titleFx.cv.classList.add('on');titleFx.start()};   // Titelanimation (neu) abspielen – bei Cursorbewegung, sobald sie verschwunden war
@@ -114,21 +115,23 @@ const cvToggle=(id,onText,offText)=>({type:'toggle',get:()=>cvOn(id),set:()=>cvC
 const cvRange=(id,min,max,step,fmtText)=>({type:'range',min,max,step,get:()=>+cvGet(id),set:v=>cvSet(id,v,'input'),text:fmtText||(v=>String(v))});
 const cvSelect=(id,opts)=>({type:'select',options:opts,get:()=>cvGet(id),set:v=>cvSet(id,v)});
 const cvAction=(label,fn,col)=>({type:'action',label,button:label,fn,col});
-let menuIsEditor=false;
+let menuIsEditor=false,editorUi=null;
 function buildMenuSections(){
  const sel=(v,n)=>({v,n}),diff=[sel('0','Leicht'),sel('1','Normal'),sel('2','Hart'),sel('3','Alptraum')];
  const gfx=[sel('auto','Auto'),sel('2','Hoch'),sel('1','Mittel'),sel('0','Niedrig')];
  const wx=[sel('leaves','Blätter'),sel('rain','Regen'),sel('fog','Nebel'),sel('both','Blätter + Regen'),sel('rainfog','Regen + Nebel'),sel('all','Alles'),sel('random','Zufällig')];
  const moves=charMoves(p1.char).concat(MOVE_LIST).slice(0,22).map(m=>({type:'info',label:m[0],text:(m[1]||'')+(m[2]?'  ·  '+m[2]:'')}));
  menuUi.setSections([
-  {name:'Steuerung',rows:[
+  {name:'Steuerung & Moves',rows:[
+   {title:'Steuerung'},
    {type:'info',label:'Bewegen',text:'A / D  oder  ← →'},{type:'info',label:'Springen (2× = Doppelsprung)',text:'W / Space / ↑'},
    {type:'info',label:'Ducken / Block',text:'S  ·  zurück halten'},{type:'info',label:'Light / Medium / Heavy',text:'J  K  L'},
    {type:'info',label:'Special / Hyper / Dash',text:'U  I  O  (oder Doppeltipp ←/→)'},
-   {type:'info',label:'Verschnaufen',text:'P / Shift'},{type:'info',label:'Menü / Vollbild / Hitboxen',text:'M  F  F2'},
+   {type:'info',label:'Verschnaufen',text:'P / Shift'},{type:'info',label:'Menü / Vollbild',text:'M  F'},
    {type:'info',label:'2 Spieler – P1',text:'WASD + G H J / T Y B'},{type:'info',label:'2 Spieler – P2',text:'Pfeile + K L ; / I O P'},
    {type:'info',label:'Controller',text:'Stick · ✕ ▢ △ ○ · R1 Hyper · L1/R2 Dash'},
-   {type:'info',label:'Alternative Tasten',text:'Z X C V B N = J K L U I O'}]},
+   {type:'info',label:'Alternative Tasten',text:'Z X C V B N = J K L U I O'},
+   {title:'Move-Liste'},...moves]},
   {name:'Gameplay',rows:[
    {title:'Spiel'},{label:'Schwierigkeit (Gegner-KI)',...cvSelect('difficulty',diff)},
    {label:'Spieltempo',...cvRange('speed',1,2.2,.1,v=>+(+v).toFixed(1)+'×')},
@@ -139,7 +142,7 @@ function buildMenuSections(){
    {label:'Pause nach Erschöpfung',...cvRange('stam-empty',0,3,.05,v=>+(+v).toFixed(2)+'×')},
    {label:'Verschnaufen – HP',...cvRange('rest-regen',.25,3,.05,v=>+(+v).toFixed(2)+'×')},
    {label:'Regler zurücksetzen',...cvAction('Standard',()=>cvClick('btn-stam-reset'),'#b98bff')}]},
-  {name:'Grafik & Effekte',rows:[
+  {name:'Grafik, Sound & Inhalte',rows:[
    {title:'Darstellung'},{label:'Grafik',...cvSelect('gfx',gfx)},
    {label:'Hintergrund-Effekt',type:'toggle',get:()=>PCB.mode==='pcb',set:()=>cvClick(PCB.mode==='pcb'?'fx-tesla':'fx-pcb'),onText:'LEITERBAHN',offText:'TESLA'},
    {label:'Leiterbahn-Leuchtradius',...cvRange('pcb-radius',90,300,5,v=>Math.round(v)+'px')},
@@ -150,29 +153,24 @@ function buildMenuSections(){
    {title:'Wetter'},{label:'Wetter',...cvSelect('weather',wx)},
    {label:'Blättermenge',...cvRange('wxleaves',0,200,10,v=>Math.round(v)+'%')},
    {label:'Regenmenge',...cvRange('wxrain',0,200,10,v=>Math.round(v)+'%')},
-   {label:'Nebeldichte',...cvRange('wxfog',0,200,10,v=>Math.round(v)+'%')}]},
-  {name:'Audio',rows:[
-   {label:'Sound',...cvToggle('btn-mute','AN','STUMM')},
+   {label:'Nebeldichte',...cvRange('wxfog',0,200,10,v=>Math.round(v)+'%')},
+   {title:'Sound'},{label:'Sound',...cvToggle('btn-mute','AN','STUMM')},
    {label:'Lautstärke',...cvRange('volume',0,1,.05,v=>Math.round(v*100)+'%')},
    {label:'Musik',...cvToggle('btn-music','AN','AUS')},
-   {label:'Musik-Lautstärke',...cvRange('musicvol',0,2,.05,v=>Math.round(v*100)+'%')}]},
-  {name:'Tools',rows:[
-   {title:'Entwicklung'},{label:'Hitboxen anzeigen',...cvToggle('btn-debug','AN','AUS')},
-   {label:'Hyper-Meter füllen',...cvAction('Füllen',()=>cvClick('btn-meter'))},
+   {label:'Musik-Lautstärke',...cvRange('musicvol',0,2,.05,v=>Math.round(v*100)+'%')},
    {title:'Sitzung'},{label:'Stage neu starten',...cvAction('Neustart',()=>cvClick('btn-restart'),'#b98bff')},
    {label:'Zur Charakterwahl',...cvAction('Charakterwahl',()=>cvClick('btn-select'),'#b98bff')},
-   {title:'Inhalte'},{label:'Eigene Figur / Editor',...cvAction('Editor',()=>cvClick('btn-studio'),'#7dff9a')},
-   {label:'Eigener Hintergrund',...cvAction('Verwalten',()=>cvClick('btn-bg'),'#b98bff')},
+   {title:'Inhalte'},{label:'Eigener Hintergrund',...cvAction('Verwalten',()=>cvClick('btn-bg'),'#b98bff')},
    {label:'Eigene Musik',...cvAction('Verwalten',()=>cvClick('btn-playlist'),'#b98bff')},
-   {label:'Konto & Cloud',...cvAction('Öffnen',()=>cvClick('btn-cloud'),'#ffd45a')}]},
-  {name:'Moves',rows:moves}
+   {label:'Konto & Cloud',...cvAction('Öffnen',()=>cvClick('btn-cloud'),'#ffd45a')}]}
  ],'H!TISOP  /  OPTIONEN');
 }
 function menuNav(e){
  const k=e.code;
  if(menuIsEditor&&(k==='Escape'||k==='KeyM')){cvClick('st-close');e.preventDefault();return true}
  if(k==='Escape'||k==='KeyM'){setMenu(false);return true}
- if(k==='Tab'){showTab(tab+1);return true}
+ if(k==='Tab'){if(menuIsEditor)menuUi.tab(e.shiftKey?-1:1);else showTab(tab+1);return true}
+ if(k==='KeyE'&&!menuIsEditor&&menuUi.onEditor){menuUi.onEditor();return true}
  if(k==='ArrowUp'||k==='KeyW'){menuUi.move(-1);return true}
  if(k==='ArrowDown'||k==='KeyS'){menuUi.move(1);return true}
  if(k==='ArrowLeft'||k==='KeyA'){menuUi.horiz(-1);return true}
@@ -371,20 +369,36 @@ if(sp){sp.value=speed;$('speedval').textContent=speed.toFixed(1)+'×'}
 const SLOTS=()=>[...ROSTER,'custom'],CI=()=>ROSTER.length;
 function buildEditorUi(){
  const root=$('studio');if(!root)return;
- // kurz sichtbar machen, damit der Adapter die echten Steuerelemente lesen kann
  const keep=root.getAttribute('style')||'';root.classList.remove('hidden');
  root.style.cssText='position:fixed;left:-99999px;top:0;width:960px;visibility:hidden;pointer-events:none';
- menuUi.setSections(sectionsFromDom(root,[
-  {name:'Figur',selector:'.st-l select, .st-l button'},
-  {name:'Sheets',title:'Upload & Sheets',selector:'#st-pane-sheets button, #st-pane-sheets input'},
-  {name:'Werte',title:'Charakterwerte',selector:'.st-form input, .st-form select, #st-anim, #st-desc'},
-  {name:'Moves',title:'Einzelne Moves',selector:'#st-pane-moves button, #st-pane-moves select, #st-pane-moves input'},
-  {name:'Datei',title:'Speichern & Export',selector:'.st-foot button, .st-foot input'}
- ]),'EIGENE FIGUR  /  EDITOR');
- for(const sec of menuUi.sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
+ const sections=sectionsFromDom(root,[
+  {name:'Figur',selector:'#st-fig, #st-new, #st-tab-sheets, #st-tab-moves'},
+  {name:'Sheets & Upload',selector:'#st-pick, #st-files, #st-master'},
+  {name:'Charakterwerte',selector:'.st-form input, .st-form select, #st-anim, #st-desc'},
+  {name:'Einzelne Moves',selector:'#st-pane-moves button, #st-pane-moves select, #st-pane-moves input'},
+  {name:'Speichern & Export',selector:'.st-foot button, .st-foot input'}
+ ]);
+ // Sheet-Zeilen: Prompt / Wählen / Entfernen als drei kleine Knöpfe NEBENEINANDER in einer Zeile
+ const sheetRows=[];
+ root.querySelectorAll('#st-slots .st-row').forEach(line=>{
+  const nm=line.querySelector('.st-n b');
+  const btns=[...line.querySelectorAll('.st-b button')];
+  if(!nm||btns.length<2)return;
+  const short=['P','W','✕'];
+  sheetRows.push({label:nm.textContent,type:'group',get:()=>{const st=line.querySelector('.st-s');return st?st.textContent:''},
+   items:btns.map((b,i)=>({label:short[i]||b.textContent.trim().slice(0,2),col:i===2?'#ff7b91':'#7fe8ff',fn:()=>b.click()}))});
+ });
+ sections[1].rows.push(...sheetRows);
  root.style.cssText=keep;root.classList.add('hidden');
- menuUi.extraDraw=(g,t,box)=>drawPreview(g,renderer.hud,box,$('st-prev'),t);
- menuUi.show(true);menuIsEditor=true;menuOpen=true;
+ for(const sec of sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
+ const actions={list:[
+  {label:'JSON Datei',col:'#b98bff',fn:()=>cvClick('st-exp-file')},
+  {label:'Speichern',col:'#7dff9a',fn:()=>cvClick('st-save')},
+  {label:'Speichern & kämpfen',col:'#7fe8ff',fn:()=>cvClick('st-fight')},
+  {label:'Zurück',col:'#ff7b91',fn:()=>cvClick('st-close')}]};
+ editorUi=new CanvasEditor(renderer.hud,sections,actions);
+ editorUi.onClose=()=>cvClick('st-close');
+ editorUi.preview=$('st-prev');menuIsEditor=true;menuOpen=true;
 }
 function editCanvasText(row){
  const el=row&&row._el;if(!el)return;let inp=$('canvas-text');
@@ -395,7 +409,7 @@ function editCanvasText(row){
  inp.onblur=()=>{inp.style.display='none'};
 }
 const openStudio=()=>{clearInputs();
- studioOpen(r=>{canvas.focus();clearInputs();menuIsEditor=false;menuUi.extraDraw=null;menuUi.show(false);menuOpen=false;buildMenuSections();
+ studioOpen(r=>{canvas.focus();clearInputs();menuIsEditor=false;editorUi=null;menuOpen=false;buildMenuSections();
   if(r&&r.saved){arcade.cursor=CI();if(r.fight)startFight(CI())}else if(r&&r.deleted)arcade.cursor=Math.min(arcade.cursor,CI())});
  buildEditorUi()};
 const useInputs=(versus,cpu)=>{const aiFight=arcade.mode==='aivsai',two=versus&&!cpu&&!aiFight;p1.input=aiFight?aiCpu1:two?kbV1:kb;p2.input=aiFight?ai:two?kbV2:ai;clearInputs()};   // Melee gegen CPU: Spieler 1 spielt mit der normalen Belegung wie im Arcade
@@ -441,8 +455,8 @@ const shopBuy=i=>{const u=renderer.lootUi;
  const o=SHOP[i];if(!o)return;u.sel=i;
  if(buyPack(i)){u.msg=`+${o.n} BOOSTER gekauft!`;u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t};
 const logical=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540]};
-canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL;if(menuOpen)menuUi.hover=menuUi.hit(mouseL[0],mouseL[1])});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
-canvas.addEventListener('wheel',e=>{if(menuOpen){e.preventDefault();menuUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
+canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL;if(editorUi&&editorUi.open)editorUi.hover=editorUi.hit(mouseL[0],mouseL[1]);else if(menuOpen)menuUi.hover=menuUi.hit(mouseL[0],mouseL[1])});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
+canvas.addEventListener('wheel',e=>{if(editorUi&&editorUi.open){e.preventDefault();editorUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}if(menuOpen){e.preventDefault();menuUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
 const canvasMenu=()=>!menuOpen&&!panelsOpen()&&!intro.active&&!startOpen&&!renderer.sel.launching;
 // Knöpfe auf den End-Bildschirmen (Game Over / Stage Clear / Sieg / Revanche): gleiche Aktionen wie ENTER / ESC / B
 const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t<30||!canvasMenu())return[];const b=[],sel=()=>A.toSelect();
@@ -456,14 +470,14 @@ const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t
 // Was liegt unter dem Mauszeiger? -> Rechteck für den weichen Hover-Rahmen (gleiche Reihenfolge wie im Klick-Handler)
 function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||startOpen||intro.active||renderer.sel.launching||document.body.classList.contains('nocur'))return null;
  const u=renderer.lootUi,a=arcade,st=a.state;
- if(u.open){if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
+ if(u.open){if(u.mode!=='reveal'){const sr=hitStatStrip(...L,u);if(sr)return sr}if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
   if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0)return slotBonusRect(b)}if(hitSlotSpin(...L))return slotSpinRect();return hitSlotBack(...L)?slotBackRect():null}
   if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)return cardGridRect(ci);if(hitShopBtn(...L))return shopBtnRect();if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
   if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0)return packPickBox(pi-(u.pi|0));if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
   if(u.mode==='main'){if(hitSellBtn(...L))return sellBtnRect();if(hitSlotOpen(...L))return slotOpenRect();if(hitShopBtn(...L))return shopBtnRect();if(LOOT.packs>0&&inR(lootOpenRect(),...L))return lootOpenRect();if(inR(lootCloseRect(),...L))return lootCloseRect()}return null}
  if(st!=='select'){const bs=endBtns();for(let i=0;i<bs.length;i++){const r=endBtnRect(i,bs.length);if(inR(r,...L)){endHot=i;return r}}return null}
  if(start&&hitStartSel(...L))return startSelRect();
- if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect();if(inR(boosterRect(),...L))return boosterRect()}
+ if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect()}if(inR(boosterRect(),...L))return boosterRect()   // MENÜ-Knopf (umfunktionierter Booster-Knopf): Hover wie die anderen Knöpfe oben
  if(inR(coinsRect(),...L))return coinsRect();   // Coins-Anzeige leuchtet beim Hover wie die anderen Knöpfe oben
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
  {const li=hitLink(...L);if(li>=0)return linkRect(li)}   // Banderole unten: Links
@@ -478,18 +492,20 @@ canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;i
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;
  if(arcade.pvp){if(arcade.vs.step===1){const j=hitStage(...logical(e),THEMES.length+1);if(j>=0&&arcade.stageOpen(j))arcade.vs.stage=j}return}
  });   // Rondell: Hover ändert nichts mehr, es wird mit ◀ ▶ bzw. Klick auf die Seitenfiguren weitergeschaltet
-canvas.addEventListener('click',e=>{if(menuOpen){menuUi.clickAt(...logical(e));return}{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
+canvas.addEventListener('click',e=>{if(editorUi&&editorUi.open){editorUi.clickAt(...logical(e));return}if(menuOpen){menuUi.clickAt(...logical(e));return}{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
   if(u.zoom){u.zoom=null;return}   // große Kartenansicht offen: Klick schließt sie
-  if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.mode='main';u.slot=null;u.t=0}return}
-  if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.mode='main';u.t=0}}
-  else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0;u.sell=null}}
-  else if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0){if(pi===(u.pi|0))lootPickOpen();else{u.pi=pi;sound.unlock()}}else if(inR(lootOpenRect(),...L))lootPickOpen();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0}}
+  if(u.mode!=='reveal'){const sk=hitStatStrip(...L,u);if(sk){if(sk.kind==='pack')lootPick();else if(sk.kind==='card'){u.mode='main';u.slot=null;u.sell=null;u.t=0}else if(sk.kind==='golden'){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else{u.mode='slots';u.slot=null;u.t=0;sound.unlock()}return}}   // Kopf-Platten = Navigation (Booster öffnen / Slots / Vault); Zurück führt von hier direkt zur Charakterauswahl
+  if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.open=false;u.slot=null;u.t=0}return}
+  if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.open=false;u.t=0}}
+  else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.open=false;u.sell=null}}
+  else if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0){if(pi===(u.pi|0))lootPickOpen();else{u.pi=pi;sound.unlock()}}else if(inR(lootOpenRect(),...L))lootPickOpen();else if(inR(lootCloseRect(),...L)){u.open=false;u.t=0}}
   else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitSlotOpen(...L)){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootPick();else if(inR(lootCloseRect(),...L))u.open=false}
   else if(u.mode==='reveal'){const f=u.po&&u.po.hitSum(...L);if(f){u.zoom=f;u.zt=0}else lootNext()}
   return}}
  if(arcade.state==='select'&&canvasMenu()&&start&&hitStartSel(...logical(e))){toStart();return}
- if(arcade.state==='select'&&!arcade.pvp&&lootCan()){const L=logical(e);if(hitShopSel(...L)){lootOpen('shop');return}if(inR(boosterRect(),...L)){lootOpen('main');return}}
+ if(arcade.state==='select'&&!arcade.pvp&&lootCan()){const L=logical(e);if(hitShopSel(...L)){lootOpen('shop');return}}
+ if(arcade.state==='select'&&!menuOpen&&!renderer.sel.launching&&inR(boosterRect(),...logical(e))){setMenu(true);return}   // Booster-Knopf oben rechts: umfunktioniert -> öffnet das M-Menü
  if(arcade.state!=='select'&&canvasMenu()){const L=logical(e),bs=endBtns();for(let i=0;i<bs.length;i++)if(inR(endBtnRect(i,bs.length),...L)){bs[i].fn();return}return}
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;const L=logical(e);
  {const li=hitLink(...L);if(li>=0){window.open(BANDEROLE_LINKS[li].url,'_blank','noopener,noreferrer');return}}   // Banderole unten: Link direkt öffnen
@@ -588,7 +604,17 @@ function netBarUpdate(){const m=netMatch;if(!m||m.phase==='pick'||m.phase==='clo
 addEventListener('keydown',e=>{
  if(intro.key(e)){e.preventDefault();return}
  if(shopClip.key(e)){e.preventDefault();return}   // Shop-Clip läuft: Enter/Esc/Leertaste überspringt, andere Tasten werden verschluckt   // Intro läuft: Enter/Esc überspringt, andere Tasten werden verschluckt
- if(menuIsEditor&&menuOpen){if(document.activeElement&&document.activeElement.id==='canvas-text')return;if(menuNav(e))e.preventDefault();return}   // Canvas-Editor: Tasten gehören dem Menü
+ if(editorUi&&editorUi.open){   // Canvas-Editor: eigene, kleine Bedienung
+  if(document.activeElement&&document.activeElement.id==='canvas-text')return;
+  const k=e.code;
+  if(k==='Escape'||k==='KeyM'){editorUi.close();e.preventDefault();return}
+  if(k==='ArrowUp')editorUi.move(-1);
+  else if(k==='ArrowDown')editorUi.move(1);
+  else if(k==='ArrowLeft')editorUi.horiz(-1);
+  else if(k==='ArrowRight')editorUi.horiz(1);
+  else if(k==='Tab')editorUi.tab(1);
+  else if(k==='Enter'||k==='Space'||k==='KeyJ')editorUi.activate();
+  e.preventDefault();return}
  if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen)return;   // echte Panels haben Vorrang (Tippen in Feldern)
  if(e.code==='KeyH'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){bgUi.open();e.preventDefault();return}   // H = eigenen Hintergrund einfügen (Titelmenü + Auswahl)
  if(e.code==='KeyH'&&!menuOpen&&!startOpen&&arcade.state!=='select'&&!e.repeat){setHudVisible(!hudVisible());hudShow();e.preventDefault();return}   // H = HUD an/aus (im Kampf, alle Modi)
@@ -599,7 +625,6 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'){if(arcade.state==='vsover')netMatch.leave();else netLeaveAsk=!netLeaveAsk;e.preventDefault();return}
   if(e.code==='Enter'||e.code==='KeyR'){if(netLeaveAsk)netMatch.leave();else if(arcade.state==='vsover')netMatch.requestRematch();e.preventDefault();return}
   if(e.code==='KeyF'){fs();return}
-  if(e.code==='F2'){game.debug=!game.debug;e.preventDefault()}
   return}
  if(startOpen){               // Auf der Startseite nur Modus wählen / starten (und M öffnet das Optionen-Menü)
   if(e.code==='KeyM'){setMenu(!menuOpen);e.preventDefault();return}
@@ -624,25 +649,25 @@ addEventListener('keydown',e=>{
    if(!u.open){lootOpen(e.code==='KeyP'?'shop':e.code==='KeyS'?'slots':'main');return}
    if(u.zoom){if(e.code==='Escape'||e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'||e.code==='KeyB')u.zoom=null;return}   // große Kartenansicht: Taste schließt sie
    if(u.mode==='sell'){   // Tausch-Modus: Cursor mit Pfeilen, ENTER/Leertaste +1, Backspace/X −1, A alle Doppelten, V verkaufen
-    const k=e.code;if(k==='Escape'||k==='KeyB'||k==='KeyT'){u.mode='main';u.t=0;u.sell=null}
+    const k=e.code;if(k==='Escape'||k==='KeyB'||k==='KeyT'){u.open=false;u.t=0;u.sell=null}
     else if(k==='ArrowLeft')sellMove(-1,0);else if(k==='ArrowRight')sellMove(1,0);else if(k==='ArrowUp')sellMove(0,-1);else if(k==='ArrowDown')sellMove(0,1);
     else if(k==='Enter'||k==='Space'||k==='KeyJ')sellStep(u.sel|0,1);else if(k==='Backspace'||k==='Delete'||k==='KeyX')sellStep(u.sel|0,-1);
     else if(k==='KeyA')sellAll();else if(k==='KeyV')sellDo();
     return}
    if(u.mode==='slots'){
     const k=e.code,ph=u.slot&&u.slot.phase;
-    if(k==='Escape'||k==='KeyB'||k==='KeyS'){u.mode='main';u.slot=null;u.t=0;return}
+    if(k==='Escape'||k==='KeyB'||k==='KeyS'){u.open=false;u.slot=null;u.t=0;return}
     if(ph==='bonus'){if(k==='ArrowLeft'||k==='KeyA')u.slot.bonusSel=(u.slot.bonusSel+2)%3;else if(k==='ArrowRight'||k==='KeyD')u.slot.bonusSel=(u.slot.bonusSel+1)%3;else if(k==='Enter'||k==='Space'||k==='KeyJ')slotPickBonus(u,u.slot.bonusSel);return}
     if(k==='Enter'||k==='Space'||k==='KeyJ')slotBegin(u);
     return}
    if(u.mode==='shop'){
-    if(e.code==='Escape'||e.code==='KeyB'||e.code==='KeyP'){u.mode='main';u.t=0}
+    if(e.code==='Escape'||e.code==='KeyB'||e.code==='KeyP'){u.open=false;u.t=0}
     else if(e.code==='ArrowLeft'||e.code==='KeyA'){u.sel=(u.sel+shopTotal()-1)%shopTotal();shopEnsureVisible(u)}
     else if(e.code==='ArrowRight'||e.code==='KeyD'){u.sel=(u.sel+1)%shopTotal();shopEnsureVisible(u)}
     else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ')shopBuy(u.sel);
     return}
    if(u.mode==='packs'){const k=e.code;   // Booster-Auswahl
-    if(k==='Escape'||k==='KeyB'){u.mode='main';u.t=0}
+    if(k==='Escape'||k==='KeyB'){u.open=false;u.t=0}
     else if(k==='ArrowLeft'||k==='KeyA')lootPickMove(-1);else if(k==='ArrowRight'||k==='KeyD')lootPickMove(1);
     else if(k==='Enter'||k==='Space'||k==='KeyJ')lootPickOpen();
     return}
@@ -730,13 +755,20 @@ function loop(now){if(intro.active){last=now;padMenu(now);sound.music('menu');re
   else if(netMatch&&netMatch.phase!=='pick'){if(arcade.state!=='select'&&netMatch.step())arcade.update();else{acc=netMatch&&netMatch.phase==='play'?Math.min(acc,STEP*3):0;break}}   // Online: nur rechnen, wenn die Eingabe des Gegners da ist (Lockstep)
   else if(!menuOpen&&!devUi.isOpen&&arcade.state!=='select'){game.step();arcade.update()}acc-=STEP}
  if(netMatch){netMatch.flush();netMatch.poll()}netBarUpdate();
- if(menuOpen){
+ if(editorUi&&editorUi.open){
+  const u=renderer.g,s=renderer.scale;
+  u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,renderer.cv.width,renderer.cv.height);u.setTransform(s,0,0,s,0,0);
+  u.fillStyle='#05040f';u.fillRect(0,0,W,H);
+  renderer.hud._hot=editorUi.hoverRect||null;
+  editorUi.draw(u,now/1000);
+ }else if(menuOpen){
   // Menü offen: Szene einfrieren. Kein WebGL-Postprocessing, kein Demokampf-Render pro Frame –
   // nur der letzte Snapshot + das Canvas-Menü. Das senkt die Input-Latenz massiv.
   const u=renderer.g,s=renderer.scale;
   u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,renderer.cv.width,renderer.cv.height);u.setTransform(s,0,0,s,0,0);
   u.fillStyle='#05040f';u.fillRect(0,0,W,H);
   if(renderer.hud.backdrop){u.globalAlpha=.32;u.drawImage(renderer.hud.backdrop,0,0,W,H);u.globalAlpha=1}
+  renderer.hud._hot=menuUi.hoverRect||null;   // echte kPlate-Hover-Leuchten der Knöpfe
   menuUi.draw(u,now/1000);
  }else{if(startOpen)renderer.drawDemo(demo.game);else renderer.draw(game)}
  requestAnimationFrame(loop)}
@@ -745,4 +777,4 @@ sound.unlock();sound.music('menu');   // Menümusik schon beim Intro: Audio sofo
 intro.start();   // als Letztes: alles ist eingerichtet, das Video startet sofort (kein Startknopf), die Menümusik setzt ein, sobald der Browser Ton erlaubt
 new TouchPad().mount();   // Touch-Steuerung: erscheint nur auf Handy/Tablet (löst dieselben Tasten aus wie die Tastatur)
 // Test-/Debug-Hooks (für e2e-Tests) nur lokal (localhost, Datei, LAN) – auf dem öffentlichen Host sind keine Spiel-Objekte per Browser-Konsole erreichbar
-if(_localHost){window.__net=()=>netMatch;window.__intro=intro;window.__shopclip=shopClip;window.__music=musicUi;window.__dev=devUi;window.__bgui=bgUi;window.__reveal=lootReveal;window.__lootOpen=lootOpen;window.__renderer=renderer;window.__demo=demo;window.__game=game;window.__arcade=arcade;window.__menuUi=menuUi};
+if(_localHost){window.__net=()=>netMatch;window.__intro=intro;window.__shopclip=shopClip;window.__music=musicUi;window.__dev=devUi;window.__bgui=bgUi;window.__reveal=lootReveal;window.__lootOpen=lootOpen;window.__renderer=renderer;window.__demo=demo;window.__game=game;window.__arcade=arcade;window.__menuUi=menuUi;window.__editorUi=()=>editorUi};
