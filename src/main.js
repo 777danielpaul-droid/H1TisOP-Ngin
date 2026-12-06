@@ -33,6 +33,7 @@ import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRec
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{CanvasMenu}from'./render/canvasmenu.js';
+import{CanvasEditor}from'./render/canvaseditor.js';
 import{sectionsFromDom,drawPreview,thumbStrip,radioRow}from'./render/domadapter.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
