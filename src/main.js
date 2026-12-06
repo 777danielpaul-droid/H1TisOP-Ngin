@@ -392,6 +392,7 @@ function buildEditorUi(){
    items:btns.map((b,i)=>({label:short[i]||b.textContent.trim().slice(0,2),col:i===2?'#ff7b91':'#7fe8ff',fn:()=>b.click()}))});
  });
  sections[1].rows.push(...sheetRows);
+ sections[0].rows.unshift({label:'KI-Designer (Chat)',type:'action',button:'ÖFFNEN',col:'#ffd45a',fn:()=>showAiPanel()});   // Original-Oberfläche mit Puter-Chat (Reiter „KI-Designer“) einblenden
  root.style.cssText=keep;root.classList.add('hidden');
  for(const sec of sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
  const actions={list:[
@@ -411,8 +412,14 @@ function editCanvasText(row){
  inp.onchange=()=>{el.value=inp.value;el.dispatchEvent(new Event('change',{bubbles:true}))};
  inp.onblur=()=>{inp.style.display='none'};
 }
+// KI-Designer (Chat + Charakterbrief + Sheet-Erzeugung): läuft in der Original-Oberfläche (#studio, Reiter „KI-Designer“) – wird über dem Canvas-Editor eingeblendet
+let aiPanelOpen=false;
+const hideAiPanel=()=>{const root=$('studio');if(root)root.classList.add('hidden');aiPanelOpen=false;clearInputs();canvas.focus()};
+const showAiPanel=()=>{const root=$('studio');if(!root)return;aiPanelOpen=true;root.classList.remove('hidden');cvClick('st-tab-ai');
+ const tabs=root.querySelector('.st-tabs');if(tabs&&!$('st-ai-back')){const bk=document.createElement('button');bk.id='st-ai-back';bk.textContent='◀ Zurück zum Editor';bk.onclick=hideAiPanel;tabs.appendChild(bk)}};
+addEventListener('keydown',e=>{if(aiPanelOpen&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideAiPanel()}},true);   // Esc im KI-Fenster = zurück zum Canvas-Editor (nicht den ganzen Editor schließen)
 const openStudio=()=>{clearInputs();
- studioOpen(r=>{canvas.focus();clearInputs();menuIsEditor=false;editorUi=null;menuOpen=false;buildMenuSections();
+ studioOpen(r=>{aiPanelOpen=false;canvas.focus();clearInputs();menuIsEditor=false;editorUi=null;menuOpen=false;buildMenuSections();
   if(r&&r.saved){arcade.cursor=CI();if(r.fight)startFight(CI())}else if(r&&r.deleted)arcade.cursor=Math.min(arcade.cursor,CI())});
  buildEditorUi()};
 const useInputs=(versus,cpu)=>{const aiFight=arcade.mode==='aivsai',two=versus&&!cpu&&!aiFight;p1.input=aiFight?aiCpu1:two?kbV1:kb;p2.input=aiFight?ai:two?kbV2:ai;clearInputs()};   // Melee gegen CPU: Spieler 1 spielt mit der normalen Belegung wie im Arcade
@@ -606,6 +613,7 @@ function netBarUpdate(){const m=netMatch;if(!m||m.phase==='pick'||m.phase==='clo
  netUi.setBar(`ONLINE · PING ${m.rtt?Math.round(m.rtt)+' ms':'…'} · DU = SPIELER ${m.slot+1}`,mid,cls)}
 addEventListener('keydown',e=>{
  if(intro.key(e)){e.preventDefault();return}
+ if(aiPanelOpen)return;   // KI-Designer offen: Tasten gehören dem Chat-Fenster
  if(shopClip.key(e)){e.preventDefault();return}   // Shop-Clip läuft: Enter/Esc/Leertaste überspringt, andere Tasten werden verschluckt   // Intro läuft: Enter/Esc überspringt, andere Tasten werden verschluckt
  if(editorUi&&editorUi.open){   // Canvas-Editor: eigene, kleine Bedienung
   if(document.activeElement&&document.activeElement.id==='canvas-text')return;
