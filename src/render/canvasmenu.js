@@ -114,7 +114,11 @@ export class CanvasMenu{
     g.fillStyle=active?'rgba(127,232,255,.14)':'rgba(127,232,255,.06)';g.fill();
     g.strokeStyle=active?'rgba(127,232,255,.55)':'rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();g.restore()}
    if(r.type==='strip'){r.draw(g,hud,box,active,t);return}
+<<<<<<< HEAD
    if(active)uiButton(g,hud,ctl.x,ctl.y,ctl.w,ctl.h,'',{col:'#7fe8ff',on:true,hot:active||hover,t});
+=======
+   if(active)uiButton(g,hud,box.x+box.w-118,box.y+3,116,box.h-6,'',{col:'#7fe8ff',on:true,t});
+>>>>>>> origin/main
    hud.lab(g,cmFmt(r.label),CMCONT.x+14,ry+CMROW_H*.63,12,active?'#eaf6ff':'#b9c4ff','left',1,null,'700');
    this.drawControl(g,hud,r,box,active,t);
   })}
