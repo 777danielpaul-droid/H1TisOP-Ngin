@@ -107,18 +107,14 @@ export class CanvasMenu{
    const hh=this.slots(r)*CMROW_H,ry=CMCONT.y+acc-this.scroll;acc+=hh;
    if(ry+hh<CMCONT.y-4||ry>CMCONT.y+CMCONT.h+4)return;
    if(r.title){this.drawGroup(g,hud,r.title,ry+20);return}
-   const box={x:CMCONT.x+2,y:ry+2,w:CMCONT.w-4,h:hh-5};this.rects.push({...box,i});
+   const box={x:CMCONT.x+2,y:ry+2,w:CMCONT.w-4,h:hh-5},ctl={x:box.x+box.w-118,y:box.y+3,w:116,h:box.h-6};this.rects.push({...box,i,ctl});
    const active=i===this.sel,hover=this.hover&&this.hover.row===i;
    if(active||hover){   // statischer Glaskasten statt backdropBlur (der Blur kostet pro Frame sehr viel Zeit)
     g.save();hud.kChamfer(g,box.x,box.y,box.w,box.h,8);
     g.fillStyle=active?'rgba(127,232,255,.14)':'rgba(127,232,255,.06)';g.fill();
     g.strokeStyle=active?'rgba(127,232,255,.55)':'rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();g.restore()}
    if(r.type==='strip'){r.draw(g,hud,box,active,t);return}
-<<<<<<< HEAD
    if(active)uiButton(g,hud,ctl.x,ctl.y,ctl.w,ctl.h,'',{col:'#7fe8ff',on:true,hot:active||hover,t});
-=======
-   if(active)uiButton(g,hud,box.x+box.w-118,box.y+3,116,box.h-6,'',{col:'#7fe8ff',on:true,t});
->>>>>>> origin/main
    hud.lab(g,cmFmt(r.label),CMCONT.x+14,ry+CMROW_H*.63,12,active?'#eaf6ff':'#b9c4ff','left',1,null,'700');
    this.drawControl(g,hud,r,box,active,t);
   })}

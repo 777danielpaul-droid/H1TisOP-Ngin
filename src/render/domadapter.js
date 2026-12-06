@@ -10,10 +10,6 @@ function labelOf(el){
  if(el.type==='file')return el.dataset.label||'DATEIEN WÄHLEN';
  if(el.tagName==='BUTTON'){const l=txt(el.textContent);if(l)return l.slice(0,46)}
  const t=txt(el.getAttribute('title'));if(t)return (t.length>42?t.slice(0,40)+'…':t);
-<<<<<<< HEAD
-=======
- const row=el.closest('.st-row,.mv-row,.st-form-row');if(row){const l=txt(row.textContent).replace(/✕|PROMPT|WÄHLEN/g,'').trim();if(l)return l.slice(0,46)}
->>>>>>> origin/main
  const lb=el.closest('label');if(lb){const l=txt(lb.textContent);if(l)return l.slice(0,46)}
  const prev=el.previousElementSibling;if(prev&&!['INPUT','BUTTON','SELECT'].includes(prev.tagName)){const l=txt(prev.textContent);if(l)return l.slice(0,46)}
  return txt(el.getAttribute('placeholder')||txt(el.textContent)||el.id||'Steuerung').slice(0,46);
