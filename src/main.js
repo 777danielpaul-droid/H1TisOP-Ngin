@@ -28,7 +28,7 @@ import{skinCount,skinName}from'./render/skins.js';
 import{THEMES}from'./render/stage.js';
 import{hitDealerOpt}from'./render/storyhud.js';
 import{ITEMS}from'./core/items.js';
-import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,coinsRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow}from'./render/lootui.js';
+import{hitShopCard,hitShopBack,hitShopBtn,hitShopSel,hitStartSel,startSelRect,shopCardRect,shopCardScreenRect,shopBackRect,shopBtnRect,shopSelRect,boosterRect,coinsRect,lootOpenRect,lootCloseRect,hitPackPick,packPickBox,inR,hitCardGrid,cardFaceAt,hitSellBtn,sellBtnRect,gridGeom,cardGridRect,SHOP_ONLINE_URL,shopOnlineIndex,shopTotal,shopMaxScroll,shopScroll,shopEnsureVisible,shopArrowRects,hitShopArrow,hitStatStrip}from'./render/lootui.js';
 import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRect,slotBackRect,slotBonusRect,slotBegin,slotPickBonus}from'./render/slotui.js';
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
@@ -396,24 +396,24 @@ function buildEditorUi(){
  let gi=0;
  const ensureGal=()=>{const d=root.querySelector('#mv-gal');if(d&&!d.classList.contains('hidden')&&!d.open)d.open=true};   // Galerie füllt sich beim Öffnen
  const galGroups=()=>{ensureGal();return[...root.querySelectorAll('#mv-galbody .mv-gg')].map(d=>({title:tx(d.querySelector('.st-h')),btns:[...d.querySelectorAll('.mv-gth')]}))};
- const galStrip=thumbStrip({label:'Original-Frames dieser Figur',slots:3,follow:false,
+ const galStrip=thumbStrip({label:'Frame-Pool: deine Sheets und Original-Frames',slots:3,follow:false,
   list:()=>{const G=galGroups(),x=G[Math.min(gi,Math.max(0,G.length-1))];return x?x.btns.map((b,i)=>({cv:b.querySelector('canvas'),tag:i+1,el:b})):[]},
-  pick:it=>it.el.click(),empty:'Nur bei Spielfiguren (im Reiter „Figur“ eine Spielfigur wählen)'});
- const galSel={label:'Galerie-Sheet',type:'select',get options(){const G=galGroups();return G.length?G.map((x,i)=>({v:String(i),n:x.title.slice(0,26)})):[{v:'0',n:'–'}]},
+  pick:it=>it.el.click(),empty:'Noch keine Sheets hochgeladen (Reiter „Sheets“) – dann liegen hier alle ihre Frames zum Übernehmen'});
+ const galSel={label:'Pool: Sheet',type:'select',get options(){const G=galGroups();return G.length?G.map((x,i)=>({v:String(i),n:x.title.slice(0,26)})):[{v:'0',n:'–'}]},
   get:()=>String(Math.min(gi,Math.max(0,galGroups().length-1))),set:v=>{gi=+v||0;galStrip.off=0}};
- const rr=(n,l)=>radioRow(root,n,l,{ins:'Einfügen',repl:'Ersetzen'});
+ const rr=(n,l)=>radioRow(root,n,l,{ins:'Einfügen',repl:'Ersetzen',del:'Cloud-Frame löschen'});
  const mv=(sel)=>one('Moves','#st-pane-moves '+sel+':not(#mv-file)');
  const moves={name:'Moves',rows:[
   {title:'Move wählen'},groupRow,moveRow,
   {title:'Frames  ·  Klick oder ← → wählt ein Frame'},frameStrip,
   {title:'Frame bearbeiten (gewähltes Frame)'},...mv('.mv-tools :is(button,select)'),
-  {title:'Original-Frames der Spielfigur  ·  ← → Cursor, Enter oder Klick übernimmt'},galSel,rr('mv-galmode','Übernehmen als'),galStrip,
+  {title:'Frame-Pool (alle Sheets)  ·  ← → Cursor, Enter oder Klick übernimmt'},...mv('.mv-cloudbar button'),galSel,rr('mv-galmode','Übernehmen als'),galStrip,
   {title:'Feinabstimmung des Frames'},...mv('.mv-adj :is(input,button)'),
   {title:'Tempo & Schleife'},...mv('.mv-anim :is(input,button,select)'),
   {title:'Import (Sheet oder Einzelbilder)'},rr('mv-mode','Importart'),...mv('.mv-imp :is(input,button)')
  ].filter(Boolean)};
  const secs=[base[0],base[1],base[2],moves,base[3]];
- const LBL={'mv-loop':'Schleife (Move wiederholen)','mv-play':'Animation / Frame anhalten','mv-auto':'Raster automatisch erkennen','mv-calib':'Kalibrieren (Zelle 1 = neutral)','mv-append':'Einzelbilder hinten anhängen','mv-air':'Luft-Pose','mv-cols':'Raster: Spalten','mv-rows':'Raster: Zeilen','mv-fps':'Tempo (Bilder pro Sekunde)','mv-to':'Zielmove für Kopieren / Verschieben','mv-copy':'Frame in Zielmove kopieren','mv-move':'Frame in Zielmove verschieben'};
+ const LBL={'mv-loop':'Schleife (Move wiederholen)','mv-play':'Animation / Frame anhalten','mv-auto':'Raster automatisch erkennen','mv-calib':'Kalibrieren (Zelle 1 = neutral)','mv-append':'Einzelbilder hinten anhängen','mv-air':'Luft-Pose','mv-cols':'Raster: Spalten','mv-rows':'Raster: Zeilen','mv-fps':'Tempo (Bilder pro Sekunde)','mv-cloud-up':'Pool in der Cloud sichern (optional)','mv-cloud-down':'Pool aus der Cloud laden','mv-to':'Zielmove für Kopieren / Verschieben','mv-copy':'Frame in Zielmove kopieren','mv-move':'Frame in Zielmove verschieben'};
  for(const sec of secs)for(const r of sec.rows)if(r._el&&LBL[r._el.id])r.label=LBL[r._el.id];
  menuUi.setSections(secs,'EIGENE FIGUR  /  EDITOR');
  for(const sec of menuUi.sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
@@ -501,14 +501,14 @@ const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t
 // Was liegt unter dem Mauszeiger? -> Rechteck für den weichen Hover-Rahmen (gleiche Reihenfolge wie im Klick-Handler)
 function hoverTarget(){endHot=-1;const L=mouseL;if(!L||menuOpen||panelsOpen()||startOpen||intro.active||renderer.sel.launching||document.body.classList.contains('nocur'))return null;
  const u=renderer.lootUi,a=arcade,st=a.state;
- if(u.open){if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
+ if(u.open){if(u.mode!=='reveal'){const sr=hitStatStrip(...L,u);if(sr)return sr}if(u.mode==='shop'){const j=hitShopCard(...L,u);if(j>=0)return shopCardScreenRect(j,u);const a=hitShopArrow(...L);if(a)return shopArrowRects()[a<0?0:1];return hitShopBack(...L)?shopBackRect():null}
   if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0)return slotBonusRect(b)}if(hitSlotSpin(...L))return slotSpinRect();return hitSlotBack(...L)?slotBackRect():null}
   if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)return cardGridRect(ci);if(hitShopBtn(...L))return shopBtnRect();if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
   if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0)return packPickBox(pi-(u.pi|0));if(inR(lootOpenRect(),...L))return lootOpenRect();return inR(lootCloseRect(),...L)?lootCloseRect():null}
   if(u.mode==='main'){if(hitSellBtn(...L))return sellBtnRect();if(hitSlotOpen(...L))return slotOpenRect();if(hitShopBtn(...L))return shopBtnRect();if(LOOT.packs>0&&inR(lootOpenRect(),...L))return lootOpenRect();if(inR(lootCloseRect(),...L))return lootCloseRect()}return null}
  if(st!=='select'){const bs=endBtns();for(let i=0;i<bs.length;i++){const r=endBtnRect(i,bs.length);if(inR(r,...L)){endHot=i;return r}}return null}
  if(start&&hitStartSel(...L))return startSelRect();
- if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect();if(inR(boosterRect(),...L))return boosterRect()}
+ if(!a.pvp&&lootCan()){if(hitShopSel(...L))return shopSelRect()}if(inR(boosterRect(),...L))return boosterRect()   // MENÜ-Knopf (umfunktionierter Booster-Knopf): Hover wie die anderen Knöpfe oben
  if(inR(coinsRect(),...L))return coinsRect();   // Coins-Anzeige leuchtet beim Hover wie die anderen Knöpfe oben
  if(a.state==='select'&&(a.mode==='versus'||a.mode==='aivsai')&&hitShopSel(...L))return shopSelRect();
  {const li=hitLink(...L);if(li>=0)return linkRect(li)}   // Banderole unten: Links
@@ -526,15 +526,17 @@ canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;i
 canvas.addEventListener('click',e=>{if(menuOpen){menuUi.clickAt(...logical(e));return}{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
   if(u.zoom){u.zoom=null;return}   // große Kartenansicht offen: Klick schließt sie
-  if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.mode='main';u.slot=null;u.t=0}return}
-  if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.mode='main';u.t=0}}
-  else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0;u.sell=null}}
-  else if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0){if(pi===(u.pi|0))lootPickOpen();else{u.pi=pi;sound.unlock()}}else if(inR(lootOpenRect(),...L))lootPickOpen();else if(inR(lootCloseRect(),...L)){u.mode='main';u.t=0}}
+  if(u.mode!=='reveal'){const sk=hitStatStrip(...L,u);if(sk){if(sk.kind==='pack')lootPick();else if(sk.kind==='card'){u.mode='main';u.slot=null;u.sell=null;u.t=0}else if(sk.kind==='golden'){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else{u.mode='slots';u.slot=null;u.t=0;sound.unlock()}return}}   // Kopf-Platten = Navigation (Booster öffnen / Slots / Vault); Zurück führt von hier direkt zur Charakterauswahl
+  if(u.mode==='slots'){if(u.slot&&u.slot.phase==='bonus'){const b=hitSlotBonus(...L);if(b>=0){slotPickBonus(u,b);return}}if(hitSlotSpin(...L)){slotBegin(u);return}if(hitSlotBack(...L)){u.open=false;u.slot=null;u.t=0}return}
+  if(u.mode==='shop'){const a=hitShopArrow(...L);if(a){u.shopScroll=shopScroll(u)+a*160;shopEnsureVisible(u);return}const j=hitShopCard(...L,u);if(j>=0)shopBuy(j);else if(hitShopBack(...L)){u.open=false;u.t=0}}
+  else if(u.mode==='sell'){const ci=hitCardGrid(...L);if(ci>=0)sellStep(ci,1);else if(hitShopBtn(...L))sellAll();else if(inR(lootOpenRect(),...L))sellDo();else if(inR(lootCloseRect(),...L)){u.open=false;u.sell=null}}
+  else if(u.mode==='packs'){const pi=hitPackPick(...L,u);if(pi>=0){if(pi===(u.pi|0))lootPickOpen();else{u.pi=pi;sound.unlock()}}else if(inR(lootOpenRect(),...L))lootPickOpen();else if(inR(lootCloseRect(),...L)){u.open=false;u.t=0}}
   else if(u.mode==='main'){const ci=hitCardGrid(...L);if(ci>=0){u.zoom=cardFaceAt(ci);u.zt=0}else if(hitSellBtn(...L))lootSell();else if(hitSlotOpen(...L)){u.mode='slots';u.slot=null;u.t=0;sound.unlock()}else if(hitShopBtn(...L)){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else if(LOOT.packs>0&&inR(lootOpenRect(),...L))lootPick();else if(inR(lootCloseRect(),...L))u.open=false}
   else if(u.mode==='reveal'){const f=u.po&&u.po.hitSum(...L);if(f){u.zoom=f;u.zt=0}else lootNext()}
   return}}
  if(arcade.state==='select'&&canvasMenu()&&start&&hitStartSel(...logical(e))){toStart();return}
- if(arcade.state==='select'&&!arcade.pvp&&lootCan()){const L=logical(e);if(hitShopSel(...L)){lootOpen('shop');return}if(inR(boosterRect(),...L)){lootOpen('main');return}}
+ if(arcade.state==='select'&&!arcade.pvp&&lootCan()){const L=logical(e);if(hitShopSel(...L)){lootOpen('shop');return}}
+ if(arcade.state==='select'&&!menuOpen&&!renderer.sel.launching&&inR(boosterRect(),...logical(e))){setMenu(true);return}   // Booster-Knopf oben rechts: umfunktioniert -> öffnet das M-Menü
  if(arcade.state!=='select'&&canvasMenu()){const L=logical(e),bs=endBtns();for(let i=0;i<bs.length;i++)if(inR(endBtnRect(i,bs.length),...L)){bs[i].fn();return}return}
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;const L=logical(e);
  {const li=hitLink(...L);if(li>=0){window.open(BANDEROLE_LINKS[li].url,'_blank','noopener,noreferrer');return}}   // Banderole unten: Link direkt öffnen
@@ -669,25 +671,25 @@ addEventListener('keydown',e=>{
    if(!u.open){lootOpen(e.code==='KeyP'?'shop':e.code==='KeyS'?'slots':'main');return}
    if(u.zoom){if(e.code==='Escape'||e.code==='Enter'||e.code==='Space'||e.code==='KeyJ'||e.code==='KeyB')u.zoom=null;return}   // große Kartenansicht: Taste schließt sie
    if(u.mode==='sell'){   // Tausch-Modus: Cursor mit Pfeilen, ENTER/Leertaste +1, Backspace/X −1, A alle Doppelten, V verkaufen
-    const k=e.code;if(k==='Escape'||k==='KeyB'||k==='KeyT'){u.mode='main';u.t=0;u.sell=null}
+    const k=e.code;if(k==='Escape'||k==='KeyB'||k==='KeyT'){u.open=false;u.t=0;u.sell=null}
     else if(k==='ArrowLeft')sellMove(-1,0);else if(k==='ArrowRight')sellMove(1,0);else if(k==='ArrowUp')sellMove(0,-1);else if(k==='ArrowDown')sellMove(0,1);
     else if(k==='Enter'||k==='Space'||k==='KeyJ')sellStep(u.sel|0,1);else if(k==='Backspace'||k==='Delete'||k==='KeyX')sellStep(u.sel|0,-1);
     else if(k==='KeyA')sellAll();else if(k==='KeyV')sellDo();
     return}
    if(u.mode==='slots'){
     const k=e.code,ph=u.slot&&u.slot.phase;
-    if(k==='Escape'||k==='KeyB'||k==='KeyS'){u.mode='main';u.slot=null;u.t=0;return}
+    if(k==='Escape'||k==='KeyB'||k==='KeyS'){u.open=false;u.slot=null;u.t=0;return}
     if(ph==='bonus'){if(k==='ArrowLeft'||k==='KeyA')u.slot.bonusSel=(u.slot.bonusSel+2)%3;else if(k==='ArrowRight'||k==='KeyD')u.slot.bonusSel=(u.slot.bonusSel+1)%3;else if(k==='Enter'||k==='Space'||k==='KeyJ')slotPickBonus(u,u.slot.bonusSel);return}
     if(k==='Enter'||k==='Space'||k==='KeyJ')slotBegin(u);
     return}
    if(u.mode==='shop'){
-    if(e.code==='Escape'||e.code==='KeyB'||e.code==='KeyP'){u.mode='main';u.t=0}
+    if(e.code==='Escape'||e.code==='KeyB'||e.code==='KeyP'){u.open=false;u.t=0}
     else if(e.code==='ArrowLeft'||e.code==='KeyA'){u.sel=(u.sel+shopTotal()-1)%shopTotal();shopEnsureVisible(u)}
     else if(e.code==='ArrowRight'||e.code==='KeyD'){u.sel=(u.sel+1)%shopTotal();shopEnsureVisible(u)}
     else if(e.code==='Enter'||e.code==='Space'||e.code==='KeyJ')shopBuy(u.sel);
     return}
    if(u.mode==='packs'){const k=e.code;   // Booster-Auswahl
-    if(k==='Escape'||k==='KeyB'){u.mode='main';u.t=0}
+    if(k==='Escape'||k==='KeyB'){u.open=false;u.t=0}
     else if(k==='ArrowLeft'||k==='KeyA')lootPickMove(-1);else if(k==='ArrowRight'||k==='KeyD')lootPickMove(1);
     else if(k==='Enter'||k==='Space'||k==='KeyJ')lootPickOpen();
     return}

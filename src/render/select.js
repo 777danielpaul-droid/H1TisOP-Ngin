@@ -55,7 +55,7 @@ export const CHAPTER_RECT={x:W-300,y:478,w:284,h:28};   // gleiche Fläche wie h
 // Untere Zeile (BANDEROLE): zwei direkte Links (meine anderen Webseiten) + Werbetext. Obere Zeile (BANDEROLE2): Demo-Hinweise, halb so schnell und gegenläufig.
 // Die Konsolen enden bei y=498; beide Zeilen teilen sich den Platz darunter (498–540), die Baselines liegen bei 510 (oben) und 531 (unten, unverändert).
 // Links und rechts neben dem Tastenhinweis (Mitte, DOM). Text, Adresse und Lage hier ändern; cx = Mitte des Links.
-export const BANDEROLE={x:0,y:519,w:W,h:21,size:11,sp:2,speed:38,gap:110};   // untere Banderole; speed = Lauftempo nach links in px/s, gap = Mindestabstand zwischen den Einträgen
+export const BANDEROLE={x:0,y:519,w:W,h:21,size:12,sp:2,speed:38,gap:110};   // untere Banderole; speed = Lauftempo nach links in px/s, gap = Mindestabstand zwischen den Einträgen
 export const BANDEROLE2={x:0,y:498,w:W,h:21,size:11,sp:2,speed:BANDEROLE.speed/2,gap:110,rev:true};   // 2. Banderole direkt darüber, halb so schnell und gegenläufig (rev = nach rechts)
 export const BANDEROLE_LINKS=[{label:'AIToys.tech',url:'http://aitoys.tech'},{label:'Kawaii-Clothes.onrender.com',url:'https://kawaii-clothes.onrender.com'}];   // Adresse hier ändern
 const BAND_ITEMS=[{label:'AIToys.tech',link:0},{label:'HIER KÖNNTE IHRE WERBUNG STEHEN',link:-1},{label:'Kawaii-Clothes.onrender.com',link:1}];   // Reihenfolge im Lauftext (link = Index in BANDEROLE_LINKS, -1 = nur Text)
@@ -400,16 +400,37 @@ export class SelectScreen{
  // Banderolen: nur Schrift, kein Hintergrund/Container – Lauftext nach links. Unten (BANDEROLE): AIToys.tech · Werbehinweis · Kawaii-Clothes (Hover auf einem Link: kräftigeres Leuchten + Unterstrich). Darüber (BANDEROLE2) die Demo-Hinweise, halb so schnell und gegenläufig (nach rechts).
  banderole(g){this.bandRow(g,BANDEROLE,BAND_ITEMS,BAND_GAP,BAND_LEN,true);this.bandRow(g,BANDEROLE2,BAND2_ITEMS,BAND2_GAP,BAND2_LEN,false)}
  bandRow(g,B,items,gap,len,withLinks){const hud=this.hud,now=(typeof performance!=='undefined'?performance.now():Date.now())/1000,off=(now*B.speed)%len,y=B.y+B.h-9,x0s=B.rev?off-len:-off;   // rev: Start um eine Schleifenlänge versetzt, dadurch läuft die Zeile nach rechts statt nach links
-  g.save();g.beginPath();g.rect(0,B.y,W,B.h);g.clip();
+  // Seitlicher Opacity-Fade (INP-freundlich über kleine Zwischenfläche): Schrift zu den Rändern fast unsichtbar, zur Mitte volle Sichtbarkeit.
+  // Die Zeile wird auf eine eigene Canvas gezeichnet, per destination-in-Maske links/rechts ausgefadet und dann geblittet – der Hintergrund dahinter bleibt unberührt.
+  const tr=g.getTransform?g.getTransform():null,SS=tr&&tr.b===0&&tr.c===0&&tr.a>0&&typeof document!=='undefined'?tr.a:0;
+  let cg=g,cv=null;
+  if(SS){
+    cv=B._fcv||(B._fcv=document.createElement('canvas'));
+    const Wpx=Math.max(1,Math.ceil(W*SS)),Hpx=Math.max(1,Math.ceil(B.h*SS));
+    if(cv.width!==Wpx||cv.height!==Hpx){cv.width=Wpx;cv.height=Hpx}
+    cg=cv.getContext('2d');
+    cg.setTransform(SS,0,0,SS,0,-B.y*SS);
+    cg.clearRect(0,B.y,W,B.h);
+  }
+  cg.save();cg.beginPath();cg.rect(0,B.y,W,B.h);cg.clip();
   const hl=withLinks?BLINK_R.findIndex(r=>this.hovR===r):-1,best=withLinks?BLINK_R.map(()=>-1):null;if(withLinks)BLINK_R.forEach(r=>{r.x=-9999;r.w=0});
   for(let x0=x0s;x0<W;x0+=len){let pos=x0;
    for(const it of items){const w=bandW(it.label,B),x=pos;pos+=w+gap;
     if(x+w>0&&x<W){const isL=withLinks&&it.link>=0,h=isL&&hl===it.link,cx=x+w/2;
      if(isL){const vis=Math.min(x+w,W)-Math.max(x,0);if(vis>best[it.link]){best[it.link]=vis;BLINK_R[it.link].x=x;BLINK_R[it.link].w=w}}   // Klickfläche = sichtbarste Kopie des Links
-     glitch(g,()=>hud.lab(g,it.label,cx,y,B.size,it.col||(isL?NEON_MINT:AD_COL),'center',B.sp,it.glow||(isL?(h?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW):AD_GLOW),'700'));
-     if(h){g.save();g.fillStyle=NEON_MINT;g.shadowColor=NEON_MINT_GLOW;g.shadowBlur=8;g.fillRect(x+14,y+4,w-28,1);g.restore()}}
+     glitch(cg,()=>hud.lab(cg,it.label,cx,y,B.size,it.col||(isL?NEON_MINT:AD_COL),'center',B.sp,it.glow||(isL?(h?'hsla(168,100%,72%,.95)':NEON_MINT_GLOW):AD_GLOW),'700'));
+     if(h){cg.save();cg.fillStyle=NEON_MINT;cg.shadowColor=NEON_MINT_GLOW;cg.shadowBlur=8;cg.fillRect(x+14,y+4,w-28,1);cg.restore()}}
    }}
-  g.restore()}
+  cg.restore();
+  if(SS){
+    cg.setTransform(1,0,0,1,0,0);
+    cg.globalCompositeOperation='destination-in';
+    const mg=cg.createLinearGradient(0,0,cv.width,0);
+    mg.addColorStop(0,'rgba(0,0,0,0.07)');mg.addColorStop(.16,'rgba(0,0,0,0.35)');mg.addColorStop(.34,'rgba(0,0,0,1)');mg.addColorStop(.66,'rgba(0,0,0,1)');mg.addColorStop(.84,'rgba(0,0,0,0.35)');mg.addColorStop(1,'rgba(0,0,0,0.07)');
+    cg.fillStyle=mg;cg.fillRect(0,0,cv.width,cv.height);
+    cg.globalCompositeOperation='source-over';
+    g.save();g.beginPath();g.rect(0,B.y,W,B.h);g.clip();g.drawImage(cv,0,B.y,W,B.h);g.restore();
+  }}
 modePill(g,A,t){const m=MODE_PILL,hud=this.hud,shown=A.mode==='aivsai'?'versus':A.mode,k=['arcade','story','versus','melee'].indexOf(shown);
   ['ARCADE','STORY','2 SPIELER','MELEE'].forEach((n,i)=>{const on=i===k,{x,w}=modeBtnRect(i);hud.kBtn(g,x,m.y,w,m.h,n,{col:i%2?'#b98bff':'#7fe8ff',on,dim:!on,t,size:12,blur:true,pod:true})});
   }

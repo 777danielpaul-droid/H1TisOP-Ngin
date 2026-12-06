@@ -237,9 +237,11 @@ function statIcon(g,hud,kind,cx,cy){g.save();
 function statStrip(g,hud,u){const items=[['pack',String(LOOT.packs)+(LOOT.specials>0?'  ·  '+LOOT.specials+' SPEZIAL':'')],['coin',String(LOOT.coins)],['ticket',String(LOOT.tickets)]];
  if(LOOT.golden.length)items.push(['golden',String(LOOT.golden.length)]);items.push(['card',cardsOwned()+'/'+CARDS.length]);
  const h=26,y=78,gap=10,sk=Math.round(h*.21),iw=38;let ws=[];hud.fam(F_TECH,()=>{ws=items.map(it=>Math.max(78,Math.round(sk+iw+hud.mw(g,it[1],13)+it[1].length+14)))});
- let x=W/2-(ws.reduce((a,b)=>a+b,0)+gap*(items.length-1))/2;
- items.forEach((it,k)=>{const col=k%2?'#b98bff':'#7fe8ff';hud.kPlate(g,x,y,ws[k],h,{col,t:u.t,hot:false});statIcon(g,hud,it[0],x+sk+19,y+h/2);
-  hud.fam(F_TECH,()=>hud.txt(g,it[1],x+sk+iw,y+h/2+5,13,'#f8fdff','left',col));x+=ws[k]+gap})}
+ let x=W/2-(ws.reduce((a,b)=>a+b,0)+gap*(items.length-1))/2;const rects=[];
+ items.forEach((it,k)=>{const col=k%2?'#b98bff':'#7fe8ff';rects.push({kind:it[0],x,y,w:ws[k],h});hud.kPlate(g,x,y,ws[k],h,{col,t:u.t,hot:false});statIcon(g,hud,it[0],x+sk+19,y+h/2);
+  hud.fam(F_TECH,()=>hud.txt(g,it[1],x+sk+iw,y+h/2+5,13,'#f8fdff','left',col));x+=ws[k]+gap})
+ u._statRects=rects}
+export function hitStatStrip(lx,ly,u){const rs=(u&&u._statRects)||[];for(const r of rs)if(inR(r,lx,ly))return r;return null}   // Kopf-Platten als Navigation: pack->Booster öffnen, coin/ticket->Slot-Maschine, golden->Shop, card->Vault-Hauptansicht (Klick in main.js)
 export function drawLoot(g,hud,u){if(!u||!u.open){if(u)u.bgBlur=undefined;return}u.t=(u.t||0)+1;
  g.save();lootBackdrop(g,hud,u);
  // Vault chassis and recessed glass work surface.
