@@ -45,7 +45,7 @@ export function buildAiPane(ctx){
   const ok=!!(AIS.gen||AIS.ref);u.run.disabled=!!AIS.busy||!ok||!AIS.brief;u.useref.hidden=!AIS.ref;u.hint.textContent=AIS.brief&&!ok?'Erst ein Referenzbild erzeugen oder eigenes Bild anhängen.':''}
  async function refreshAuth(){const p=P();if(!p){sync();return}try{await p.ready();AIS.signed=await p.isSignedIn();const w=AIS.signed&&await p.user();AIS.user=w?w.name:''}catch(e){AIS.signed=false;u.who.textContent=aiNormalizeError(e).message}sync()}
  u.login.onclick=()=>{const p=P();if(!p)return;p.signIn().then(refreshAuth,e=>{err(e)})};   // direkt im Klick (Pop-up)
- const models=()=>{const p=P();u.model.innerHTML='';for(const m of(p&&p.imageModels)||[]){const o=aiEl('option',null,m.label);o.value=m.id;u.model.appendChild(o)}};
+ const models=()=>{const p=P(),prev=u.model.value;u.model.innerHTML='';for(const m of(p&&p.imageModels)||[]){const o=aiEl('option',null,m.label);o.value=m.id;u.model.appendChild(o)}if(prev&&[...u.model.options].some(o=>o.value===prev))u.model.value=prev};
  const setRef=async f=>{if(!f)return;try{AIS.ref=await aiShrink(f);AIS.refDesc=null;u.refImg.src=URL.createObjectURL(AIS.ref);u.refN.textContent=(f.name||'Bild aus Zwischenablage')+' – wird als Referenz verwendet';u.ref.hidden=false;say('b','Referenzbild angehängt. Schreib dazu, was angepasst werden soll – oder „Charakterbrief erstellen“.');sync()}catch(e){err(e)}};
  const clearRef=()=>{AIS.ref=null;AIS.refDesc=null;u.ref.hidden=true;u.refImg.removeAttribute('src');sync()};
  q('ai-attach').onclick=()=>u.file.click();u.file.onchange=()=>{setRef(u.file.files[0]);u.file.value=''};q('ai-ref-x').onclick=clearRef;
@@ -54,19 +54,26 @@ export function buildAiPane(ctx){
  root.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();const f=[...e.dataTransfer.files].find(x=>/^image\//.test(x.type));if(f)setRef(f)});   // stopPropagation: nicht als Sheet-Import behandeln
  function showBrief(b){AIS.brief=b;u.name.value=b.profile.name;u.tpl.value=b.profile.template;u.glow.value=b.profile.glow;u.desc.value=b.desc;u.brief.hidden=false;sync()}
  const readBrief=()=>{if(!AIS.brief)return null;const p={...AIS.brief.profile,name:u.name.value,template:u.tpl.value,glow:u.glow.value},d=aiCleanDesc(u.desc.value);return{profile:p,desc:d}};
- async function send(text){const p=P();if(!p)return;if(!AIS.signed){say('e','Bitte zuerst bei Puter anmelden.');u.login.focus();return}
+ async function send(text){const p=P();if(!p||AIS.busy)return;if(!AIS.signed){say('e','Bitte zuerst bei Puter anmelden.');u.login.focus();return}
   text=(text||'').trim();if(!text&&!AIS.ref)return;
-  let content=text;
-  if(AIS.ref&&AIS.refDesc==null){try{AIS.refDesc=p.describeImage?await p.describeImage(AIS.ref,'Describe the character in this image for an artist: species, body, face, hair, outfit, colors, accessories. English, max 90 words.'):''}catch(e){AIS.refDesc=''}
-   content+=`\n[Reference image attached. ${AIS.refDesc?'Visual description: '+AIS.refDesc.slice(0,700):'It could not be analyzed – ask the player to describe it briefly.'}]`}
-  AIS.history.push({role:'user',content:content||'[Reference image attached]'});say('u',text||'(Referenzbild)');u.text.value='';
-  const bubble=say('b','…');AIS.busy=true;lock(true);
-  try{const out=await p.chat(aiChatMessages(AIS.history),{onText:t=>{bubble.textContent=shown(t);u.log.scrollTop=u.log.scrollHeight}});
+  const needDesc=!!(AIS.ref&&AIS.refDesc==null);
+  say('u',text||'(Referenzbild)');u.text.value='';
+  const bubble=say('b',needDesc?'Analysiere Referenzbild …':'…');AIS.busy=true;lock(true);
+  let pushed=false;
+  try{
+   let content=text;
+   if(needDesc){
+    try{AIS.refDesc=p.describeImage?await p.describeImage(AIS.ref,'Describe the character in this image for an artist: species, body, face, hair, outfit, colors, accessories. English, max 90 words.'):''}
+    catch(e){const x=aiNormalizeError(e);if([AI_ERR.AUTH,AI_ERR.FUNDS,AI_ERR.CANCELED].includes(x.code))throw x;AIS.refDesc=''}
+    bubble.textContent='…';
+    content+=`\n[Reference image attached. ${AIS.refDesc?'Visual description: '+AIS.refDesc.slice(0,700):'It could not be analyzed – ask the player to describe it briefly.'}]`}
+   AIS.history.push({role:'user',content:content||'[Reference image attached]'});pushed=true;
+   const out=await p.chat(aiChatMessages(AIS.history),{onText:t=>{bubble.textContent=shown(t);u.log.scrollTop=u.log.scrollHeight}});
    AIS.history.push({role:'assistant',content:out});bubble.textContent=shown(out);const b=aiParseBrief(out);if(b)showBrief(b)}
-  catch(e){bubble.remove();AIS.history.pop();err(e)}
+  catch(e){bubble.remove();if(pushed)AIS.history.pop();if(needDesc)AIS.refDesc=null;err(e)}
   AIS.busy=null;lock(false);sync()}
  u.send.onclick=()=>send(u.text.value);u.text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(u.text.value)}});
- q('ai-finish').onclick=()=>send('Please finish now: output the final character brief as the json block.');
+ q('ai-finish').onclick=()=>send('Bitte schließe jetzt ab und erstelle den fertigen Charakterbrief als json-Block.');
  q('ai-new').onclick=()=>{if(AIS.history.length&&!confirm('Chat, Charakterbrief und Referenzbild verwerfen?'))return;AIS.history=[];AIS.brief=null;AIS.gen=null;clearRef();u.log.innerHTML='';u.brief.hidden=true;u.gen.hidden=true;u.prog.innerHTML='';say('b','Hallo! Beschreibe deinen Kämpfer – wie sieht er aus, wie kämpft er? Du kannst auch ein Referenzbild anhängen.');sync()};
  u.mkref.onclick=async()=>{const p=P(),b=readBrief();if(!p||!b)return;if(!AIS.signed){say('e','Bitte zuerst bei Puter anmelden.');return}
   AIS.busy=true;lock(true);u.mkref.textContent='Erzeuge Referenzbild …';

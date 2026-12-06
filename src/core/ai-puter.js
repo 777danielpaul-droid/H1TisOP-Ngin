@@ -1,10 +1,15 @@
 // Puter.js als KI-Anbieter (Chat + Bildgenerierung/Bildbearbeitung). Erster Provider hinter core/ai-provider.js.
 // - Kein API-Schlüssel im Code: Puter arbeitet mit dem Konto des Nutzers (User-Pays-Modell), Anmeldung per puter.auth.signIn().
 // - Das Script wird erst geladen, wenn der KI-Reiter geöffnet wird (ready()); es ist ein Fremd-Script (js.puter.com), das sich laufend ändert -> alle Aufrufe defensiv.
-// - Bildmodelle: die Gemini-Bildmodelle von Puter nehmen ein Referenzbild als input_image (Base64) und liefern laut Doku derzeit 1024x1024.
+// - Bildmodelle: die Gemini-Bildmodelle von Puter nehmen ein Referenzbild als input_image (Base64) und liefern mit quality:'1K' 1024x1024.
 import{AI_ERR,AIError,aiBlobToDataURL,aiNormalizeError,aiRegister}from'./ai-provider.js';
 const PUTER_SRC='https://js.puter.com/v2/';
+// Aktuelle Chat-/Vision-Modelle laut Puter-Katalog (alle unterstützen Text + Bild). Explizit mitgeben, sonst meldet Puter „Model not found: undefined“.
+const PUTER_CHAT_MODELS=['gpt-5.4-nano','gemini-2.5-flash','gpt-4o-mini'];
+let puterChatModel=PUTER_CHAT_MODELS[0];
 let puterLoading=null;
+const puterIsModelErr=e=>/model\s*not\s*found|unknown\s*model|invalid\s*model|no\s*such\s*model/i.test(aiNormalizeError(e).message);
+const puterChatCandidates=model=>model?[model]:[puterChatModel,...PUTER_CHAT_MODELS.filter(m=>m!==puterChatModel)];
 function puterLoad(){
  if(typeof window==='undefined'||typeof document==='undefined')return Promise.reject(new AIError(AI_ERR.NETWORK,'Puter ist nur im Browser verfügbar.'));
  if(window.puter)return Promise.resolve(window.puter);
@@ -17,6 +22,7 @@ function puterLoad(){
 // Antwort von puter.ai.chat (String, {message:{content}}, {text}, Teile-Array) -> Text
 function puterChatText(r){
  if(r==null)return '';if(typeof r==='string')return r;
+ if(r.error)throw r.error;
  const m=r.message&&r.message.content!=null?r.message.content:(r.text!=null?r.text:r.content);
  if(typeof m==='string')return m;
  if(Array.isArray(m))return m.map(x=>typeof x==='string'?x:(x&&x.text)||'').join('');
@@ -33,8 +39,13 @@ const puterAbortIf=signal=>{if(signal&&signal.aborted)throw new AIError(AI_ERR.C
 export const puterProvider={
  id:'puter',label:'Puter',
  capabilities:{chat:true,image:true,imageEdit:true,vision:true},
- // Modellnamen ändern sich bei Puter öfter; beide unterstützen input_image. Die Liste ist nur der Vorschlag der Oberfläche.
- imageModels:[{id:'gemini-2.5-flash-image-preview',label:'Gemini 2.5 Flash Image (schnell)'},{id:'gemini-3-pro-image-preview',label:'Gemini 3 Pro Image (beste Qualität)'}],
+ chatModels:PUTER_CHAT_MODELS,
+ // Aktuelle Bildmodelle laut Puter-Doku (alle unterstützen input_image für Bild-zu-Bild).
+ imageModels:[
+  {id:'gemini-3.1-flash-image',label:'Gemini 3.1 Flash Image (schnell)'},
+  {id:'gemini-3-pro-image',label:'Gemini 3 Pro Image (beste Qualität)'},
+  {id:'gemini-nano-banana-2.1',label:'Nano Banana 2.1'},
+  {id:'gpt-image-2.6-flare',label:'GPT Image 2.6 (OpenAI)'}],
  ready:()=>puterLoad().then(()=>true),
  async isSignedIn(){const p=await puterLoad();try{return !!p.auth.isSignedIn()}catch(e){return false}},
  // MUSS direkt im Klick-Handler aufgerufen werden (vorher ready() abwarten), sonst blockt der Browser das Anmelde-Fenster
@@ -45,18 +56,31 @@ export const puterProvider={
  async user(){const p=await puterLoad();try{const u=await p.auth.getUser();return u?{name:u.username||u.email||'Puter-Nutzer'}:null}catch(e){return null}},
  async chat(messages,{model,signal,onText}={}){
   const p=await puterLoad();puterAbortIf(signal);
-  try{
-   const o={stream:true};if(model)o.model=model;
-   const res=await p.ai.chat(messages,o);let out='';
-   if(res&&typeof res[Symbol.asyncIterator]==='function'){
-    for await(const part of res){puterAbortIf(signal);const t=part&&typeof part.text==='string'?part.text:'';if(t){out+=t;if(onText)onText(out)}}}
-   else{out=puterChatText(res);if(onText)onText(out)}
-   return out}
-  catch(e){throw aiNormalizeError(e)}},
+  let lastErr=null;
+  for(const m of puterChatCandidates(model)){
+   let out='';
+   try{
+    const o={model:m,stream:true};if(signal)o.signal=signal;
+    const res=await p.ai.chat(messages,false,o);
+    if(res&&typeof res[Symbol.asyncIterator]==='function'){
+     for await(const part of res){
+      puterAbortIf(signal);
+      if(part&&(part.type==='error'||part.error))throw part.error||part;
+      const t=part&&(!part.type||part.type==='text')&&typeof part.text==='string'?part.text:'';
+      if(t){out+=t;if(onText)onText(out)}}}
+    else{out=puterChatText(res);if(onText)onText(out)}
+    if(!model)puterChatModel=m;
+    return out}
+   catch(e){
+    const err=aiNormalizeError(e);
+    if(!model&&!out&&puterIsModelErr(err)){lastErr=err;continue}
+    throw err}}
+  throw lastErr||new AIError(AI_ERR.UNKNOWN,'Kein passendes Puter-Chatmodell verfügbar.')},
  async image({prompt,refImage,model,signal}){
   const p=await puterLoad();puterAbortIf(signal);
   try{
-   const o={model:model||puterProvider.imageModels[0].id};
+   const id=model||puterProvider.imageModels[0].id,o={model:id};
+   if(/^gemini-/i.test(id))o.quality='1K';   // gemini-3.1-flash-image nutzt sonst 512 px Standardauflösung
    if(refImage){const d=await aiBlobToDataURL(refImage),i=d.indexOf(',');o.input_image=d.slice(i+1);o.input_image_mime_type=refImage.type||(d.slice(5,d.indexOf(';'))||'image/png')}
    const img=await p.ai.txt2img(prompt,o);puterAbortIf(signal);
    return await puterImgToBlob(img)}
@@ -64,7 +88,17 @@ export const puterProvider={
  // Referenzbild des Nutzers kurz beschreiben lassen (Sichtmodell); schlägt es fehl, beschreibt der Nutzer die Figur selbst
  async describeImage(blob,instruction,{model,signal}={}){
   const p=await puterLoad();puterAbortIf(signal);
-  try{const d=await aiBlobToDataURL(blob),o={};if(model)o.model=model;return puterChatText(await p.ai.chat(instruction,d,false,o))}
-  catch(e){throw aiNormalizeError(e)}}
+  const d=await aiBlobToDataURL(blob);let lastErr=null;
+  for(const m of puterChatCandidates(model)){
+   try{
+    const o={model:m};if(signal)o.signal=signal;
+    const txt=puterChatText(await p.ai.chat(instruction,d,false,o));
+    if(!model)puterChatModel=m;
+    return txt}
+   catch(e){
+    const err=aiNormalizeError(e);
+    if(!model&&puterIsModelErr(err)){lastErr=err;continue}
+    throw err}}
+  throw lastErr||new AIError(AI_ERR.UNKNOWN,'Kein passendes Puter-Sichtmodell verfügbar.')}
 };
 aiRegister(puterProvider);

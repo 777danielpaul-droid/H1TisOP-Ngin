@@ -26,12 +26,12 @@ export class AIError extends Error{constructor(code,message,cause){super(message
 // Beliebige Fehlerformen (Error, {error:{code,message}}, Strings) -> AIError
 export function aiNormalizeError(e){
  if(e instanceof AIError)return e;
- const raw=(e&&e.error&&typeof e.error==='object')?e.error:e,code=String((raw&&(raw.code||raw.error))||'').toLowerCase(),msg=String((raw&&raw.message)||(e&&e.message)||(typeof e==='string'?e:'')||''),t=(code+' '+msg).toLowerCase();
+ const raw=(e&&e.error&&typeof e.error==='object')?e.error:e,code=String((raw&&(raw.code||raw.error))||'').toLowerCase(),sub=String((raw&&raw.errorCode)||'').toLowerCase(),msg=String((raw&&raw.message)||(e&&e.message)||(typeof e==='string'?e:'')||''),t=(code+' '+sub+' '+msg).toLowerCase();
  let c=AI_ERR.UNKNOWN;
  if((e&&e.name==='AbortError')||/abort|auth_canceled|cancell?ed|user.?cancel|dialog.?closed/.test(t))c=AI_ERR.CANCELED;
  else if(/not.?signed|sign.?in|log.?in|unauthori[sz]ed|token|forbidden|auth(?!_canceled)/.test(t))c=AI_ERR.AUTH;
  else if(/rate.?limit|too many|429|throttl/.test(t))c=AI_ERR.LIMIT;
- else if(/insufficient|credit|funds|balance|quota|payment|usage.?limit|402/.test(t))c=AI_ERR.FUNDS;
+ else if(/insufficient|credit|funds|balance|quota|payment|usage.?limit|out of usage|402/.test(t))c=AI_ERR.FUNDS;
  else if(/safety|policy|blocked|refus|moderat|prohibited|not allowed|content/.test(t))c=AI_ERR.CONTENT;
  else if(/network|failed to fetch|failed to load|timeout|timed out|offline|connection/.test(t))c=AI_ERR.NETWORK;
  return new AIError(c,c===AI_ERR.UNKNOWN&&msg?msg:AI_ERR_TEXT[c],e)}
