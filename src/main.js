@@ -33,6 +33,7 @@ import{hitSlotOpen,hitSlotSpin,hitSlotBack,hitSlotBonus,slotOpenRect,slotSpinRec
 import{endBtnRect}from'./render/hover.js';
 import{Renderer}from'./render/renderer.js';
 import{CanvasMenu}from'./render/canvasmenu.js';
+import{CanvasEditor}from'./render/canvaseditor.js';
 import{sectionsFromDom,drawPreview,thumbStrip,radioRow}from'./render/domadapter.js';
 import{TitleFx}from'./render/titlefx.js';
 import{Sound}from'./render/audio.js';
@@ -60,6 +61,7 @@ const p1=new Fighter({char:CHARACTERS[ROSTER[0]],x:340,facing:1,input:kb}),p2=ne
 const game=new Game(p1,p2),canvas=$('screen'),renderer=new Renderer(canvas),titleFx=new TitleFx($('titlefx')),arcade=new Arcade(game,p1,p2,ai,aiCpu1);arcade.difficulty=saved;
 const menuUi=new CanvasMenu(renderer.hud);   // M-Menü: echter Canvas-Overlay im Design der Charakterwahl
 menuUi.onClose=()=>{if(menuIsEditor)cvClick('st-close');else setMenu(false)};
+menuUi.onEditor=()=>{setMenu(false);openStudio()};
 // Das isolierte UI-Kit kennt das Spiel nicht – Leiterbahn/Tesla werden hier eingehängt.
 uiSetConsoleFx((g,box,clip,flip)=>{if(PCB.mode==='tesla')teslaPanel(g,box,clip,[box.x+(box.x+box.w/2>480?0:box.w),box.y+box.h/2]);else pcbPanel(g,box,clip,flip)})
 const replayTitle=()=>{titleFx.cv.classList.add('on');titleFx.start()};   // Titelanimation (neu) abspielen – bei Cursorbewegung, sobald sie verschwunden war
@@ -114,21 +116,23 @@ const cvToggle=(id,onText,offText)=>({type:'toggle',get:()=>cvOn(id),set:()=>cvC
 const cvRange=(id,min,max,step,fmtText)=>({type:'range',min,max,step,get:()=>+cvGet(id),set:v=>cvSet(id,v,'input'),text:fmtText||(v=>String(v))});
 const cvSelect=(id,opts)=>({type:'select',options:opts,get:()=>cvGet(id),set:v=>cvSet(id,v)});
 const cvAction=(label,fn,col)=>({type:'action',label,button:label,fn,col});
-let menuIsEditor=false;
+let menuIsEditor=false,editorUi=null;
 function buildMenuSections(){
  const sel=(v,n)=>({v,n}),diff=[sel('0','Leicht'),sel('1','Normal'),sel('2','Hart'),sel('3','Alptraum')];
  const gfx=[sel('auto','Auto'),sel('2','Hoch'),sel('1','Mittel'),sel('0','Niedrig')];
  const wx=[sel('leaves','Blätter'),sel('rain','Regen'),sel('fog','Nebel'),sel('both','Blätter + Regen'),sel('rainfog','Regen + Nebel'),sel('all','Alles'),sel('random','Zufällig')];
  const moves=charMoves(p1.char).concat(MOVE_LIST).slice(0,22).map(m=>({type:'info',label:m[0],text:(m[1]||'')+(m[2]?'  ·  '+m[2]:'')}));
  menuUi.setSections([
-  {name:'Steuerung',rows:[
+  {name:'Steuerung & Moves',rows:[
+   {title:'Steuerung'},
    {type:'info',label:'Bewegen',text:'A / D  oder  ← →'},{type:'info',label:'Springen (2× = Doppelsprung)',text:'W / Space / ↑'},
    {type:'info',label:'Ducken / Block',text:'S  ·  zurück halten'},{type:'info',label:'Light / Medium / Heavy',text:'J  K  L'},
    {type:'info',label:'Special / Hyper / Dash',text:'U  I  O  (oder Doppeltipp ←/→)'},
-   {type:'info',label:'Verschnaufen',text:'P / Shift'},{type:'info',label:'Menü / Vollbild / Hitboxen',text:'M  F  F2'},
+   {type:'info',label:'Verschnaufen',text:'P / Shift'},{type:'info',label:'Menü / Vollbild',text:'M  F'},
    {type:'info',label:'2 Spieler – P1',text:'WASD + G H J / T Y B'},{type:'info',label:'2 Spieler – P2',text:'Pfeile + K L ; / I O P'},
    {type:'info',label:'Controller',text:'Stick · ✕ ▢ △ ○ · R1 Hyper · L1/R2 Dash'},
-   {type:'info',label:'Alternative Tasten',text:'Z X C V B N = J K L U I O'}]},
+   {type:'info',label:'Alternative Tasten',text:'Z X C V B N = J K L U I O'},
+   {title:'Move-Liste'},...moves]},
   {name:'Gameplay',rows:[
    {title:'Spiel'},{label:'Schwierigkeit (Gegner-KI)',...cvSelect('difficulty',diff)},
    {label:'Spieltempo',...cvRange('speed',1,2.2,.1,v=>+(+v).toFixed(1)+'×')},
@@ -139,7 +143,7 @@ function buildMenuSections(){
    {label:'Pause nach Erschöpfung',...cvRange('stam-empty',0,3,.05,v=>+(+v).toFixed(2)+'×')},
    {label:'Verschnaufen – HP',...cvRange('rest-regen',.25,3,.05,v=>+(+v).toFixed(2)+'×')},
    {label:'Regler zurücksetzen',...cvAction('Standard',()=>cvClick('btn-stam-reset'),'#b98bff')}]},
-  {name:'Grafik & Effekte',rows:[
+  {name:'Grafik, Sound & Inhalte',rows:[
    {title:'Darstellung'},{label:'Grafik',...cvSelect('gfx',gfx)},
    {label:'Hintergrund-Effekt',type:'toggle',get:()=>PCB.mode==='pcb',set:()=>cvClick(PCB.mode==='pcb'?'fx-tesla':'fx-pcb'),onText:'LEITERBAHN',offText:'TESLA'},
    {label:'Leiterbahn-Leuchtradius',...cvRange('pcb-radius',90,300,5,v=>Math.round(v)+'px')},
@@ -150,29 +154,26 @@ function buildMenuSections(){
    {title:'Wetter'},{label:'Wetter',...cvSelect('weather',wx)},
    {label:'Blättermenge',...cvRange('wxleaves',0,200,10,v=>Math.round(v)+'%')},
    {label:'Regenmenge',...cvRange('wxrain',0,200,10,v=>Math.round(v)+'%')},
-   {label:'Nebeldichte',...cvRange('wxfog',0,200,10,v=>Math.round(v)+'%')}]},
-  {name:'Audio',rows:[
-   {label:'Sound',...cvToggle('btn-mute','AN','STUMM')},
+   {label:'Nebeldichte',...cvRange('wxfog',0,200,10,v=>Math.round(v)+'%')},
+   {title:'Sound'},{label:'Sound',...cvToggle('btn-mute','AN','STUMM')},
    {label:'Lautstärke',...cvRange('volume',0,1,.05,v=>Math.round(v*100)+'%')},
    {label:'Musik',...cvToggle('btn-music','AN','AUS')},
-   {label:'Musik-Lautstärke',...cvRange('musicvol',0,2,.05,v=>Math.round(v*100)+'%')}]},
-  {name:'Tools',rows:[
-   {title:'Entwicklung'},{label:'Hitboxen anzeigen',...cvToggle('btn-debug','AN','AUS')},
-   {label:'Hyper-Meter füllen',...cvAction('Füllen',()=>cvClick('btn-meter'))},
+   {label:'Musik-Lautstärke',...cvRange('musicvol',0,2,.05,v=>Math.round(v*100)+'%')},
    {title:'Sitzung'},{label:'Stage neu starten',...cvAction('Neustart',()=>cvClick('btn-restart'),'#b98bff')},
    {label:'Zur Charakterwahl',...cvAction('Charakterwahl',()=>cvClick('btn-select'),'#b98bff')},
-   {title:'Inhalte'},{label:'Eigene Figur / Editor',...cvAction('Editor',()=>cvClick('btn-studio'),'#7dff9a')},
-   {label:'Eigener Hintergrund',...cvAction('Verwalten',()=>cvClick('btn-bg'),'#b98bff')},
+   {title:'Inhalte'},{label:'Eigener Hintergrund',...cvAction('Verwalten',()=>cvClick('btn-bg'),'#b98bff')},
    {label:'Eigene Musik',...cvAction('Verwalten',()=>cvClick('btn-playlist'),'#b98bff')},
    {label:'Konto & Cloud',...cvAction('Öffnen',()=>cvClick('btn-cloud'),'#ffd45a')}]},
-  {name:'Moves',rows:moves}
+  {name:'Editor',action:()=>menuUi.onEditor(),rows:[
+   {title:'Eigene Figur'},{label:'Figuren-Editor (Sprite-Sheets, Moves, Werte)',...cvAction('Öffnen',()=>menuUi.onEditor(),'#7dff9a')}]}
  ],'H!TISOP  /  OPTIONEN');
 }
 function menuNav(e){
  const k=e.code;
  if(menuIsEditor&&(k==='Escape'||k==='KeyM')){cvClick('st-close');e.preventDefault();return true}
  if(k==='Escape'||k==='KeyM'){setMenu(false);return true}
- if(k==='Tab'){if(menuIsEditor)menuUi.tab(e.shiftKey?-1:1);else showTab(tab+1);return true}   // Editor hat eigene Reiter (5), das M-Menü seine eigenen
+ if(k==='Tab'){if(menuIsEditor)menuUi.tab(e.shiftKey?-1:1);else showTab(tab+1);return true}
+ if(k==='KeyE'&&!menuIsEditor&&menuUi.onEditor){menuUi.onEditor();return true}
  if(k==='ArrowUp'||k==='KeyW'){menuUi.move(-1);return true}
  if(k==='ArrowDown'||k==='KeyS'){menuUi.move(1);return true}
  if(k==='ArrowLeft'||k==='KeyA'){menuUi.horiz(-1);return true}
@@ -180,7 +181,7 @@ function menuNav(e){
  if(k==='Enter'||k==='Space'||k==='KeyJ'){menuUi.activate();return true}
  return false;
 }
-function showTab(i){tab=(i+names.length)%names.length;menuUi.section=tab}
+function showTab(i){const idx=menuUi.sections.map((x,k)=>x.action?-1:k).filter(k=>k>=0),n=idx.length||names.length;tab=(i+n)%n;menuUi.section=idx.length?idx[tab]:tab}   // Aktions-Reiter (Editor) werden beim Durchschalten übersprungen
 tabs.forEach((b,i)=>b.onclick=()=>showTab(i));showTab(0);
 let padFocus=null;   // vom Controller markiertes Element im Pausenmenü
 function setMenu(open){hudShow();if(open){buildMenuSections();stamShow();tuneUi()}menuUi.show(open);menuOpen=open;
@@ -371,65 +372,37 @@ if(sp){sp.value=speed;$('speedval').textContent=speed.toFixed(1)+'×'}
 const SLOTS=()=>[...ROSTER,'custom'],CI=()=>ROSTER.length;
 function buildEditorUi(){
  const root=$('studio');if(!root)return;
- // kurz sichtbar machen (samt beider Reiter und ihrer Optionen), damit der Adapter die echten Steuerelemente lesen kann
  const keep=root.getAttribute('style')||'';root.classList.remove('hidden');
  root.style.cssText='position:fixed;left:-99999px;top:0;width:960px;visibility:hidden;pointer-events:none';
- const hid=[...root.querySelectorAll('#st-pane-sheets.hidden,#st-pane-moves.hidden,#st-pane-moves .hidden')];hid.forEach(e=>e.classList.remove('hidden'));
- const tx=e=>e?String(e.textContent||'').replace(/\s+/g,' ').trim():'';
- const one=(name,sel,title)=>sectionsFromDom(root,[{name,title,selector:sel}])[0].rows;
- const base=sectionsFromDom(root,[
-  {name:'Figur',selector:'#st-fig, #st-new'},
-  {name:'Sheets',title:'Upload & Sheets',selector:'#st-pane-sheets button, #st-pane-sheets input'},
-  {name:'Werte',title:'Charakterwerte',selector:'.st-form input, .st-form select, #st-anim, #st-desc'},
-  {name:'Datei',title:'Speichern & Export',selector:'.st-foot button, .st-foot input'}
+ const sections=sectionsFromDom(root,[
+  {name:'Figur',selector:'#st-fig, #st-new, #st-tab-sheets, #st-tab-moves'},
+  {name:'Sheets & Upload',selector:'#st-pick, #st-files, #st-master'},
+  {name:'Charakterwerte',selector:'.st-form input, .st-form select, #st-anim, #st-desc'},
+  {name:'Einzelne Moves',selector:'#st-pane-moves button, #st-pane-moves select, #st-pane-moves input'},
+  {name:'Speichern & Export',selector:'.st-foot button, .st-foot input'}
  ]);
- // ---- Reiter „Moves“: Frame-Leiste, Galerie der Original-Frames, Frame-Werkzeuge (Logik bleibt im Editor, hier nur die Oberfläche) ----
- const chips=()=>[...root.querySelectorAll('#st-pane-moves .mv-chip')],groups=()=>[...root.querySelectorAll('#st-pane-moves .mv-g')].map(g=>({title:tx(g.querySelector('.st-h')),chips:[...g.querySelectorAll('.mv-chip')]}));
- const curGroup=()=>{const a=chips().find(c=>c.classList.contains('on')),G=groups();return G.find(x=>a&&x.chips.includes(a))||G[0]};
- const groupRow={label:'Gruppe',type:'select',get options(){return groups().map(x=>({v:x.title,n:x.title}))},get:()=>{const x=curGroup();return x?x.title:''},
-  set:v=>{const x=groups().find(y=>y.title===v);if(x&&x.chips[0])x.chips[0].click()}};
- const moveRow={label:'Move',type:'select',get options(){const x=curGroup();return x?x.chips.map(c=>({v:c.dataset.k,n:tx(c)})):[]},get:()=>{const a=chips().find(c=>c.classList.contains('on'));return a?a.dataset.k:''},
-  set:v=>{const c=chips().find(x=>x.dataset.k===v);if(c)c.click()}};
- const frameStrip=thumbStrip({label:'Frames dieses Moves',slots:3,side:154,
-  list:()=>[...root.querySelectorAll('#mv-strip .mv-th')].map(d=>({cv:d.querySelector('canvas'),sel:d.classList.contains('sel'),play:d.classList.contains('play'),el:d})),
-  pick:it=>it.el.click(),empty:'Noch keine Frames – unten „Datei(en) wählen“ (Sheet oder Einzelbilder)'});frameStrip.preview=true;
- let gi=0;
- const ensureGal=()=>{const d=root.querySelector('#mv-gal');if(d&&!d.classList.contains('hidden')&&!d.open)d.open=true};   // Galerie füllt sich beim Öffnen
- const galGroups=()=>{ensureGal();return[...root.querySelectorAll('#mv-galbody .mv-gg')].map(d=>({title:tx(d.querySelector('.st-h')),btns:[...d.querySelectorAll('.mv-gth')]}))};
- const galStrip=thumbStrip({label:'Frame-Pool: deine Sheets und Original-Frames',slots:3,follow:false,
-  list:()=>{const G=galGroups(),x=G[Math.min(gi,Math.max(0,G.length-1))];return x?x.btns.map((b,i)=>({cv:b.querySelector('canvas'),tag:i+1,el:b})):[]},
-  pick:it=>it.el.click(),empty:'Noch keine Sheets hochgeladen (Reiter „Sheets“) – dann liegen hier alle ihre Frames zum Übernehmen'});
- const galSel={label:'Pool: Sheet',type:'select',get options(){const G=galGroups();return G.length?G.map((x,i)=>({v:String(i),n:x.title.slice(0,26)})):[{v:'0',n:'–'}]},
-  get:()=>String(Math.min(gi,Math.max(0,galGroups().length-1))),set:v=>{gi=+v||0;galStrip.off=0}};
- const rr=(n,l)=>radioRow(root,n,l,{ins:'Einfügen',repl:'Ersetzen',del:'Cloud-Frame löschen'});
- const mv=(sel)=>one('Moves','#st-pane-moves '+sel+':not(#mv-file)');
- const moves={name:'Moves',rows:[
-  {title:'Move wählen'},groupRow,moveRow,
-  {title:'Frames  ·  Klick oder ← → wählt ein Frame'},frameStrip,
-  {title:'Frame bearbeiten (gewähltes Frame)'},...mv('.mv-tools :is(button,select)'),
-  {title:'Frame-Pool (alle Sheets)  ·  ← → Cursor, Enter oder Klick übernimmt'},...mv('.mv-cloudbar button'),galSel,rr('mv-galmode','Übernehmen als'),galStrip,
-  {title:'Feinabstimmung des Frames'},...mv('.mv-adj :is(input,button)'),
-  {title:'Tempo & Schleife'},...mv('.mv-anim :is(input,button,select)'),
-  {title:'Import (Sheet oder Einzelbilder)'},rr('mv-mode','Importart'),...mv('.mv-imp :is(input,button)')
- ].filter(Boolean)};
- const secs=[base[0],base[1],base[2],moves,base[3]];
- const LBL={'mv-loop':'Schleife (Move wiederholen)','mv-play':'Animation / Frame anhalten','mv-auto':'Raster automatisch erkennen','mv-calib':'Kalibrieren (Zelle 1 = neutral)','mv-append':'Einzelbilder hinten anhängen','mv-air':'Luft-Pose','mv-cols':'Raster: Spalten','mv-rows':'Raster: Zeilen','mv-fps':'Tempo (Bilder pro Sekunde)','mv-cloud-up':'Pool in der Cloud sichern (optional)','mv-cloud-down':'Pool aus der Cloud laden','mv-to':'Zielmove für Kopieren / Verschieben','mv-copy':'Frame in Zielmove kopieren','mv-move':'Frame in Zielmove verschieben'};
- for(const sec of secs)for(const r of sec.rows)if(r._el&&LBL[r._el.id])r.label=LBL[r._el.id];
- menuUi.setSections(secs,'EIGENE FIGUR  /  EDITOR');
- for(const sec of menuUi.sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
- hid.forEach(e=>e.classList.add('hidden'));
+ // Sheet-Zeilen: Prompt / Wählen / Entfernen als drei kleine Knöpfe NEBENEINANDER in einer Zeile
+ const sheetRows=[];
+ root.querySelectorAll('#st-slots .st-row').forEach(line=>{
+  const nm=line.querySelector('.st-n b');
+  const btns=[...line.querySelectorAll('.st-b button')];
+  if(!nm||btns.length<2)return;
+  const short=['P','W','✕'];
+  sheetRows.push({label:nm.textContent,type:'group',get:()=>{const st=line.querySelector('.st-s');return st?st.textContent:''},
+   items:btns.map((b,i)=>({label:short[i]||b.textContent.trim().slice(0,2),col:i===2?'#ff7b91':'#7fe8ff',fn:()=>b.click()}))});
+ });
+ sections[1].rows.push(...sheetRows);
+ sections[0].rows.unshift({label:'KI-Designer (Chat)',type:'action',button:'ÖFFNEN',col:'#ffd45a',fn:()=>showAiPanel()});   // Original-Oberfläche mit Puter-Chat (Reiter „KI-Designer“) einblenden
  root.style.cssText=keep;root.classList.add('hidden');
- // Reiterwechsel im Canvas-Menü = Reiterwechsel im Editor („Einzelne Moves“ bereitet die Bilder vor)
- menuUi.onSection=name=>{if(!menuIsEditor)return;const t=$(name==='Moves'?'st-tab-moves':'st-tab-sheets');if(t&&!t.classList.contains('on'))t.click()};
- menuUi.extraDraw=(g,t,box)=>{
-  const sec=menuUi.sections[menuUi.section];
-  if(sec&&sec.name==='Moves'){const s=sec.rows.find(r=>r.preview&&r.lastBox);   // kleine Vorschau neben der Frame-Leiste
-   if(s){const lb=s.lastBox;g.save();g.beginPath();g.rect(box.x,box.y+56,box.w,box.h-104);g.clip();drawPreview(g,renderer.hud,box,$('st-prev'),t,{x:lb.x+lb.w-152,y:lb.y+4,w:146,h:lb.h-8});g.restore()}}
-  else drawPreview(g,renderer.hud,box,$('st-prev'),t);
-  const st=$('st-status'),m=tx(st);if(m)renderer.hud.lab(g,m.length>78?m.slice(0,77)+'…':m,box.x+box.w-66,box.y+18,8,st.classList.contains('bad')?'#ff7b91':'#7dffd0','right',1,null,'700');   // Statuszeile des Editors (Kopfzeile)
- };
- studioCanvasMenu(true);
- menuUi.show(true);menuIsEditor=true;menuOpen=true;
+ for(const sec of sections)for(const r of sec.rows)if(r.type==='text')r.fn=()=>editCanvasText(r);
+ const actions={list:[
+  {label:'JSON Datei',col:'#b98bff',fn:()=>cvClick('st-exp-file')},
+  {label:'Speichern',col:'#7dff9a',fn:()=>cvClick('st-save')},
+  {label:'Speichern & kämpfen',col:'#7fe8ff',fn:()=>cvClick('st-fight')},
+  {label:'Zurück',col:'#ff7b91',fn:()=>cvClick('st-close')}]};
+ editorUi=new CanvasEditor(renderer.hud,sections,actions);
+ editorUi.onClose=()=>cvClick('st-close');
+ editorUi.preview=$('st-prev');menuIsEditor=true;menuOpen=true;
 }
 function editCanvasText(row){
  const el=row&&row._el;if(!el)return;let inp=$('canvas-text');
@@ -439,8 +412,14 @@ function editCanvasText(row){
  inp.onchange=()=>{el.value=inp.value;el.dispatchEvent(new Event('change',{bubbles:true}))};
  inp.onblur=()=>{inp.style.display='none'};
 }
+// KI-Designer (Chat + Charakterbrief + Sheet-Erzeugung): läuft in der Original-Oberfläche (#studio, Reiter „KI-Designer“) – wird über dem Canvas-Editor eingeblendet
+let aiPanelOpen=false;
+const hideAiPanel=()=>{const root=$('studio');if(root)root.classList.add('hidden');aiPanelOpen=false;clearInputs();canvas.focus()};
+const showAiPanel=()=>{const root=$('studio');if(!root)return;aiPanelOpen=true;root.classList.remove('hidden');cvClick('st-tab-ai');
+ const tabs=root.querySelector('.st-tabs');if(tabs&&!$('st-ai-back')){const bk=document.createElement('button');bk.id='st-ai-back';bk.textContent='◀ Zurück zum Editor';bk.onclick=hideAiPanel;tabs.appendChild(bk)}};
+addEventListener('keydown',e=>{if(aiPanelOpen&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideAiPanel()}},true);   // Esc im KI-Fenster = zurück zum Canvas-Editor (nicht den ganzen Editor schließen)
 const openStudio=()=>{clearInputs();
- studioOpen(r=>{canvas.focus();clearInputs();menuIsEditor=false;menuUi.extraDraw=null;menuUi.show(false);menuOpen=false;buildMenuSections();
+ studioOpen(r=>{aiPanelOpen=false;canvas.focus();clearInputs();menuIsEditor=false;editorUi=null;menuOpen=false;buildMenuSections();
   if(r&&r.saved){arcade.cursor=CI();if(r.fight)startFight(CI())}else if(r&&r.deleted)arcade.cursor=Math.min(arcade.cursor,CI())});
  buildEditorUi()};
 const useInputs=(versus,cpu)=>{const aiFight=arcade.mode==='aivsai',two=versus&&!cpu&&!aiFight;p1.input=aiFight?aiCpu1:two?kbV1:kb;p2.input=aiFight?ai:two?kbV2:ai;clearInputs()};   // Melee gegen CPU: Spieler 1 spielt mit der normalen Belegung wie im Arcade
@@ -486,8 +465,8 @@ const shopBuy=i=>{const u=renderer.lootUi;
  const o=SHOP[i];if(!o)return;u.sel=i;
  if(buyPack(i)){u.msg=`+${o.n} BOOSTER gekauft!`;u.msgOk=true;game.sfx('fw_rocket',{vol:.7,rate:1.5})}else{u.msg='Zu wenig Coins!';u.msgOk=false;game.sfx('block_guard',{vol:.5})}u.msgAt=u.t};
 const logical=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width*960,(e.clientY-r.top)/r.height*540]};
-canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL;if(menuOpen)menuUi.hover=menuUi.hit(mouseL[0],mouseL[1])});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
-canvas.addEventListener('wheel',e=>{if(menuOpen){e.preventDefault();menuUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
+canvas.addEventListener('mousemove',e=>{mouseL=logical(e);TESLA.mouse=mouseL;if(editorUi&&editorUi.open)editorUi.hover=editorUi.hit(mouseL[0],mouseL[1]);else if(menuOpen)menuUi.hover=menuUi.hit(mouseL[0],mouseL[1])});canvas.addEventListener('mouseleave',()=>{mouseL=null;TESLA.mouse=null});
+canvas.addEventListener('wheel',e=>{if(editorUi&&editorUi.open){e.preventDefault();editorUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}if(menuOpen){e.preventDefault();menuUi.wheel(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);return}const u=renderer.lootUi;if(!u.open||u.mode!=='shop')return;e.preventDefault();u.shopScroll=Math.max(0,Math.min(shopMaxScroll(),shopScroll(u)+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)))},{passive:false});
 const canvasMenu=()=>!menuOpen&&!panelsOpen()&&!intro.active&&!startOpen&&!renderer.sel.launching;
 // Knöpfe auf den End-Bildschirmen (Game Over / Stage Clear / Sieg / Revanche): gleiche Aktionen wie ENTER / ESC / B
 const endBtns=()=>{const A=arcade,st=A.state;if(st==='fight'||st==='select'||A.t<30||!canvasMenu())return[];const b=[],sel=()=>A.toSelect();
@@ -523,7 +502,7 @@ canvas.addEventListener('mousemove',e=>{const dl=game.story&&game.story.dealer;i
  if(arcade.state!=='select'||menuOpen||studioIsOpen()||renderer.sel.launching)return;
  if(arcade.pvp){if(arcade.vs.step===1){const j=hitStage(...logical(e),THEMES.length+1);if(j>=0&&arcade.stageOpen(j))arcade.vs.stage=j}return}
  });   // Rondell: Hover ändert nichts mehr, es wird mit ◀ ▶ bzw. Klick auf die Seitenfiguren weitergeschaltet
-canvas.addEventListener('click',e=>{if(menuOpen){menuUi.clickAt(...logical(e));return}{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
+canvas.addEventListener('click',e=>{if(editorUi&&editorUi.open){editorUi.clickAt(...logical(e));return}if(menuOpen){menuUi.clickAt(...logical(e));return}{const cn=game.story&&game.story.cine;if(cn&&cn.active&&arcade.state==='fight'&&!menuOpen){cn.advance();return}}{const dl=game.story&&game.story.dealer;if(dl&&dl.active&&arcade.state==='fight'&&!menuOpen){const i=hitDealerOpt(...logical(e),dl.opts.length);if(i>=0)dl.click(i);return}}
  {const u=renderer.lootUi;if(u.open){const L=logical(e);   // Overlay offen: nur dort klicken
   if(u.zoom){u.zoom=null;return}   // große Kartenansicht offen: Klick schließt sie
   if(u.mode!=='reveal'){const sk=hitStatStrip(...L,u);if(sk){if(sk.kind==='pack')lootPick();else if(sk.kind==='card'){u.mode='main';u.slot=null;u.sell=null;u.t=0}else if(sk.kind==='golden'){u.mode='shop';u.sel=0;u.msg=null;sound.unlock();shopClip.start()}else{u.mode='slots';u.slot=null;u.t=0;sound.unlock()}return}}   // Kopf-Platten = Navigation (Booster öffnen / Slots / Vault); Zurück führt von hier direkt zur Charakterauswahl
@@ -634,8 +613,19 @@ function netBarUpdate(){const m=netMatch;if(!m||m.phase==='pick'||m.phase==='clo
  netUi.setBar(`ONLINE · PING ${m.rtt?Math.round(m.rtt)+' ms':'…'} · DU = SPIELER ${m.slot+1}`,mid,cls)}
 addEventListener('keydown',e=>{
  if(intro.key(e)){e.preventDefault();return}
+ if(aiPanelOpen)return;   // KI-Designer offen: Tasten gehören dem Chat-Fenster
  if(shopClip.key(e)){e.preventDefault();return}   // Shop-Clip läuft: Enter/Esc/Leertaste überspringt, andere Tasten werden verschluckt   // Intro läuft: Enter/Esc überspringt, andere Tasten werden verschluckt
- if(menuIsEditor&&menuOpen){if(document.activeElement&&document.activeElement.id==='canvas-text')return;if(menuNav(e))e.preventDefault();return}   // Canvas-Editor: Tasten gehören dem Menü
+ if(editorUi&&editorUi.open){   // Canvas-Editor: eigene, kleine Bedienung
+  if(document.activeElement&&document.activeElement.id==='canvas-text')return;
+  const k=e.code;
+  if(k==='Escape'||k==='KeyM'){editorUi.close();e.preventDefault();return}
+  if(k==='ArrowUp')editorUi.move(-1);
+  else if(k==='ArrowDown')editorUi.move(1);
+  else if(k==='ArrowLeft')editorUi.horiz(-1);
+  else if(k==='ArrowRight')editorUi.horiz(1);
+  else if(k==='Tab')editorUi.tab(1);
+  else if(k==='Enter'||k==='Space'||k==='KeyJ')editorUi.activate();
+  e.preventDefault();return}
  if(studioIsOpen()||bgUi.isOpen||musicUi.isOpen||netUi.isOpen||cloudUi.isOpen||legalUi.isOpen||devUi.isOpen)return;   // echte Panels haben Vorrang (Tippen in Feldern)
  if(e.code==='KeyH'&&!menuOpen&&(startOpen||(arcade.state==='select'&&!renderer.sel.launching&&!renderer.lootUi.open))){bgUi.open();e.preventDefault();return}   // H = eigenen Hintergrund einfügen (Titelmenü + Auswahl)
  if(e.code==='KeyH'&&!menuOpen&&!startOpen&&arcade.state!=='select'&&!e.repeat){setHudVisible(!hudVisible());hudShow();e.preventDefault();return}   // H = HUD an/aus (im Kampf, alle Modi)
@@ -646,7 +636,6 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'){if(arcade.state==='vsover')netMatch.leave();else netLeaveAsk=!netLeaveAsk;e.preventDefault();return}
   if(e.code==='Enter'||e.code==='KeyR'){if(netLeaveAsk)netMatch.leave();else if(arcade.state==='vsover')netMatch.requestRematch();e.preventDefault();return}
   if(e.code==='KeyF'){fs();return}
-  if(e.code==='F2'){game.debug=!game.debug;e.preventDefault()}
   return}
  if(startOpen){               // Auf der Startseite nur Modus wählen / starten (und M öffnet das Optionen-Menü)
   if(e.code==='KeyM'){setMenu(!menuOpen);e.preventDefault();return}
@@ -777,13 +766,20 @@ function loop(now){if(intro.active){last=now;padMenu(now);sound.music('menu');re
   else if(netMatch&&netMatch.phase!=='pick'){if(arcade.state!=='select'&&netMatch.step())arcade.update();else{acc=netMatch&&netMatch.phase==='play'?Math.min(acc,STEP*3):0;break}}   // Online: nur rechnen, wenn die Eingabe des Gegners da ist (Lockstep)
   else if(!menuOpen&&!devUi.isOpen&&arcade.state!=='select'){game.step();arcade.update()}acc-=STEP}
  if(netMatch){netMatch.flush();netMatch.poll()}netBarUpdate();
- if(menuOpen){
+ if(editorUi&&editorUi.open){
+  const u=renderer.g,s=renderer.scale;
+  u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,renderer.cv.width,renderer.cv.height);u.setTransform(s,0,0,s,0,0);
+  u.fillStyle='#05040f';u.fillRect(0,0,W,H);
+  renderer.hud._hot=editorUi.hoverRect||null;
+  editorUi.draw(u,now/1000);
+ }else if(menuOpen){
   // Menü offen: Szene einfrieren. Kein WebGL-Postprocessing, kein Demokampf-Render pro Frame –
   // nur der letzte Snapshot + das Canvas-Menü. Das senkt die Input-Latenz massiv.
   const u=renderer.g,s=renderer.scale;
   u.setTransform(1,0,0,1,0,0);u.clearRect(0,0,renderer.cv.width,renderer.cv.height);u.setTransform(s,0,0,s,0,0);
   u.fillStyle='#05040f';u.fillRect(0,0,W,H);
   if(renderer.hud.backdrop){u.globalAlpha=.32;u.drawImage(renderer.hud.backdrop,0,0,W,H);u.globalAlpha=1}
+  renderer.hud._hot=menuUi.hoverRect||null;   // echte kPlate-Hover-Leuchten der Knöpfe
   menuUi.draw(u,now/1000);
  }else{if(startOpen)renderer.drawDemo(demo.game);else renderer.draw(game)}
  requestAnimationFrame(loop)}
@@ -792,4 +788,4 @@ sound.unlock();sound.music('menu');   // Menümusik schon beim Intro: Audio sofo
 intro.start();   // als Letztes: alles ist eingerichtet, das Video startet sofort (kein Startknopf), die Menümusik setzt ein, sobald der Browser Ton erlaubt
 new TouchPad().mount();   // Touch-Steuerung: erscheint nur auf Handy/Tablet (löst dieselben Tasten aus wie die Tastatur)
 // Test-/Debug-Hooks (für e2e-Tests) nur lokal (localhost, Datei, LAN) – auf dem öffentlichen Host sind keine Spiel-Objekte per Browser-Konsole erreichbar
-if(_localHost){window.__net=()=>netMatch;window.__intro=intro;window.__shopclip=shopClip;window.__music=musicUi;window.__dev=devUi;window.__bgui=bgUi;window.__reveal=lootReveal;window.__lootOpen=lootOpen;window.__renderer=renderer;window.__demo=demo;window.__game=game;window.__arcade=arcade;window.__menuUi=menuUi};
+if(_localHost){window.__net=()=>netMatch;window.__intro=intro;window.__shopclip=shopClip;window.__music=musicUi;window.__dev=devUi;window.__bgui=bgUi;window.__reveal=lootReveal;window.__lootOpen=lootOpen;window.__renderer=renderer;window.__demo=demo;window.__game=game;window.__arcade=arcade;window.__menuUi=menuUi;window.__editorUi=()=>editorUi};

@@ -37,7 +37,7 @@ export class CanvasMenu{
   }
   this.ensureVisible();
  }
- tab(d){if(!this.sections.length)return;this.section=(this.section+d+this.sections.length)%this.sections.length;this.sel=-1;this.scroll=0;this.rects=[];this.sectionChanged()}
+ tab(d){const n=this.sections.length;if(!n)return;let k=this.section;for(let q=0;q<n;q++){k=(k+d+n)%n;if(!this.sections[k].action)break}this.section=k;this.sel=-1;this.scroll=0;this.rects=[];this.sectionChanged()}
  horiz(d){
   if(!this.open)return;
   if(this.sel<0){this.tab(d);return}
@@ -71,8 +71,9 @@ export class CanvasMenu{
   for(const q of this.rects)if(lx>=q.x&&lx<=q.x+q.w&&ly>=q.y&&ly<=q.y+q.h)return{row:q.i};
   return null;
  }
+ get hoverRect(){const h=this.hover;if(!h)return null;if(h.tab!==undefined)return this.tabRects[h.tab];if(h.foot)return this.footRect;if(h.row!==undefined){const q=this.rects.find(q=>q.i===h.row);return q&&q.ctl}return null}
  clickAt(lx,ly){const h=this.hit(lx,ly);if(!h)return false;
-  if(h.tab!==undefined){this.section=h.tab;this.sel=-1;this.scroll=0;this.sectionChanged();return true}
+  if(h.tab!==undefined){const ts=this.sections[h.tab];if(ts&&ts.action){ts.action();return true}this.section=h.tab;this.sel=-1;this.scroll=0;this.sectionChanged();return true}
   if(h.foot){this.show(false);if(this.onClose)this.onClose();return true}
   if(h.row!==undefined){this.sel=h.row;const r=this.rows[h.row];
    if(r&&r.type==='strip'){const q=this.rects.find(z=>z.i===h.row);if(r.pick&&q)r.pick(lx,ly,q)}else this.activate();return true}return false}
@@ -91,7 +92,7 @@ export class CanvasMenu{
   this.sections.forEach((s,i)=>{
    const w=this.tabW(s.name),r={x:tx,y:CMT.y,w,h:CMT.h};tx+=w+CMT.gap;
    this.tabRects.push(r);
-   uiButton(g,hud,r.x,r.y,r.w,r.h,cmFmt(s.name).toUpperCase(),{col:'#7fe8ff',on:i===this.section,size:11,t});
+   uiButton(g,hud,r.x,r.y,r.w,r.h,cmFmt(s.name).toUpperCase(),{col:s.action?'#7dff9a':'#7fe8ff',on:i===this.section&&!s.action,hot:this.hover&&this.hover.tab===i,size:11,t});
   });
   // Trennschiene
   g.save();const rg=g.createLinearGradient(CMR.x+14,0,CMR.x+CMR.w-14,0);
@@ -106,14 +107,14 @@ export class CanvasMenu{
    const hh=this.slots(r)*CMROW_H,ry=CMCONT.y+acc-this.scroll;acc+=hh;
    if(ry+hh<CMCONT.y-4||ry>CMCONT.y+CMCONT.h+4)return;
    if(r.title){this.drawGroup(g,hud,r.title,ry+20);return}
-   const box={x:CMCONT.x+2,y:ry+2,w:CMCONT.w-4,h:hh-5};this.rects.push({...box,i});
+   const box={x:CMCONT.x+2,y:ry+2,w:CMCONT.w-4,h:hh-5},ctl={x:box.x+box.w-118,y:box.y+3,w:116,h:box.h-6};this.rects.push({...box,i,ctl});
    const active=i===this.sel,hover=this.hover&&this.hover.row===i;
    if(active||hover){   // statischer Glaskasten statt backdropBlur (der Blur kostet pro Frame sehr viel Zeit)
     g.save();hud.kChamfer(g,box.x,box.y,box.w,box.h,8);
     g.fillStyle=active?'rgba(127,232,255,.14)':'rgba(127,232,255,.06)';g.fill();
     g.strokeStyle=active?'rgba(127,232,255,.55)':'rgba(255,255,255,.14)';g.lineWidth=1;g.stroke();g.restore()}
    if(r.type==='strip'){r.draw(g,hud,box,active,t);return}
-   if(active)uiButton(g,hud,box.x+box.w-118,box.y+3,116,box.h-6,'',{col:'#7fe8ff',on:true,t});
+   if(active)uiButton(g,hud,ctl.x,ctl.y,ctl.w,ctl.h,'',{col:'#7fe8ff',on:true,hot:active||hover,t});
    hud.lab(g,cmFmt(r.label),CMCONT.x+14,ry+CMROW_H*.63,12,active?'#eaf6ff':'#b9c4ff','left',1,null,'700');
    this.drawControl(g,hud,r,box,active,t);
   })}
@@ -126,7 +127,7 @@ export class CanvasMenu{
    g.fillStyle='rgba(127,232,255,.75)';g.fillRect(CMR.x+CMR.w-8,ty,4,th)}
   // Fußzeile
   this.footRect={...CMFOOT};
-  uiButton(g,hud,CMFOOT.x,CMFOOT.y,CMFOOT.w,CMFOOT.h,'WEITER  ·  M',{col:'#b98bff',on:true,t,size:11});
+  uiButton(g,hud,CMFOOT.x,CMFOOT.y,CMFOOT.w,CMFOOT.h,'WEITER  ·  M',{col:'#b98bff',on:true,hot:this.hover&&!!this.hover.foot,t,size:11});
   hud.lab(g,'↑ ↓ Auswahl  ·  ← → Wert  ·  ENTER Bestätigen  ·  TAB Reiter  ·  ESC Schließen',W/2,CMR.y+CMR.h-10,9,'#8fa5c4','center',1);
   g.restore();
  }
@@ -153,11 +154,11 @@ export class CanvasMenu{
    hud.lab(g,'◀',x-10,y+h*.7,11,'#7fe8ff','center');hud.lab(g,'▶',x+w+10,y+h*.7,11,'#7fe8ff','center');
   }else if(r.type==='toggle'){
    const on=!!r.get();
-   uiButton(g,hud,x,y,w,h,on?(r.onText||'AN'):(r.offText||'AUS'),{col:on?'#7dffd0':'#9aa4e8',on:on||active,size:11,t});
+   uiButton(g,hud,x,y,w,h,on?(r.onText||'AN'):(r.offText||'AUS'),{col:on?'#7dffd0':'#9aa4e8',on:on||active,hot:active,size:11,t});
   }else if(r.type==='action'){
    uiButton(g,hud,x,y,w,h,cmFmt(r.button||'OK').toUpperCase(),{col:r.col||'#7fe8ff',on:active,size:11,t});
   }else if(r.type==='text'){
-   uiButton(g,hud,x,y,w,h,cmFmt(r.get()).slice(0,18).toUpperCase(),{col:active?'#7fe8ff':'#9aa4e8',on:active,size:10,t});
+   uiButton(g,hud,x,y,w,h,cmFmt(r.get()).slice(0,18).toUpperCase(),{col:active?'#7fe8ff':'#9aa4e8',on:active,hot:active,size:10,t});
   }else if(r.type==='info'){
    hud.lab(g,cmFmt(r.text),box.x+box.w-14,box.y+box.h*.65,11,'#c9d8ee','right',1);
   }

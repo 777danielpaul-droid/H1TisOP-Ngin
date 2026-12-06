@@ -7,18 +7,18 @@ const txt=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 
 // Label heuristics: title, umgebende Zeile, vorheriger Text, id – in dieser Reihenfolge.
 function labelOf(el){
+ if(el.type==='file')return el.dataset.label||'DATEIEN WÄHLEN';
+ if(el.tagName==='BUTTON'){const l=txt(el.textContent);if(l)return l.slice(0,46)}
  const t=txt(el.getAttribute('title'));if(t)return (t.length>42?t.slice(0,40)+'…':t);
- const row=el.closest('.st-row,.mv-row,.st-form-row');if(row){const l=txt(row.textContent).replace(/✕|PROMPT|WÄHLEN/g,'').trim();if(l)return l.slice(0,46)}
  const lb=el.closest('label');if(lb){const l=txt(lb.textContent);if(l)return l.slice(0,46)}
  const prev=el.previousElementSibling;if(prev&&!['INPUT','BUTTON','SELECT'].includes(prev.tagName)){const l=txt(prev.textContent);if(l)return l.slice(0,46)}
  return txt(el.getAttribute('placeholder')||txt(el.textContent)||el.id||'Steuerung').slice(0,46);
 }
-
 // Ein DOM-Element -> eine CanvasMenu-Zeile.
 export function rowFromDom(el){
- if(!el||el.offsetParent===null&&el.type!=='file')return null;
+ if(!el)return null;   // auch Controls in gerade versteckten Reitern sollen erreichbar sein
  const label=labelOf(el),tag=el.tagName;
- if(tag==='SELECT')return{label,type:'select',options:[...el.options].map(o=>({v:o.value,n:txt(o.text)||o.value})),get:()=>el.value,set:v=>{el.value=String(v);el.dispatchEvent(new Event('change',{bubbles:true}))}};
+ if(tag==='SELECT')return{label,type:'select',_sel:el,options:[...el.options].map(o=>({v:o.value,n:txt(o.text)||o.value})),get:()=>el.value,set:v=>{el.value=String(v);el.dispatchEvent(new Event('change',{bubbles:true}))}};
  if(tag==='INPUT'){
   if(el.type==='radio')return null;   // Radio-Gruppen kommen über radioRow() als eine Auswahl-Zeile
   if(el.type==='file')return{label,type:'action',button:txt(el.dataset.label||'DATEIEN'),fn:()=>el.click(),col:'#7fe8ff'};
