@@ -162,7 +162,9 @@ function buildMenuSections(){
    {label:'Zur Charakterwahl',...cvAction('Charakterwahl',()=>cvClick('btn-select'),'#b98bff')},
    {title:'Inhalte'},{label:'Eigener Hintergrund',...cvAction('Verwalten',()=>cvClick('btn-bg'),'#b98bff')},
    {label:'Eigene Musik',...cvAction('Verwalten',()=>cvClick('btn-playlist'),'#b98bff')},
-   {label:'Konto & Cloud',...cvAction('Öffnen',()=>cvClick('btn-cloud'),'#ffd45a')}]}
+   {label:'Konto & Cloud',...cvAction('Öffnen',()=>cvClick('btn-cloud'),'#ffd45a')}]},
+  {name:'Editor',rows:[
+   {title:'Eigene Figur'},{label:'Figuren-Editor (Sprite-Sheets, Moves, Werte)',...cvAction('Öffnen',()=>menuUi.onEditor(),'#7dff9a')}]}
  ],'H!TISOP  /  OPTIONEN');
 }
 function menuNav(e){
@@ -178,7 +180,7 @@ function menuNav(e){
  if(k==='Enter'||k==='Space'||k==='KeyJ'){menuUi.activate();return true}
  return false;
 }
-function showTab(i){tab=(i+names.length)%names.length;menuUi.section=tab}
+function showTab(i){const n=menuUi.sections.length||names.length;tab=(i+n)%n;menuUi.section=tab}
 tabs.forEach((b,i)=>b.onclick=()=>showTab(i));showTab(0);
 let padFocus=null;   // vom Controller markiertes Element im Pausenmenü
 function setMenu(open){hudShow();if(open){buildMenuSections();stamShow();tuneUi()}menuUi.show(open);menuOpen=open;
