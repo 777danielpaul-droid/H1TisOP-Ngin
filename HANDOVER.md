@@ -28,7 +28,7 @@ Stand: 05.12.2026. Dieses Dokument wurde neu aufgesetzt: kurz, nur Aktuelles. Da
 ## 5. Kampfsystem – das Wichtigste
 - Chains L→M→H, Cancels, Launcher + Luft-Combos, Block/Chip, Combo-Skalierung, Hitstop, Meter, Hyper (I, 1 Balken), Ausdauer, harter Knockdown.
 - **10er-Combo-Finisher** (Hyper-Taste „I“ ohne Meter, `COMBO_FINISH` in `config.js`, `startFinisher` in `fighter.js`): H!T = Blitz-Kamehameha + Himmelsblitz **mit Hochschleudern (exklusiv)**; KORVUS = **Rabensturz** (Rabenschwarm, Pose, Schwebe, Sturz mit Boden-Prall, kein Launcher, keine Blitze); alle anderen: aufgeladene Version ihres Standard-Specials. Gemeinsame Steuerung über `move.skyBolt` (Pose/Warnung/Einschlag), Optik in `rig.js`. Tests: `finisher`, `korvus-finisher`.
-- **Anubis-Hyper „Urteil der Maat“:** spielt wie die Seelenwelle ab, riesige goldene Flammenkugel (300×300, 480 Schaden), trifft per `proj.hitsDown` auch Liegende. Test: `anubis-hyper`.
+- **Anubis-Hyper „Urteil der Maat“:** Original-Design (Energiekugel `look:'orb'`, in **Gold** = Palette der Seelenwelle, baut sich ~20 Frames voll auf = `fx:'orbcharge'`, erst dann Start/Explosion), aber doppelt so groß (300×300), 480 Schaden, `proj.hitsDown` = trifft auch Gegner im Knockdown/Aufstehen (Prüfung in `combat.js`); spielt die Animation `special` der Seelenwelle. Die **Seelenwelle** (normaler Energie-Special, 100×66, 50 Schaden) ist unverändert. Test: `anubis-hyper`.
 - Kein Anzeigen-Text für Spezialattacken-Namen mehr (bewusst entfernt).
 - **Online-Determinismus:** Kampflogik darf **kein `Math.random()`, keine Zeit/Bildrate, keine lokalen Einstellungen** nutzen (nur in Effekten/Render), sonst Desync. Beide Geräte rechnen denselben Kampf (Lockstep).
 
